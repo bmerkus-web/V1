@@ -196,10 +196,10 @@ export const M7 = {
       }
       const a = W(d0, -w0), b = W(d0, w0), c2 = W(d1 + 0.3, w1), d = W(d1 + 0.3, -w1);
       this._poly7([[a.x, a.y, a.z], [b.x, b.y, b.z], [c2.x, c2.y, c2.z], [d.x, d.y, d.z]], seg.open ? (this.cam7.h < a.z ? '#21140c' : '#3a2416') : bank[0]);
-      if (this.cam7.h > Math.max(a.z, c2.z) + 0.05) { // van onderen zie je alleen de onderkant van de brug
+      if (seg.stairs) this._stairs7(seg, d0, d1); // echte treden
+      else if (this.cam7.h > Math.max(a.z, c2.z) + 0.05) { // van onderen zie je alleen de onderkant van de brug
       const a2 = W(d0, -seg.wA), b2 = W(d0, seg.wA), c3 = W(d1 + 0.3, seg.wB), d3 = W(d1 + 0.3, -seg.wB);
       this._poly7([[a2.x, a2.y, a2.z + 0.01], [b2.x, b2.y, b2.z + 0.01], [c3.x, c3.y, c3.z + 0.01], [d3.x, d3.y, d3.z + 0.01]], th.surf[seg.surf] || th.road[0]);
-      if (seg.stairs) for (let q = 0; q < 4; q++) { const s0 = d0 + q * 1.25, p = W(s0, -seg.wA), r = W(s0, seg.wA), p2 = W(s0 + 0.25, seg.wA), r2 = W(s0 + 0.25, -seg.wA); this._poly7([[p.x, p.y, p.z + 0.02], [r.x, r.y, r.z + 0.02], [p2.x, p2.y, p2.z + 0.02], [r2.x, r2.y, r2.z + 0.02]], '#e8e0cc'); }
       if (seg.open && seg.i % 2 === 0) for (let q = 0; q < 5; q++) { const s0 = d0 + q, p = W(s0, -seg.wA), r = W(s0, seg.wA), p2 = W(s0 + 0.12, seg.wA), r2 = W(s0 + 0.12, -seg.wA); this._poly7([[p.x, p.y, p.z + 0.02], [r.x, r.y, r.z + 0.02], [p2.x, p2.y, p2.z + 0.02], [r2.x, r2.y, r2.z + 0.02]], 'rgba(0,0,0,.25)'); }
       }
     }
@@ -223,6 +223,37 @@ export const M7 = {
       else if (o.type === 'bale') { for (let q = 0; q < o.len; q += 1.3) this._box7(o.at + q, o.at + Math.min(o.len, q + 1.2), o.x - o.w, o.x + o.w, 0.55, '#c9a23e', '#ecd06a'); }
       else if (o.type === 'log') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.45, '#5a3a22', '#8a6040');
       else if (o.type === 'tyres') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.75, '#1c1c22', '#3a3a44');
+    }
+  },
+
+  // Trap: treden van 0,5 m met een houten balk als stootbord, en een leuning aan de linkerkant.
+  _stairs7(seg, d0, d1) {
+    const tr = this.tr7, th = tr.theme, C = this.cam7, W = (d, l) => tr.world(d, l), L = 0.5, w = seg.wA, wood = '#5e3f26', beam = '#8d6a46';
+    const tread = th.stairTread || th.surf[seg.surf] || th.road[0], steps = [];
+    for (let s0 = d0; s0 < d1 - 0.01; s0 += L) {
+      const s1 = Math.min(d1 + 0.02, s0 + L), zA = W(s0, 0).z, zB = W(s1, 0).z, p = W(s0 + L / 2, 0);
+      steps.push({ s0, s1, zA, zB, zc: (p.x - C.x) * C.fx + (p.y - C.y) * C.fy });
+    }
+    steps.sort((a, b) => b.zc - a.zc);
+    for (const st of steps) {
+      const up = st.zB >= st.zA, zt = Math.max(st.zA, st.zB), zl = Math.min(st.zA, st.zB);
+      const a = W(st.s0, -w), b = W(st.s0, w), c = W(st.s1, w), d = W(st.s1, -w);
+      const dz = (P, Q) => [P.x, P.y]; // alleen x, y; de hoogte zetten we zelf (vlakke treden)
+      const ri = up ? [a, b] : [d, c]; // stootbord vooraan bij bergop, achteraan bij bergaf
+      this._poly7([[...dz(ri[0]), zl], [...dz(ri[1]), zl], [...dz(ri[1]), zt], [...dz(ri[0]), zt]], wood);
+      this._poly7([[...dz(a), zt], [...dz(b), zt], [...dz(c), zt], [...dz(d), zt]], tread);
+      const e0 = up ? a : d, e1 = up ? b : c, f0 = W(up ? st.s0 + 0.08 : st.s1 - 0.08, -w), f1 = W(up ? st.s0 + 0.08 : st.s1 - 0.08, w);
+      this._poly7([[...dz(e0), zt + 0.01], [...dz(e1), zt + 0.01], [...dz(f1), zt + 0.01], [...dz(f0), zt + 0.01]], beam); // bovenkant van de balk
+    }
+    // leuning links: paaltjes met een ligger
+    const c = this.c; let prev = null;
+    for (let s0 = d0; s0 <= d1 + 0.01; s0 += 1.25) {
+      const p = W(s0, -(w + 0.08)), z = Math.max(W(s0, 0).z, W(Math.min(d1, s0 + L), 0).z);
+      const A = this._p7(p.x, p.y, z), B = this._p7(p.x, p.y, z + 0.95);
+      if (!A.u || A.z < 2.5) { prev = null; continue; }
+      c.strokeStyle = beam; c.lineWidth = Math.max(1.5, A.u * 0.07); c.beginPath(); c.moveTo(A.X, A.Y); c.lineTo(B.X, B.Y); c.stroke();
+      if (prev) { c.lineWidth = Math.max(1.5, A.u * 0.05); c.beginPath(); c.moveTo(prev.X, prev.Y); c.lineTo(B.X, B.Y); c.stroke(); }
+      prev = B;
     }
   },
 
