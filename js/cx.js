@@ -147,9 +147,28 @@ export function buildCx(def) {
   for (let pass = 0; pass < 3; pass++) width = width.map((w, k) => (width[mod(k - 1, n)] + w + width[mod(k + 1, n)]) / 3); // zachte overgang
   // Hoogte
   const y = new Float32Array(n + 1), open = new Uint8Array(n);
+  // Een trap is één rechte helling (~45%) die precies op hele segmenten valt: dan zijn alle treden even hoog.
+  const STAIR_SLOPE = 0.45, stairPlan = new Map();
+  for (const o of def.obs || []) {
+    if (o.type !== 'stairs') continue;
+    for (const hf of def.heights || []) for (let j = 1; j < hf.pts.length; j++) {
+      const [s0, h0] = hf.pts[j - 1], [s1, h1] = hf.pts[j];
+      if (hf.leg !== o.leg || h0 === h1 || o.at + (o.len || 0) <= s0 || o.at >= s1) continue;
+      const len = Math.max(1, Math.round(Math.abs(h1 - h0) / STAIR_SLOPE / SEG)) * SEG, mid = Math.round(legD(hf.leg, (s0 + s1) / 2) / SEG) * SEG;
+      const d0s = h1 > h0 ? Math.round(legD(hf.leg, s0) / SEG) * SEG : mid - len / 2; // bergop: de trap begint onderaan; bergaf: in het midden
+      stairPlan.set(hf, { j, d0s: h1 > h0 ? d0s : Math.round(d0s / SEG) * SEG, len, o });
+    }
+  }
   for (const hf of def.heights || []) {
+    const sp = stairPlan.get(hf);
     for (let j = 1; j < hf.pts.length; j++) {
-      const [s0, h0] = hf.pts[j - 1], [s1, h1] = hf.pts[j], d0 = legD(hf.leg, s0), d1 = legD(hf.leg, s1);
+      const [s0, h0] = hf.pts[j - 1], [s1, h1] = hf.pts[j];
+      let d0 = legD(hf.leg, s0), d1 = legD(hf.leg, s1);
+      if (sp && sp.j === j) { // trap: vlak – rechte helling – vlak
+        const a = sp.d0s, b = sp.d0s + sp.len;
+        for (let k = Math.floor(Math.min(d0, a) / SEG); k <= Math.ceil(Math.max(d1, b) / SEG); k++) { const d = k * SEG; y[k % n] = d <= a ? h0 : d >= b ? h1 : h0 + ((h1 - h0) * (d - a)) / (b - a); }
+        continue;
+      }
       for (let k = Math.floor(d0 / SEG); k <= Math.ceil(d1 / SEG); k++) { const d = k * SEG; if (d < d0 || d > d1) continue; y[k % n] = h0 + (h1 - h0) * smooth((d - d0) / (d1 - d0)); }
     }
     if (hf.open) for (let k = Math.floor(legD(hf.leg, hf.open[0]) / SEG); k < Math.ceil(legD(hf.leg, hf.open[1]) / SEG); k++) open[k % n] = 1; // elk segment dat (deels) boven het lagere stuk ligt
@@ -174,7 +193,7 @@ export function buildCx(def) {
   // Zones en bogen
   const zones = [];
   if (def.sprint) { const s = def.sprint; zones.push({ id: s.name.toLowerCase(), type: 'sprint', name: s.name, start: Math.round(legD(s.leg, s.from) / SEG) * SEG, end: Math.round(legD(s.leg, s.to) / SEG) * SEG }); }
-  for (const hf of def.heights || []) if (hf.name && !hf.open) { const [z0, z1] = hf.zone || [hf.pts[0][0], hf.pts[2][0]]; zones.push({ id: hf.name.toLowerCase(), type: 'climb', name: hf.name, start: Math.round(legD(hf.leg, z0) / SEG) * SEG, end: Math.round(legD(hf.leg, z1) / SEG) * SEG }); }
+  for (const hf of def.heights || []) if (hf.name && !hf.open) { const [z0, z1] = hf.zone || [hf.pts[0][0], hf.pts[2][0]], sp = hf.zone && stairPlan.get(hf); zones.push({ id: hf.name.toLowerCase(), type: 'climb', name: hf.name, start: sp ? sp.d0s : Math.round(legD(hf.leg, z0) / SEG) * SEG, end: sp ? sp.d0s + sp.len : Math.round(legD(hf.leg, z1) / SEG) * SEG }); } // de Kuil: het klassement is de trap
   for (const z of zones) {
     for (let k = z.start / SEG; k < z.end / SEG; k++) segs[k % n].zone = z.type;
     segs[(z.start / SEG) % n].arch = { text: z.name.toUpperCase(), color: z.type === 'sprint' ? '#39ffb0' : '#ff7b1c' };
@@ -190,8 +209,9 @@ export function buildCx(def) {
   }
   segs[0].arch = { text: 'START · FINISH', color: '#ff3fa4' };
   // Obstakels (zelfde vorm als bij de gewone banen; block = je kunt er niet doorheen)
+  const stairOf = new Map([...stairPlan.values()].map((p) => [p.o, p]));
   const obstacles = (def.obs || []).map((o) => {
-    const d = legD(o.leg, o.at), len = toD(o.len ?? 0.6);
+    const sp = stairOf.get(o), d = sp ? sp.d0s : legD(o.leg, o.at), len = sp ? sp.len - 0.01 : toD(o.len ?? 0.6); // de trap valt precies op de rechte helling
     const block = !['plank', 'stairs', 'puddle', 'bump'].includes(o.type);
     return { type: o.type, at: d, len, x: o.x ?? 0, w: o.w ?? 1.2, block };
   });
