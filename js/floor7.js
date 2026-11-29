@@ -92,7 +92,12 @@ export const M7 = {
   // Camera, lucht, bergen en de vloer.
   _floor7(race, dt, frame) {
     const tr = race.track, th = tr.theme, me = race.me, c = this.c, W = this.W, H = this.H;
-    if (!this.t7 || this.t7.tr !== tr) { this._tex7(tr); this.yaw7 = null; }
+    if (!this.t7 || this.t7.tr !== tr) {
+      this._tex7(tr); this.yaw7 = null;
+      // Alle plaatjes nu al één keer (onzichtbaar klein) tekenen: een telefoon zet ze pas bij de eerste keer klaar op de
+      // grafische kaart, en dat gaf midden in de eerste ronde een hapering (de lucht tekent er zo overheen).
+      c.globalAlpha = 0.01; for (const k in SCENERY) c.drawImage(SCENERY[k].cv, 0, 0, 1, 1); c.globalAlpha = 1;
+    }
     const T = this.t7, f = (W / 2) * DEPTH, hz0 = this.bg.hz;
     const back = (CAM_H * f) / (H * 0.85 - hz0);
     // Achtervolgcamera: recht achter de renner, in de richting waarin hij écht rijdt. Dat is de richting van het

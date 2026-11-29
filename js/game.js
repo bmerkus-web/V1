@@ -290,7 +290,11 @@ export class Race {
     if (this.wkFinish && !this.wkDone && this.time - this.t0 + this.wkOffset >= this.wkFinish) { this.wkDone = true; this._wkClassify(); }
     if (me.finished && !this.free) this._stepLocal(me, 110, clamp(-me.x * 2, -1, 1), dt, true);
     else {
-      this._stepLocal(me, eff, this.getSteer(dt), dt, false);
+      // Veldrit: na een hapering rekenen we de gemiste tijd in (catchup). Dan kun jij niet sturen; zonder sturen ga je hier
+      // rechtdoor de berm in. Daarom stuurt de game dan voor je (zoals bij een bot): netjes in het midden van het pad.
+      const help = this.catchup && this.track.m7;
+      if (help) me.cxd = 0;
+      this._stepLocal(me, eff, help ? clamp(-me.x * 2, -1, 1) : this.getSteer(dt), dt, help);
       this._meProgress(dt);
     }
     // Door de teleportboog: volgende etappe.
@@ -1081,12 +1085,14 @@ export class Race {
   }
   // Tegen een balk of de trap op fietsen: een klap zoals de Muur, daarna ren je verder (opstappen met de knop).
   _cxCrash(r) {
+    if (r === this.me && this.catchup) return; // tijdens het inhalen van een hapering kon je niet springen: geen klap
     r.v *= 0.3; r.fx.spin = Math.max(r.fx.spin || 0, 1); r.bolts = Math.max(0, (r.bolts || 0) - 1);
     r.run = true; r.hopT = 0; r.hitAt = this.clock;
     if (r === this.me) { this.emit('sfx', 'hit'); this.emit('shake', 12); r.bumpKick = 0.45; }
   }
   // Gat in de brug niet gehaald: een knal zoals tegen een muur (stilstand), daarna klauter je rennend verder.
   _gapCrash(r) {
+    if (r === this.me && this.catchup) return; // tijdens het inhalen van een hapering: geen straf
     this._cxCrash(r); r.v = 0; r.overGap = null;
     if (r === this.me) this.emit('shake', 18);
   }

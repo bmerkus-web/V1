@@ -1723,3 +1723,20 @@ test("Sprong over 't Ij: gat in de brug; vanaf de schans met vaart eroverheen, a
   assert.equal(ride(7, jumpAt(5)), 'knal', 'te vroeg (nog niet op de schans): te kort');
   assert.ok(AIR_KICK > 1.5 * 0.45, 'vanaf de schans ben je langer in de lucht');
 });
+
+test('Hapering op de veldrit: tijdens het inhalen stuurt de game voor je (niet de berm in, geen klap)', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('bos');
+  const mk = () => { const race = new Race({ track: tr, laps: 3, seed: 1, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }], room: null, isHost: true, ns: 'demo',
+    profile: { ftp: 250, fair: true, weight: 75, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 250, cadence: 90 }), getSteer: () => 0, emit: () => {} }); race.state = 'race'; race.time = 10; return race; };
+  // een bocht: het eerste segment met flinke kromming
+  const bend = tr.segs.find((s) => Math.abs(s.curve) > 1.5 && !s.open && s.y1 === 0);
+  const run = (catchup) => { const race = mk(), me = race.me; me.dist = bend.i * 5 - 6; me.x = 0; me.v = 6; race.catchup = catchup; for (let i = 0; i < 40; i++) race.update(0.04); return me; };
+  assert.ok(Math.abs(run(false).x) > 0.5, 'gewoon niet sturen in de bocht: je gaat rechtdoor (zo hoort het)');
+  assert.ok(Math.abs(run(true).x) < 0.35, 'tijdens het inhalen van een hapering: netjes op het pad');
+  // een balk tijdens het inhalen: geen klap
+  const race = mk(), me = race.me, plank = tr.obstacles.find((o) => o.type === 'plank');
+  me.dist = plank.at - 3; me.v = 6; race.catchup = true; for (let i = 0; i < 30; i++) race.update(0.04);
+  assert.ok(!(me.fx.spin > 0) && !me.run, 'geen klap tegen de balk tijdens het inhalen');
+});
