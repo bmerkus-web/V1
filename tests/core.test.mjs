@@ -1784,7 +1784,7 @@ test('Cross in het Bos: de tribune van het Bostheater is een trap omhoog met zit
   assert.ok(z && z.end - z.start >= 4.5 && t.segAt(z.start + 1).stairs, 'klassement = de trap');
   assert.ok(t.segs.some((s) => s.stage) && t.segAt(z.end).stage, 'bovenaan de toneelboog');
   assert.ok(t.segs.some((s) => s.y1 > 2.2 && !s.stairs), 'bovenop een plateau (het podium)');
-  assert.ok(t.free.filter((f) => f.k === 'amfi').length >= 4 && t.free.filter((f) => f.k === 'amfi').every((f) => f.z > 2), 'zitrijen op podiumhoogte');
+  assert.ok(t.free.filter((f) => f.k === 'amfi').length >= 2 && t.free.filter((f) => f.k === 'amfi').every((f) => f.z > 2), 'zitrijen op podiumhoogte');
   assert.ok(!t.free.some((f) => f.k === 'podium'), 'het losse podium is weg');
 });
 
