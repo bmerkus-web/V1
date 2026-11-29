@@ -256,6 +256,15 @@ const P = {
     }
     c.fillStyle = '#3b4a8a'; c.fillRect(w * 0.82, h * 0.58, w * 0.14, h * 0.36); c.fillStyle = '#111'; c.fillRect(w * 0.86, h * 0.4, w * 0.04, h * 0.2);
   } },
+  tram: { w: 12, h: 3.8, draw(c, w, h) { // Amsterdamse tram (lijn 2) op zijn spoor naast de baan
+    c.fillStyle = '#f2f3f5'; c.beginPath(); c.moveTo(w * 0.03, h * 0.9); c.lineTo(w * 0.02, h * 0.3); c.quadraticCurveTo(w * 0.03, h * 0.18, w * 0.1, h * 0.17); c.lineTo(w * 0.9, h * 0.17); c.quadraticCurveTo(w * 0.97, h * 0.18, w * 0.98, h * 0.3); c.lineTo(w * 0.97, h * 0.9); c.fill();
+    c.fillStyle = '#1f4fa8'; c.fillRect(w * 0.02, h * 0.74, w * 0.96, h * 0.1);
+    c.fillStyle = '#c0161b'; c.fillRect(w * 0.02, h * 0.68, w * 0.96, h * 0.04);
+    c.fillStyle = '#25324a'; for (let i = 0; i < 9; i++) c.fillRect(w * (0.08 + i * 0.095), h * 0.28, w * 0.07, h * 0.3);
+    c.fillStyle = '#ffd166'; c.fillRect(w * 0.035, h * 0.24, w * 0.035, h * 0.12); c.fillStyle = '#111'; c.font = `900 ${h * 0.1}px sans-serif`; c.textAlign = 'center'; c.fillText('2', w * 0.052, h * 0.34);
+    c.fillStyle = '#222'; for (const x of [0.15, 0.3, 0.7, 0.85]) { c.beginPath(); c.arc(w * x, h * 0.92, h * 0.06, 0, 7); c.fill(); }
+    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.45, h * 0.17); c.lineTo(w * 0.5, 0); c.lineTo(w * 0.62, 0); c.stroke(); // stroomafnemer
+  } },
   pont: { w: 16, h: 4.2, draw(c, w, h) { // de blauw-witte pont naar Noord
     c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.05, h * 0.42, w * 0.9, h * 0.38);
     c.fillStyle = '#1f6fff'; c.fillRect(w * 0.03, h * 0.72, w * 0.94, h * 0.2); c.beginPath(); c.moveTo(w * 0.03, h * 0.72); c.lineTo(0, h * 0.72); c.lineTo(w * 0.04, h * 0.93); c.fill();

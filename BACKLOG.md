@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🚋 Tramspoor in Cross in het Bos (zelf): twee rails schuin over het pad, met de tram (lijn 2) ernaast. Niet springen = klap en rennen. Snel (vanaf ~23 km/u) in één sprong over beide rails; langzamer twee keer springen en van het spoor wegsturen, zodat er tijd zit tussen de rails. Bots springen in één keer of stappen af
 - 🎨 Cross in het Bos aangevuld (zelf): schuine oever langs het Bloesempark, Struisvogel Bier (molen, struisvogels, eieren), een grachtenpand met rood raam (alleen silhouet), de pont naar Noord, een rondvaartboot en waterfietsen op de Bosbaan, het monument op de Dam en toeristen (met selfiestick en rolkoffer) als obstakel
 - 🌳 Nieuwe veldritbaan Cross in het Bos (zelf, naar het plan van In de Waaier voor het Amsterdamse Bos): Bosbaanboulevard met grachtenpanden, finishtoren en patatkraam; de Miljoenenbrug over de Bosbaan; Pontonpad (nieuwe ondergrond: drijvende pontons die deinen) over het water en onder de brug door, met roeiers en reigers; Bostheater, Hazenheuvel, strandje van de Grote Vijver, geitjes en kinderen bij de Ridammerhoeve, Grachtenklinkers tussen de Amsterdammertjes, Bloesempark; Zuidas aan de horizon. Brugpilaren staan nooit meer op een pad eronder (ook Moddermolen)
 - ⚖️ Jury (zelf): uit te zetten onder "Meer instellingen" (kwakken mag, kost niets; uitslag direct). Solo tegen bots: "Uitslag nu" laat de bots in één klap echt uitrijden, zodat race- en juryuitslag meteen kloppen

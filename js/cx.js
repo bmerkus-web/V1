@@ -214,14 +214,19 @@ export function buildCx(def) {
   segs[0].arch = { text: 'START · FINISH', color: '#ff3fa4' };
   // Obstakels (zelfde vorm als bij de gewone banen; block = je kunt er niet doorheen)
   const stairOf = new Map([...stairPlan.values()].map((p) => [p.o, p]));
-  const obstacles = (def.obs || []).map((o) => {
+  const obstacles = (def.obs || []).flatMap((o) => {
+    if (o.type === 'rails') { // tramspoor: twee rails schuin over het pad. skew = meter verder langs de baan per halve wegbreedte naar rechts
+      const gap = (1.435 * Math.hypot(o.skew, ROAD_W)) / ROAD_W, d = legD(o.leg, o.at), sk = toD(o.skew); // spoorbreedte 1435 mm, langs de baan gemeten
+      return [0, 1].map((i) => ({ type: 'rail', at: d + toD(gap) * i, len: 0.3, x: 0, w: 1.2, skew: sk, block: false }));
+    }
     const sp = stairOf.get(o), d = sp ? sp.d0s : legD(o.leg, o.at), len = sp ? sp.len - 0.01 : toD(o.len ?? 0.6); // de trap valt precies op de rechte helling
     const block = !['plank', 'stairs', 'puddle', 'bump'].includes(o.type); // toeristen e.d. zijn een blokkade
-    return { type: o.type, at: d, len, x: o.x ?? 0, w: o.w ?? 1.2, block };
+    return [{ type: o.type, at: d, len, x: o.x ?? 0, w: o.w ?? 1.2, block }];
   });
   for (const o of obstacles) {
     const k0 = Math.floor(o.at / SEG), k1 = Math.max(k0 + 1, Math.ceil((o.at + o.len) / SEG));
     o.k0 = k0 % n;
+    if (o.type === 'rail') continue; // de rails liggen plat op de grond (zie de vloer), het spel kijkt naar de schuine lijn
     for (let k = k0; k < k1; k++) { const s = segs[k % n]; if (o.type === 'stairs') s.stairs = true; else if (o.type === 'puddle') s.puddle = o; else if (!s.obs || o.block) s.obs = o; }
   }
   const inObs = (d, x, m = 0.1) => obstacles.some((o) => d > o.at - 6 && d < o.at + o.len + 6 && (o.type === 'stairs' || (o.block && Math.abs(x - o.x) < o.w + m)));
@@ -242,7 +247,7 @@ export function buildCx(def) {
   const clear = (x, yy, m) => !wet(x, yy, m * 0.5) && segs.every((s) => Math.hypot(s.wx - x, s.wy - yy) > s.wA * ROAD_W + m);
   const free = [];
   // Plaatjes draaien altijd naar je toe: houd de hele breedte (plus wat ruimte) vrij van élk stuk parcours.
-  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
+  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, tram: 12, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
   const minX0 = Math.min(...segs.map((s) => s.wx)), maxX0 = Math.max(...segs.map((s) => s.wx)), minY0 = Math.min(...segs.map((s) => s.wy)), maxY0 = Math.max(...segs.map((s) => s.wy));
   const near = (k, side, sp, extra = 0) => {
     if (!SIZE[sp]) SIZE[sp] = 3;
@@ -416,7 +421,7 @@ export const BOS_DEF = {
     { leg: 9, at: 12, len: 6, type: 'puddle', x: 0.08, w: 0.22 }, { leg: 9, at: 32, len: 6, type: 'puddle', x: -0.08, w: 0.22 },
     { leg: 11, at: 24, len: 1.2, type: 'log', x: -0.16, w: 0.2 },
     { leg: 12, at: 20, len: 4, type: 'bale', x: -0.18, w: 0.14 }, { leg: 12, at: 48, len: 4, type: 'bale', x: 0.18, w: 0.14 }, { leg: 12, at: 76, len: 4, type: 'bale', x: -0.18, w: 0.14 },
-    { leg: 14, at: 30, len: 2.5, type: 'tyres', x: 0.2, w: 0.16 },
+    { leg: 14, at: 30, type: 'rails', skew: 4 }, // tramspoor, schuin over het pad (de tram staat ernaast)
     { leg: 19, at: 20, type: 'plank' }, { leg: 19, at: 24, type: 'plank' },
     { leg: 0, at: 118, len: 1.6, type: 'toerist', x: -0.28, w: 0.2 }, { leg: 0, at: 140, len: 1.6, type: 'toerist', x: 0.3, w: 0.2 }, // toeristen op de boulevard
     { leg: 2, at: 34, len: 1.6, type: 'toerist', x: 0.12, w: 0.2 },
@@ -428,7 +433,7 @@ export const BOS_DEF = {
     crowd: [[1, 70, 80, -1], [2, 4, 50, -1], [2, 4, 50, 1], [7, 6, 60, -1], [11, 4, 40, 1], [12, 100, 120, 1], [15, 4, 14, 1], [19, 4, 60, 1]],
     props: [
       [0, 30, -1, 'grachten', 5], [0, 62, -1, 'grachten', 5], [0, 94, -1, 'grachten', 5], [0, 126, -1, 'grachten', 5], // achter het publiek
-      [0, 46, -1, 'wallen', 4], [0, 100, 1, 'dam', 3], [19, 38, -1, 'molen', 8], [19, 28, -1, 'struis', 1], [19, 34, -1, 'struis', 3], [19, 52, -1, 'struis', 1], [19, 30, -1, 'ei', 0.3], [19, 48, -1, 'ei', 0.3],
+      [14, 21, -1, 'tram', 1], [0, 46, -1, 'wallen', 4], [0, 100, 1, 'dam', 3], [19, 38, -1, 'molen', 8], [19, 28, -1, 'struis', 1], [19, 34, -1, 'struis', 3], [19, 52, -1, 'struis', 1], [19, 30, -1, 'ei', 0.3], [19, 48, -1, 'ei', 0.3],
       [0, 40, 1, 'tower', 1], [0, 18, 1, 'patat', 2], [0, 110, -1, 'bikes', 1], [19, 40, -1, 'bikes', 1],
       [3, 16, 1, 'heron', 1], [6, 16, -1, 'heron', 1], [2, 30, 1, 'heron', 9],
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],

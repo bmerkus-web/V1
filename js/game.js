@@ -329,7 +329,7 @@ export class Race {
 
   // Beweegt een renner die ik beheer (ikzelf of een bot).
   _stepLocal(r, power, steer, dt, auto) {
-    const e = r.fx;
+    const e = r.fx, x0 = r.x; // x0: voor het schuine tramspoor (waar lag de lijn vóór deze stap)
     for (const k in e) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
     if (r.elbow > 0) r.elbow -= dt;
     if (r.kwakCd > 0) r.kwakCd -= dt;
@@ -471,6 +471,11 @@ export class Race {
 
     if (r.dist >= 0 && !this.free) this._pickups(r, prev);
     if (r.dist > prev) for (const o of this.track.obstacles) { // drempel of balk: een tik op de trainer (balk: ook even afremmen)
+      if (o.type === 'rail') { // tramspoor: een schuine lijn, dus waar hij ligt hangt af van waar je rijdt (net als bij een balk: springen of rennen)
+        const now = o.at + o.skew * r.x, was = o.at + o.skew * x0, k = Math.floor((r.dist - now) / this.L) * this.L;
+        if (prev < was + k && r.dist >= now + k && !(r.hopT > 0 && r.hopAge > 0.06) && !r.run && !r.finished) this._cxCrash(r);
+        continue;
+      }
       if (o.type !== 'bump' && o.type !== 'plank') continue;
       const line = Math.floor((r.dist - o.at) / this.L) * this.L + o.at;
       if (prev < line && r.dist >= line) {
@@ -1040,16 +1045,17 @@ export class Race {
   // Eerstvolgende balk en trap binnen CX_LOOK meter (afstand, of null). Op de trap zelf: trap = 0.
   _cxAhead(r) {
     const d0 = mod(r.dist, this.L);
-    let plank = null, stairs = this.track.segAt(r.dist).stairs ? 0 : null;
+    let plank = null, stairs = this.track.segAt(r.dist).stairs ? 0 : null, rail = null, rail2 = null;
     for (const o of this.track.obstacles) {
+      if (o.type === 'rail') { const dd = mod(o.at + o.skew * r.x - d0, this.L); if (dd <= CX_LOOK) { if (rail == null || dd < rail) { rail2 = rail; rail = dd; } else if (rail2 == null || dd < rail2) rail2 = dd; } continue; }
       if (o.type !== 'plank' && o.type !== 'stairs') continue;
       const dd = mod(o.at - d0, this.L);
       if (dd > CX_LOOK) continue;
       if (o.type === 'plank') plank = plank == null ? dd : Math.min(plank, dd); else stairs = stairs == null ? dd : Math.min(stairs, dd);
     }
-    return { plank, stairs };
+    return { plank, stairs, rail, rail2 };
   }
-  _cxClear(r) { const a = this._cxAhead(r); return (a.plank == null || a.plank > 3) && (a.stairs == null || a.stairs > 3); } // hier mag je weer opstappen
+  _cxClear(r) { const a = this._cxAhead(r); return (a.plank == null || a.plank > 3) && (a.stairs == null || a.stairs > 3) && (a.rail == null || a.rail > 3); } // hier mag je weer opstappen
   // Overal: snel genoeg = springen, langzamer = afstappen (je kunt dus ook het hele parcours rennen). Bij een trap: afstappen. Al aan het rennen: weer opstappen.
   hop(r = this.me) {
     if (!this.track.m7 || !r || r.finished || this.state !== 'race' || r.hopT > 0 || r.hopCd > 0) return;
@@ -1078,6 +1084,14 @@ export class Race {
     const ai = r.ai, a = this._cxAhead(r);
     if (r.run) { if (this._cxClear(r)) { ai.remT = (ai.remT || 0) + dt; if (ai.remT > 0.3 + (1 - ai.skill) * 0.9) { ai.remT = 0; this.hop(r); } } else ai.remT = 0; return; }
     if (a.stairs != null && a.stairs < 3 + ai.skill * 2) { this.hop(r); return; }
+    if (a.rail != null && (a.plank == null || a.rail < a.plank)) { // tramspoor: snel genoeg in één sprong over beide rails, anders afstappen
+      const gap = a.rail2 != null ? a.rail2 - a.rail : 0, key = 'r' + Math.round(mod(r.dist + a.rail, this.L));
+      if (ai.cxKey !== key) { ai.cxKey = key; ai.cxJump = r.v * AIR > gap + 0.5 && this.rng() < 0.3 + 0.65 * ai.skill; ai.cxMiss = this.rng() < 0.12 * (1 - ai.skill); }
+      if (ai.cxMiss) return;
+      if (ai.cxJump) { if (r.v >= JUMP_V && a.rail <= (r.v * AIR - gap) / 2) this.hop(r); }
+      else if (a.rail < 3) { r.run = true; r.hopCd = 0.3; r.v = Math.min(r.v, RUN_V + 1.2); }
+      return;
+    }
     if (a.plank == null) return;
     const key = Math.round(mod(r.dist + a.plank, this.L));
     if (ai.cxKey !== key) { ai.cxKey = key; ai.cxJump = r.v >= JUMP_V + 0.4 && this.rng() < 0.3 + 0.65 * ai.skill; ai.cxMiss = this.rng() < 0.12 * (1 - ai.skill); }

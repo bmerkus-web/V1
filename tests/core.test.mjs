@@ -1665,3 +1665,38 @@ test('Cross in het Bos: pontons over de Bosbaan en onder de Miljoenenbrug door, 
   for (const k of ['paal', 'goat', 'goat2', 'grachten', 'tower', 'patat', 'blossom']) assert.ok(t.free.some((f) => f.k === k), `decor ${k}`);
   assert.ok(t.zones.some((z) => z.name === 'Hazenheuvel') && t.cobbles.some((c) => c.name === 'Grachtenklinkers'));
 });
+
+test('Tramspoor: schuin over het pad; zonder springen een klap, snel in één sprong of langzamer twee keer met sturen', async () => {
+  const { Race } = await import('../js/game.js');
+  const { buildCx, BOS_DEF, AIR } = await import('../js/cx.js');
+  const tr = buildCx(BOS_DEF), rails = tr.obstacles.filter((o) => o.type === 'rail');
+  assert.ok(rails.length === 2 && rails.every((o) => o.skew && !o.block), 'twee rails, schuin');
+  const [r1, r2] = rails;
+  const lineAt = (o, x) => o.at + o.skew * x;
+  assert.ok(Math.abs(lineAt(r1, 0.3) - lineAt(r1, -0.3)) > 1.5, 'het spoor ligt echt schuin');
+  // Eén renner, losgelaten vlak voor het spoor; plan = functie (tijd, renner) die springt en stuurt.
+  const ride = (v, plan) => {
+    const race = new Race({ track: tr, laps: 3, seed: 1, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }], room: null, isHost: true, ns: 'demo',
+      profile: { ftp: 250, fair: true, weight: 75, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+      getPower: () => ({ power: 0, cadence: 90 }), getSteer: () => race._st || 0, emit: () => {} });
+    race.state = 'race'; race.time = 10;
+    const me = race.me; me.dist = r1.at - 6; me.x = 0; me.v = v; me.cxd = 0;
+    let crashed = false;
+    for (let t = 0; t < 4; t += 0.02) {
+      race._st = 0; plan(t, me, race);
+      const wasRun = me.run; race.update(0.02); me.v = Math.max(me.v, me.run ? 0 : v);
+      if (!wasRun && me.run) crashed = true;
+      if (me.dist > lineAt(r2, me.x) + 3) break;
+    }
+    return crashed;
+  };
+  assert.equal(ride(6, () => {}), true, 'niet springen = klap');
+  // snel: één sprong die precies over beide rails gaat
+  assert.equal(ride(6.5, (t, me, race) => { const d = lineAt(r1, me.x) - me.dist; if (d < (6.5 * AIR - (lineAt(r2, me.x) - lineAt(r1, me.x))) / 2 + 0.1 && d > 0) race.hop(); }), false, 'snel: in één sprong eroverheen');
+  // langzamer: twee sprongen, en wegsturen van het spoor zodat er tijd zit tussen de twee rails
+  const away = -Math.sign(r1.skew);
+  assert.equal(ride(4.6, (t, me, race) => {
+    race._st = away;
+    for (const o of [r1, r2]) { const d = lineAt(o, me.x) - me.dist; if (d > 0 && d < 4.6 * AIR * 0.5) race.hop(); }
+  }), false, 'langzamer: twee keer springen met sturen');
+});
