@@ -1012,7 +1012,8 @@ export class Race {
     const a = this._cxAhead(r), me = r === this.me;
     if (r.run) { r.run = false; r.remountT = 0.3; r.hopCd = 0.3; if (me) this.emit('sfx', 'tick'); return; } // opstappen kan altijd; vlak voor een balk of de trap volgt dan gewoon de klap
     if (a.stairs != null || r.v < JUMP_V) { r.run = true; r.hopCd = 0.3; r.v = Math.min(r.v, RUN_V + 1.2); if (me) this.emit('sfx', 'tick'); return; }
-    r.hopT = AIR; // snel genoeg: springen (overal, niet alleen bij een balk) r.hopAge = 0; r.hopCd = AIR + 0.05; // kort: bij de dubbele balk spring je twee keer vlak na elkaar
+    // snel genoeg: springen (overal, niet alleen bij een balk); korte rust, zodat je bij de dubbele balk twee keer vlak na elkaar kunt springen
+    r.hopT = AIR; r.hopAge = 0; r.hopCd = AIR + 0.05;
     if (me) this.emit('sfx', 'hop');
   }
   // Tegen een balk of de trap op fietsen: een klap zoals de Muur, daarna ren je verder (opstappen met de knop).
