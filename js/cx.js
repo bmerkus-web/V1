@@ -218,7 +218,7 @@ export function buildCx(def) {
   const obstacles = (def.obs || []).flatMap((o) => {
     if (o.type === 'rails') { // tramspoor op een recht stuk: van from naar to (halve wegbreedtes, het midden van het spoor) over len meter
       const d = legD(o.leg, o.at), len = toD(o.len), k = (o.to - o.from) / len, g = 1.435 / 2 / ROAD_W; // spoorbreedte 1435 mm
-      return [-1, 1].map((sd) => ({ type: 'rail', at: d, len, x: 0, w: 1.2, x0: o.from + sd * g, k, block: false }));
+      return [-1, 1].map((sd) => ({ type: 'rail', at: d, len, x: 0, w: 1.2, x0: o.from + sd * g, k, sd, block: false })); // sd: welke van de twee rails (-1 links, 1 rechts)
     }
     const sp = stairOf.get(o), d = sp ? sp.d0s : legD(o.leg, o.at), len = sp ? sp.len - 0.01 : toD(o.len ?? 0.6); // de trap valt precies op de rechte helling
     const block = !['plank', 'stairs', 'puddle', 'bump'].includes(o.type); // toeristen e.d. zijn een blokkade
