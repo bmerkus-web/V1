@@ -265,18 +265,21 @@ const P = {
     c.fillStyle = '#222'; for (const x of [0.15, 0.3, 0.7, 0.85]) { c.beginPath(); c.arc(w * x, h * 0.92, h * 0.06, 0, 7); c.fill(); }
     c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.45, h * 0.17); c.lineTo(w * 0.5, 0); c.lineTo(w * 0.62, 0); c.stroke(); // stroomafnemer
   } },
-  pont: { w: 20, h: 5.3, draw(c, w, h) { // de blauw-witte pont naar Noord
-    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.05, h * 0.42, w * 0.9, h * 0.38);
-    c.fillStyle = '#1f6fff'; c.fillRect(w * 0.03, h * 0.72, w * 0.94, h * 0.2); c.beginPath(); c.moveTo(w * 0.03, h * 0.72); c.lineTo(0, h * 0.72); c.lineTo(w * 0.04, h * 0.93); c.fill();
-    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.3); c.fillStyle = '#1f6fff'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.05);
-    c.fillStyle = '#1a2440'; for (let i = 0; i < 12; i++) c.fillRect(w * (0.08 + i * 0.075), h * 0.5, w * 0.04, h * 0.12);
-    c.fillStyle = '#ff7b1c'; c.fillRect(w * 0.47, 0, w * 0.04, h * 0.14);
+  pont: { w: 12, h: 4.4, draw(c, w, h) { // de pont naar Noord: symmetrisch, schuine uiteinden en een hoog smal middenstuk
+    c.fillStyle = '#1f4fa8'; c.beginPath(); c.moveTo(0, h * 0.68); c.lineTo(w, h * 0.68); c.lineTo(w * 0.86, h * 0.95); c.lineTo(w * 0.14, h * 0.95); c.fill(); // romp met schuine kanten
+    c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(w * 0.02, h * 0.56); c.lineTo(w * 0.98, h * 0.56); c.lineTo(w, h * 0.68); c.lineTo(0, h * 0.68); c.fill(); // dek met opgezette kleppen aan beide kanten
+    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.44, h * 0.14, w * 0.12, h * 0.44); // hoog middenstuk
+    c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(w * 0.36, h * 0.16); c.lineTo(w * 0.64, h * 0.16); c.lineTo(w * 0.61, h * 0.02); c.lineTo(w * 0.39, h * 0.02); c.fill(); // stuurhuis bovenop
+    c.fillStyle = '#25324a'; c.fillRect(w * 0.39, h * 0.05, w * 0.22, h * 0.07);
+    c.fillStyle = '#1f4fa8'; c.fillRect(w * 0.44, h * 0.38, w * 0.12, h * 0.05);
+    c.strokeStyle = '#c9ccd6'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.04, h * 0.5); c.lineTo(w * 0.42, h * 0.5); c.moveTo(w * 0.58, h * 0.5); c.lineTo(w * 0.96, h * 0.5); c.stroke(); // reling
   } },
-  rondvaart: { w: 14, h: 3.3, draw(c, w, h) { // glazen rondvaartboot
-    c.fillStyle = '#e9ecf2'; c.beginPath(); c.moveTo(0, h * 0.6); c.lineTo(w, h * 0.6); c.lineTo(w * 0.94, h * 0.95); c.lineTo(w * 0.05, h * 0.95); c.fill();
-    c.fillStyle = 'rgba(150,215,240,.75)'; c.fillRect(w * 0.06, h * 0.12, w * 0.8, h * 0.48);
-    c.strokeStyle = '#e9ecf2'; c.lineWidth = 2; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(w * (0.06 + i * 0.0667), h * 0.12); c.lineTo(w * (0.06 + i * 0.0667), h * 0.6); c.stroke(); }
-    c.fillStyle = '#c0161b'; c.fillRect(w * 0.06, h * 0.08, w * 0.8, h * 0.06);
+  rondvaart: { w: 10, h: 1.6, draw(c, w, h) { // rondvaartboot: lang en heel plat, met een laag glazen dak
+    c.fillStyle = '#1a2440'; c.beginPath(); c.moveTo(0, h * 0.62); c.lineTo(w * 0.97, h * 0.62); c.quadraticCurveTo(w, h * 0.7, w * 0.96, h * 0.95); c.lineTo(w * 0.03, h * 0.95); c.fill();
+    c.fillStyle = 'rgba(150,215,240,.8)'; c.fillRect(w * 0.06, h * 0.2, w * 0.86, h * 0.42);
+    c.fillStyle = '#e9ecf2'; c.fillRect(w * 0.05, h * 0.14, w * 0.88, h * 0.08); // plat dak
+    c.strokeStyle = '#e9ecf2'; c.lineWidth = 2; for (let i = 1; i < 14; i++) { const x = w * (0.06 + i * 0.061); c.beginPath(); c.moveTo(x, h * 0.2); c.lineTo(x, h * 0.62); c.stroke(); }
+    c.fillStyle = '#c0161b'; c.fillRect(w * 0.03, h * 0.62, w * 0.94, h * 0.05);
   } },
   waterfiets: { w: 3.2, h: 2, draw(c, w, h) { // waterfiets met glijbaan
     c.fillStyle = '#f5f5ff'; for (const x of [0.2, 0.62]) { c.beginPath(); c.ellipse(w * x, h * 0.78, w * 0.17, h * 0.16, 0, 0, 7); c.fill(); }
