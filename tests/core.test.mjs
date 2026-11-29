@@ -1648,3 +1648,17 @@ test('Jury uit: kwakken kost geen tijd', async () => {
   for (let i = 0; i < 200; i++) on._jury(on.riders[1], 'dirty');
   assert.ok(on.riders[1].penalty > 0, 'met jury wel');
 });
+
+test('Cross in het Bos: pontons over de Bosbaan en onder de Miljoenenbrug door, geen decor in het water', async () => {
+  const { buildCx, BOS_DEF, SURF } = await import('../js/cx.js');
+  const t = buildCx(BOS_DEF);
+  assert.ok(t.length > 1000 && t.length < 1400, `ronde ${t.length} m`);
+  assert.ok(SURF.ponton && t.segs.filter((s) => s.surf === 'ponton').length > 20);
+  const pon = t.segs.filter((s) => s.surf === 'ponton'), brug = t.segs.filter((s) => s.open);
+  assert.ok(brug.some((b) => pon.some((p) => Math.hypot(p.wx - b.wx, p.wy - b.wy) < 4) && b.y1 > 4), 'de brug ligt hoog boven de pontons');
+  assert.ok(brug.some((b) => b.pillar === false), 'geen pilaar op het pontonpad');
+  const [x0, y0, x1, y1] = t.water[0], inW = (f) => f.x > x0 && f.x < x1 && f.y > y0 && f.y < y1;
+  assert.ok(t.free.filter(inW).every((f) => f.k === 'boat'), 'alleen bootjes op het water');
+  for (const k of ['paal', 'goat', 'goat2', 'grachten', 'tower', 'patat', 'blossom']) assert.ok(t.free.some((f) => f.k === k), `decor ${k}`);
+  assert.ok(t.zones.some((z) => z.name === 'Hazenheuvel') && t.cobbles.some((c) => c.name === 'Grachtenklinkers'));
+});

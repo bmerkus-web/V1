@@ -12,6 +12,7 @@ export const SURF = { // weerstand (x de gewone rolweerstand), extra gevoel op d
   mud: { k: 3.6, feel: 2.5, wob: 0.16, slip: 1.6 },
   sand: { k: 4.4, feel: 3.5, wob: 0.22, slip: 1.3 },
   wood: { k: 1.2, feel: 0, wob: 0, slip: 0.7 },
+  ponton: { k: 1.5, feel: 1, wob: 0.14, slip: 1.1 }, // drijvende pontons: vlot, maar ze deinen en zijn nat
 };
 export const CX_TURN = 1.6; // veldrit: zo snel draait volle stuuruitslag je richting (rad/s)
 export const CAMBER_PUSH = 0.7; // schuine kant: zo hard trekt de helling je opzij (halve wegbreedtes per seconde per eenheid helling, x de gladheid)
@@ -191,6 +192,8 @@ export function buildCx(def) {
       surf: open[k] ? 'wood' : legProps[p.leg].s, wx: p.x, wy: p.y, hd: p.h, open: !!open[k], leg: p.leg, camber: camber[k],
     });
   }
+  // Brug: geen pilaar waar er een ander stuk parcours onderdoor loopt (anders staat hij midden op het pad)
+  for (const s of segs) if (s.open) s.pillar = !segs.some((o) => Math.min(Math.abs(o.i - s.i), n - Math.abs(o.i - s.i)) > 4 && Math.hypot(o.wx - s.wx, o.wy - s.wy) < o.wA * ROAD_W + s.wA * ROAD_W + 3);
   // Zones en bogen
   const zones = [];
   if (def.sprint) { const s = def.sprint; zones.push({ id: s.name.toLowerCase(), type: 'sprint', name: s.name, start: Math.round(legD(s.leg, s.from) / SEG) * SEG, end: Math.round(legD(s.leg, s.to) / SEG) * SEG }); }
@@ -234,10 +237,12 @@ export function buildCx(def) {
     objects.push({ id: objects.length, type: 'pad', d: s * SEG, x, len: 3 * SEG, w: 0.12 });
   }
   // Decor op de kaart: alleen waar het niet op (of vlak naast) het parcours staat
-  const clear = (x, yy, m) => segs.every((s) => Math.hypot(s.wx - x, s.wy - yy) > s.wA * ROAD_W + m);
+  const water = def.water || []; // [x0, y0, x1, y1]: open water (de Bosbaan)
+  const wet = (x, yy, m = 0) => water.some(([x0, y0, x1, y1]) => x > x0 - m && x < x1 + m && yy > y0 - m && yy < y1 + m);
+  const clear = (x, yy, m) => !wet(x, yy, m * 0.5) && segs.every((s) => Math.hypot(s.wx - x, s.wy - yy) > s.wA * ROAD_W + m);
   const free = [];
   // Plaatjes draaien altijd naar je toe: houd de hele breedte (plus wat ruimte) vrij van élk stuk parcours.
-  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5 };
+  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
   const minX0 = Math.min(...segs.map((s) => s.wx)), maxX0 = Math.max(...segs.map((s) => s.wx)), minY0 = Math.min(...segs.map((s) => s.wy)), maxY0 = Math.max(...segs.map((s) => s.wy));
   const near = (k, side, sp, extra = 0) => {
     if (!SIZE[sp]) SIZE[sp] = 3;
@@ -249,6 +254,8 @@ export function buildCx(def) {
   for (let m = 4; m < (D.straight ?? 125); m += 4) { near(legK(0, m), -1, 'crowd'); if (m % 8 === 4) near(legK(0, m), 1, m % 32 === 4 ? 'billboard' : 'crowd'); }
   for (const [leg, a, b, side] of D.crowd || []) for (let m = a; m < b; m += 4) near(legK(leg, m), side ?? (leg % 2 ? 1 : -1), 'crowd');
   for (const [leg, m, side, k, extra] of D.props || []) near(legK(leg, m), side, k, extra);
+  for (const [leg, a, b, every, k, extra] of D.rows || []) for (let m = a; m < b; m += every) for (const side of [-1, 1]) near(legK(leg, m), side, k, extra); // rijtjes aan beide kanten (paaltjes, geitjes)
+  for (const [x, yy, k] of D.free || []) free.push({ k, x, y: yy }); // op een vaste plek (bootjes op het water)
   const trees = D.trees || ['oak'];
   for (let i = 0; i < (D.n ?? 260); i++) { // bomen en lichtmasten verspreid over het veld en eromheen
     const x = minX0 - 40 + rng() * (maxX0 - minX0 + 80), yy = minY0 - 30 + rng() * (maxY0 - minY0 + 60), k = rng() < (D.lamps ?? 0.12) ? 'lamp' : trees[Math.floor(rng() * trees.length)];
@@ -258,7 +265,7 @@ export function buildCx(def) {
   const minY = Math.min(...segs.map((s) => s.wy)) - 50, maxY = Math.max(...segs.map((s) => s.wy)) + 50;
   return {
     id: def.id, name: def.name, desc: def.desc, theme: def.theme, music: def.music,
-    segs, n, length: total, zones, objects, cut: null, cobbles, obstacles, m7: true, free, bounds: { minX, maxX, minY, maxY }, step,
+    segs, n, length: total, zones, objects, cut: null, cobbles, obstacles, m7: true, free, water, bounds: { minX, maxX, minY, maxY }, step,
     obsAt(d, x) { const o = this.segAt(d).obs; return o && o.block && Math.abs(x - o.x) < o.w ? o : null; },
     wAt,
     segAt(d) { return segs[Math.floor(mod(d, total) / SEG) % n]; },
@@ -348,4 +355,85 @@ export const SNOW_DEF = {
   bolts: [[0, 72], [15, 4], [17, 30]],
   pads: [[0, 58, 0], [14, 20, 0], [24, 2, 0]],
   sprint: { leg: 0, from: 55, to: 125, name: 'Maanstraat' },
+};
+
+// Cross in het Bos: middagcross in het Amsterdamse Bos. De Miljoenenbrug over de Bosbaan, pontons over het water
+// (en onder de brug door), de Hazenheuvel, het strandje van de Grote Vijver, de geitenboerderij, grachtenklinkers
+// tussen de Amsterdammertjes en het Bloesempark. Aan de horizon de torens van de Zuidas.
+export const BOS_DEF = {
+  id: 'bos',
+  name: 'Cross in het Bos',
+  desc: 'Amsterdamse Bos: de Miljoenenbrug over de Bosbaan, pontons onder de brug door, geitjes en grachtenklinkers.',
+  cx: true,
+  music: 'polder',
+  theme: {
+    sky: ['#1b2447', '#3d4f86', '#d98a6a', '#ffd08a'],
+    sun: '#fff0b8',
+    bg: 'city', // de Zuidas
+    bgColor: ['#4a5683', '#2f3a62'],
+    grass: ['#2f5a2c', '#2a5228'],
+    road: ['#3a3a44', '#34343e'],
+    rumble: ['#ff3b3b', '#f5f5ff'],
+    lane: '#ffd166',
+    fog: '#8a8fb0',
+    tape: ['#ff3b3b', '#f5f5ff'], // rood-wit, zoals de stad
+    bank: ['#3c6a34', '#335c2d'],
+    water: ['#2b5670', '#244a62'],
+    surf: { asphalt: '#3a3a44', cobble: '#7a4a3a', grass: '#4b7a34', mud: '#4a3424', sand: '#d8c08a', wood: '#7a5a3e', ponton: '#c9ced6' },
+  },
+  water: [[-150, 40, 290, 64]], // de Bosbaan (een stuk ervan)
+  wp: [
+    [-80, 20, 6, { s: 'asphalt', w: 0.75 }], // 0: Bosbaanboulevard, langs het water en de finishtoren
+    [100, 20, 7, { s: 'grass', w: 0.42 }], // 1: noord, de Miljoenenbrug over de Bosbaan
+    [100, 104, 6, { s: 'grass', w: 0.42 }], // 2: west langs het Bostheater
+    [40, 104, 5, { s: 'mud', w: 0.36 }], // 3: zuid, de natte oever
+    [40, 72, 4, { s: 'ponton', w: 0.36 }], // 4: de steiger af, het water op
+    [52, 52, 5, { s: 'ponton', w: 0.36 }], // 5: Pontonpad, oost over het water en onder de brug door
+    [200, 52, 5, { s: 'ponton', w: 0.36 }], // 6: terug naar de zuidoever
+    [212, 30, 6, { s: 'grass', w: 0.4 }], // 7: zuid, de Hazenheuvel
+    [212, -50, 6, { s: 'grass', w: 0.4 }],
+    [194, -50, 5, { s: 'mud', w: 0.36 }], // 9: noord door de modder
+    [194, 4, 5, { s: 'grass', w: 0.4 }],
+    [176, 4, 5, { s: 'sand', w: 0.4 }], // 11: zuid over het strandje van de Grote Vijver
+    [176, -50, 6, { s: 'grass', w: 0.4 }], // 12: west door de Ridammerhoeve (geitjes!)
+    [40, -50, 5, { s: 'cobble', w: 0.42 }], // 13: noord over de grachtenklinkers
+    [40, 0, 5, { s: 'grass', w: 0.4 }], // 14: west
+    [-30, 0, 5, { s: 'grass', w: 0.38 }], // 15: zuid door het Bloesempark, slingers
+    [-22, -16, 4], [-38, -30, 4], [-30, -50, 5, { s: 'grass', w: 0.4 }],
+    [-100, -50, 6, { s: 'grass', w: 0.42 }], // 19: noord terug naar de finish
+    [-100, 20, 6],
+  ],
+  heights: [
+    { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: 'Miljoenenbrug' }, // hoog genoeg om er met de pontons onderdoor te rijden
+    { leg: 7, pts: [[10, 0], [24, 3.2], [32, 3.2], [46, 0]], name: 'Hazenheuvel' },
+  ],
+  cobbles: [{ leg: 13, from: 3, to: 45, name: 'Grachtenklinkers', stars: 2 }],
+  obs: [
+    { leg: 2, at: 18, type: 'plank' }, { leg: 2, at: 22, type: 'plank' },
+    { leg: 3, at: 6, len: 5, type: 'puddle', x: 0.05, w: 0.22 },
+    { leg: 5, at: 30, len: 4, type: 'puddle', x: -0.1, w: 0.2 }, { leg: 5, at: 104, len: 4, type: 'puddle', x: 0.1, w: 0.2 }, // golfjes over de pontons
+    { leg: 9, at: 12, len: 6, type: 'puddle', x: 0.08, w: 0.22 }, { leg: 9, at: 32, len: 6, type: 'puddle', x: -0.08, w: 0.22 },
+    { leg: 11, at: 24, len: 1.2, type: 'log', x: -0.16, w: 0.2 },
+    { leg: 12, at: 20, len: 4, type: 'bale', x: -0.18, w: 0.14 }, { leg: 12, at: 48, len: 4, type: 'bale', x: 0.18, w: 0.14 }, { leg: 12, at: 76, len: 4, type: 'bale', x: -0.18, w: 0.14 },
+    { leg: 14, at: 30, len: 2.5, type: 'tyres', x: 0.2, w: 0.16 },
+    { leg: 19, at: 20, type: 'plank' }, { leg: 19, at: 24, type: 'plank' },
+  ],
+  decor: {
+    trees: ['oak', 'oak', 'oak', 'poplar'], lamps: 0.04, n: 340,
+    crowd: [[1, 70, 80, -1], [2, 4, 50, -1], [2, 4, 50, 1], [7, 6, 60, -1], [11, 4, 40, 1], [12, 100, 120, 1], [15, 4, 14, 1], [19, 4, 60, 1]],
+    props: [
+      [0, 30, -1, 'grachten', 5], [0, 62, -1, 'grachten', 5], [0, 94, -1, 'grachten', 5], [0, 126, -1, 'grachten', 5], // achter het publiek
+      [0, 40, 1, 'tower', 1], [0, 18, 1, 'patat', 2], [0, 110, -1, 'bikes', 1], [19, 40, -1, 'bikes', 1],
+      [3, 16, 1, 'heron', 1], [6, 16, -1, 'heron', 1], [2, 30, 1, 'heron', 9],
+      [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
+      [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
+    ],
+    rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
+    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [30, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat']], // roeiers op de Bosbaan
+  },
+  start: 50,
+  boxes: [[0, 132], [5, 70], [12, 110], [19, 34]],
+  bolts: [[0, 80], [5, 10], [14, 4]],
+  pads: [[0, 62, 0], [5, 120, 0], [19, 50, 0]],
+  sprint: { leg: 0, from: 60, to: 150, name: 'Bosbaanboulevard' },
 };
