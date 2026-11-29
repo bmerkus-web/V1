@@ -1,4 +1,5 @@
 // Race-logica: renners, items, bots, zones/PR's, spook en netwerk-synchronisatie.
+import { ClockSync, SYNC_EVERY } from './clock.js';
 import { SURF, CX_TURN, CAMBER_PUSH, STAIRS_V, PLANK_V, JUMP_V, AIR, RUN_V, RUN_P, RUN_FEEL, CX_LOOK } from './cx.js';
 import { SEG, ROAD_W, GUTTER } from './track.js';
 import { stepSpeed, fxMask, REF_FTP, REF_KG, FX } from './physics.js';
@@ -99,6 +100,9 @@ export class Race {
     this.clock = 0; // loopt altijd (animaties)
     this.countdown = 5;
     this.state = 'countdown';
+    // Gedeelde klok (zie clock.js): tOff = wedstrijdtijd van de host min de mijne. Finishtijden en sprintmomenten
+    // zijn in de tijd van de host, dus voor iedereen gelijk.
+    this.tOff = 0; this.sync = new ClockSync(); this.syncAt = 0;
     // Ploegen: [{ id, name, color }] of null. Ploeggenoten kwakken elkaar niet en hebben geen last van elkaars power-ups.
     this.teams = cfg.teams?.length ? cfg.teams : null;
     this.teamById = new Map(cfg.riders.map((r) => [r.id, r.team ?? null]));
@@ -229,6 +233,10 @@ export class Race {
     const [d0, t0] = ft[lo], [d1, t1] = ft[hi];
     return Math.max(0, this.time - (t0 + ((r.dist - d0) / Math.max(0.001, d1 - d0)) * (t1 - t0)));
   }
+
+  // Doorlopende wedstrijdtijd: tijdens het aftellen negatief (-5 … 0), daarna de racetijd.
+  get rt() { return this.state === 'countdown' ? -this.countdown : this.time; }
+  get hostTime() { return this.time + this.tOff; }
 
   rank() {
     const s = [...this.riders].sort((a, b) =>
@@ -476,7 +484,7 @@ export class Race {
     }
     if (!r.finished && r.dist >= this.finishAt) {
       r.finished = true;
-      r.finishTime = this.time - (r.dist - this.finishAt) / Math.max(r.v, 1) + (r.penalty || 0); // incl. tijdstraf van de jury
+      r.finishTime = this.hostTime - (r.dist - this.finishAt) / Math.max(r.v, 1) + (r.penalty || 0); // in de tijd van de host; incl. tijdstraf van de jury
       this.room?.send({ t: 'fin', id: r.id, time: r.finishTime });
       if (r !== this.me) this.say(`🏁 ${r.name}`);
     }
@@ -874,7 +882,7 @@ export class Race {
       const line = lap * this.L + z.end;
       if (lap < 0 || prev >= line || r.dist < line) continue;
       const key = `${this.stageIdx | 0}|${z.id}|${lap}`;
-      const at = this.time - (r.dist - line) / Math.max(r.v, 1);
+      const at = this.hostTime - (r.dist - line) / Math.max(r.v, 1);
       if (this.local(r) && this._claimSprint(key, r.id, at, z.name)) this.room?.send({ t: 'sprint', key, id: r.id, at, zone: z.name });
     }
   }
@@ -1234,6 +1242,7 @@ export class Race {
 
   _net(dt) {
     if (!this.room) return;
+    if (!this.isHost && (this.syncAt -= dt) <= 0) { this.syncAt = SYNC_EVERY; this.room.send({ t: 'tq', id: this.me.id, c: performance.now() }); } // klokmeting
     this.netAt -= dt;
     if (this.netAt > 0) return;
     this.netAt = 0.1;
@@ -1247,6 +1256,17 @@ export class Race {
 
   onNet(msg) {
     switch (msg.t) {
+      case 'tq': // een client vraagt de klok: de host antwoordt met zijn wedstrijdtijd
+        if (this.isHost && typeof msg.c === 'number') this.room?.send({ t: 'ta', to: msg.id, c: msg.c, ht: this.rt });
+        break;
+      case 'ta': { // antwoord van de host: offset bijwerken; tijdens het aftellen meteen gelijkzetten (iedereen start tegelijk)
+        if (this.isHost || msg.to !== this.me.id || typeof msg.c !== 'number' || typeof msg.ht !== 'number') break;
+        const off = this.sync.sample(msg.ht, (performance.now() - msg.c) / 1000, this.rt);
+        if (off == null) break;
+        if (this.state === 'countdown') { this.countdown = Math.max(0.05, this.countdown - off); this.sync.offset = 0; this.tOff = 0; }
+        else this.tOff = off;
+        break;
+      }
       case 'st':
         for (const [id, gd, x, v, p, mask, bolts, cad] of msg.a) {
           const r = this.byId(id), d = gd - this.distOffset;
