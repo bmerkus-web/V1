@@ -47,7 +47,7 @@ const renderBoard = (...a) => M.renderBoard(...a), renderRecords = (...a) => M.r
 // Workouts: ingebouwd + zelf geïmporteerd. wk = de lopende workout.
 // Ploegen (alleen bij een race): '0' = uit, of 'NxM' = N ploegen van M renners. Lege plekken worden bots.
 const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color: '#22d3ff' }, { name: 'Lava', color: '#ff8a1c' }, { name: 'Kosmos', color: '#9b5cff' }];
-Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off' });
+Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off', jury: store.jury !== false });
 Object.assign(sel, { wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
 
@@ -455,6 +455,7 @@ function renderSetup() {
   renderTeams(canEdit);
   $('o-fair').parentElement.classList.toggle('hidden', wk_); // een workout-game is altijd eerlijk (t.o.v. FTP)
   $('o-rubber').parentElement.classList.toggle('hidden', wk_ ? !game : !!sel.ttt); // tijdrit: geen rubber banding
+  $('o-jury').parentElement.classList.toggle('hidden', wk_ || !!sel.ttt); // tijdrit en workout: er is geen jury
   $('o-fair-note').classList.toggle('hidden', wk_);
   document.querySelector('.ghosts').classList.toggle('hidden', wk_);
   $('o-erg').checked = store.wkErg ?? true; // ERG is een eigen keuze, ook in een kamer
@@ -476,7 +477,8 @@ function renderSetup() {
   $('o-laps').value = sel.laps; $('o-bots').value = Math.max(1, Math.min(sel.bots, maxBots || 1)); $('o-diff').value = sel.diff; $('o-fair').checked = sel.fair;
   $('o-ghost').checked = P.ghostRace; $('o-ghost-lap').checked = P.ghostLap; $('o-ghost-seg').checked = P.ghostSeg;
   $('o-rubber').checked = !!sel.rubber;
-  for (const id of ['o-laps', 'o-bots', 'o-diff', 'o-fair', 'o-rubber']) $(id).disabled = !canEdit;
+  $('o-jury').checked = sel.jury !== false;
+  for (const id of ['o-laps', 'o-bots', 'o-diff', 'o-fair', 'o-rubber', 'o-jury']) $(id).disabled = !canEdit;
   $('o-ghost-l').classList.toggle('hidden', tr_); // een training heeft geen race-PR
   $('b-start').classList.toggle('hidden', !canEdit);
   $('b-back').textContent = lobby ? '← Kamer verlaten' : '← Terug';
@@ -908,7 +910,7 @@ function launch(cfg, carry) {
     teams: training || cfg.workout ? null : cfg.teams || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
-    profile: { ...P, fair: cfg.fair, assist: !!P.assist && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
+    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: !!P.assist && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
   });
   race.multi = !!room;
   audio.setScene(wk?.zen ? 'zen' : track.music || track.id); // elke baan zijn eigen muziek
@@ -1113,7 +1115,7 @@ function showResults(jump) {
     // fases doorlopen
     if (rv.phase === 'wait' && (!pending || (performance.now() - rv.mine) / 1000 > WAIT_MAX)) go('pre');
     const judged = done.filter((x) => x.penalty > 0).sort((a, b) => a.raw - b.raw);
-    const jury = !r.ttt; // in een tijdrit is er geen jury: meteen de uitslag
+    const jury = !r.ttt && r.jury !== false; // in een tijdrit of met de jury uit: meteen de uitslag
     if (rv.phase === 'pre' && (secs() > PRE_SECS || !jury)) go(judged.length && jury ? 'jury' : 'final');
     if (rv.phase === 'jury') {
       const n = Math.min(judged.length, Math.floor(secs() / JURY_STEP) + 1);
@@ -1178,7 +1180,10 @@ function showResults(jump) {
     if (card._v === body && !$('overlay').classList.contains('hidden')) return; // niets veranderd: laten staan (geen animaties opnieuw)
     overlay(body);
     card._v = body;
-    if ($('ov-skip')) $('ov-skip').onclick = () => { go(rv.phase === 'wait' ? 'pre' : 'final'); render(); };
+    if ($('ov-skip')) $('ov-skip').onclick = () => {
+      if (rv.phase === 'wait') r.finishBots(); // solo tegen bots: de bots rijden in één klap uit (echte tijden en straffen)
+      go(rv.phase === 'wait' ? 'pre' : 'final'); render();
+    };
     if ($('ov-wksum')) $('ov-wksum').onclick = () => { clearInterval(resultsTimer); showWkSummary(); };
     if ($('ov-lobby')) $('ov-lobby').onclick = quitToMenu;
     if ($('ov-room')) $('ov-room').onclick = () => { endRace(); show('setup'); renderSetup(); };
