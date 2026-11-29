@@ -1261,6 +1261,12 @@ test('Veldrit: kaart sluit, legs kruisen alleen via de brug, ondergrond remt, tr
   assert.ok(me.hopT > 0, 'springt');
   for (let i = 0; i < 10; i++) g._stepLocal(me, 300, 0, 0.03, false);
   assert.ok(me.dist > pl.at && me.v > 6 && !me.run, `sprong: v ${me.v.toFixed(1)}`);
+  // een tweede en derde sprong moeten opnieuw beginnen (hopAge terug op 0), anders ziet de speler ze niet
+  for (let n = 0; n < 3; n++) {
+    me.hopT = 0; me.hopCd = 0; me.run = false; me.v = 7; me.hopAge = 0.45; me.dist = 10;
+    g.hop();
+    assert.ok(me.hopT > 0 && me.hopAge === 0 && me.hopCd > 0, `sprong ${n + 1}: hopAge ${me.hopAge}, hopCd ${me.hopCd}`);
+  }
   // langzaam bij een balk = afstappen; daarna (voorbij de balk) weer opstappen met dezelfde knop
   me.hopT = 0; me.hopCd = 0; me.dist = pl.at - 5; me.v = 3; g.hop();
   assert.ok(me.run, 'afstappen');
