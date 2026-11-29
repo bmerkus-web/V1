@@ -1363,3 +1363,100 @@ test('Veldrit: zonder sturen ga je in een bocht rechtdoor (ook langzaam en renne
     assert.ok(Math.abs(xs) < 0.3, `v ${v}: met sturen blijf je op de baan, x ${xs.toFixed(2)}`);
   }
 });
+
+// ---------- Pakket 1: trainer en invoer betrouwbaar ----------
+const mockCp = () => ({
+  listeners: [], writes: [], mode: 'ok',
+  addEventListener(t, f) { this.listeners.push(f); },
+  async writeValueWithResponse(d) {
+    const b = d instanceof DataView ? new Uint8Array(d.buffer) : d;
+    this.writes.push([...b]);
+    if (this.mode === 'throw') throw new Error('GATT-fout');
+    const code = this.mode === 'deny' ? 5 : this.mode === 'fail' ? 4 : 1;
+    setTimeout(() => { const dv = new DataView(new Uint8Array([0x80, b[0], code]).buffer); this.listeners.forEach((f) => f({ target: { value: dv } })); }, 3);
+  },
+});
+const mkTrainer = async (Trainer, mode = 'ok') => {
+  const t = new Trainer(), cp = mockCp(); cp.mode = mode;
+  t.connected = true; t._cp = cp; cp.addEventListener('characteristicvaluechanged', t._onCp); t._indicate = true;
+  await t._takeControl();
+  return { t, cp };
+};
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('Trainer: bediening pas "aan" na bevestiging; weigering zichtbaar (bv. andere app)', async () => {
+  const { Trainer } = await import('../js/ble.js');
+  const ok = await mkTrainer(Trainer);
+  assert.equal(ok.t.ctl, 'ok'); assert.equal(ok.t.canControl, true);
+  const no = await mkTrainer(Trainer, 'deny');
+  assert.equal(no.t.ctl, 'denied'); assert.equal(no.t.canControl, false);
+  const dead = await mkTrainer(Trainer, 'throw');
+  assert.equal(dead.t.ctl, 'error');
+});
+
+test('Trainer: mislukte helling wordt opnieuw gestuurd (niet overgeslagen); gelukte niet dubbel', async () => {
+  const { Trainer } = await import('../js/ble.js');
+  const { t, cp } = await mkTrainer(Trainer);
+  t.setGrade(5); await pause(40);
+  assert.deepEqual(t._applied, { kind: 'grade', v: 5 });
+  const n = cp.writes.length; t.setGrade(5); await pause(300); assert.equal(cp.writes.length, n, 'dezelfde helling niet opnieuw');
+  cp.mode = 'fail'; t.setGrade(6); await pause(300);
+  assert.deepEqual(t._applied, { kind: 'grade', v: 5 }, 'mislukt = nog niet toegepast');
+  cp.mode = 'ok'; await pause(1300);
+  assert.deepEqual(t._applied, { kind: 'grade', v: 6 }, 'na de pauze opnieuw geprobeerd en gelukt');
+  t.setTargetPower(250); await pause(40);
+  assert.deepEqual(t._applied, { kind: 'erg', v: 250 });
+  t.release(); await pause(40);
+  assert.deepEqual(t._applied, { kind: 'grade', v: 0 }, 'pauze: weerstand vrij, ook na ERG');
+  clearTimeout(t._pt);
+});
+
+test('Invoer: na traineruitval 0 W (geen toetsenbordwatts in een echte rit); verouderde meetwaarde = 0', async () => {
+  const { readPower } = await import('../js/power.js');
+  const demo = () => ({ power: 517, cadence: 95 });
+  const now = 100000;
+  assert.equal(readPower({ trainer: { connected: false }, realRide: true, demo, now }).power, 0);
+  assert.equal(readPower({ trainer: { connected: false }, realRide: false, demo, now }).power, 517);
+  const tr = { connected: true, power: 250, cadence: 90, powerAt: now - 500, cadenceAt: now - 5000 };
+  const r = readPower({ trainer: tr, realRide: true, demo, now });
+  assert.equal(r.power, 250); assert.equal(r.cadence, 0, 'cadans ouder dan 3 s telt niet');
+  assert.equal(readPower({ trainer: { ...tr, powerAt: now - 4000 }, demo, now }).power, 0, 'verbonden maar geen data = 0 W');
+});
+
+test('Te korte Bluetooth-pakketjes geven geen crash', async () => {
+  const { parseIndoorBikeData, parseCyclingPower, parseHeartRate } = await import('../js/ble.js');
+  assert.deepEqual(parseIndoorBikeData(dv([0x44])), {});
+  assert.deepEqual(parseIndoorBikeData(dv([0x44, 0x00, 0x10])), {}); // snelheid past niet meer
+  assert.equal(parseIndoorBikeData(dv([0x44, 0x00, 0x10, 0x0e, 0xb4])).speedKmh, 36); // cadans/vermogen ontbreken
+  assert.deepEqual(parseCyclingPower(dv([0x00, 0x00])), {});
+  assert.equal(parseHeartRate(dv([0x01, 0x50])), 0);
+});
+
+test('Trainergevoel 0% = vlak, ook met berm en effecten; altijd binnen de grenzen', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('polder');
+  const mk = (feel) => new Race({ track: tr, laps: 1, seed: 1, room: null, isHost: true, ns: 'real', riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: false, trainerFeel: feel }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  for (const [feel, expectMax] of [[0, 0], [100, 18]]) {
+    const g = mk(feel); g.countdown = 0; g.update(0.04); g.time = 10;
+    const flat = g.track.segs.findIndex((s) => Math.abs(s.grade) < 0.1 && !s.cobble);
+    g.me.dist = flat * SEG; g.me.x = 1.3; g.me.v = 8; g.me.fx.slow = 2; g.me.bumpKick = 0.4; // berm + lijm + drempel
+    g.update(0.05);
+    assert.ok(g.trainerGrade >= -8 && g.trainerGrade <= expectMax, `gevoel ${feel}%: ${g.trainerGrade}`);
+    if (feel === 0) assert.equal(g.trainerGrade, 0);
+  }
+});
+
+test('Geen code achter een //-commentaar (dat ging drie keer mis)', () => {
+  const files = fs.readdirSync('js').filter((f) => f.endsWith('.js')).map((f) => 'js/' + f);
+  const bad = [];
+  for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    const m = /(^|[^:'"`\\/])\/\/(.*)$/.exec(line); // geen https:// of strings
+    if (!m) return;
+    const c = m[2];
+    // code-achtig: een toewijzing aan een veld (r.hopAge = 0;) of objectvelden met operatoren (green: !o.ghost && …, polka:)
+    if (/[\w$]+\.[\w$.]+\s*(=|\+=|-=)\s*[^=\s][^;]*;/.test(c) || /\b\w+: [^,]*(===|!==|&&|\|\|)[^,]*,\s*\w+:/.test(c)) bad.push(`${f}:${i + 1}: ${line.trim().slice(0, 100)}`);
+  });
+  assert.deepEqual(bad, []);
+});

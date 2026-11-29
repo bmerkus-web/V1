@@ -18,7 +18,19 @@ Gebouwd, maar nog niet met echte hardware getest. Eerst terugkoppeling, dan bijs
 | WB-05 | Multiplayer met 5–6 spelers en via mobiel internet. Werkt het vinden van elkaar en blijft het soepel? | zelf | S |
 | WB-06 | Kasseien op de fiets: voelt het hobbelen van de trainer goed, is het gootje te vinden en niet te breed, en hoe vaak rijd je lek? Ook kijken of de tablet niet hapert op de stenen. | zelf | S |
 | WB-49 | Workouts uit JOIN en Fondo: beide exporteren .zwo, dat lezen we al. Een echt bestand importeren en kijken of blokken, wattages en namen goed overkomen. | zelf | S |
+| WB-71 | Pakket 1 op de KICKR: zie je "weerstand aan", voel je hellingen en ERG, gaat de weerstand eraf bij pauze? Met de Wahoo-app open op je telefoon: verschijnt "weerstand geweigerd"? Trainergevoel op 0%: blijft hij vlak in de berm? | zelf | S |
 | WB-07 | iPhone: in Bluefy verbinden met KICKR, Sterzo, Click en hartslagmeter; voelt de helling, werkt ERG, blijft het scherm aan, speelt de muziek? En de telefoonindeling op een echte iPhone (notch, duimknoppen), en sturen met de telefoon vast op het stuur: voelt het goed, welke gevoeligheid, verloopt het midden? En de telefoon als stuur voor de tablet (WB-53): QR scannen, vertraging bij het sturen, blijft de verbinding staan? | zelf | S |
+
+## Betrouwbaarheid en technical debt (uit de audit, eigen volgorde)
+
+Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine refactor van precies die onderdelen.
+
+| # | Wat | Bron | Grootte |
+|---|---|---|---|
+| WB-62 | **Pakket 2 – wedstrijdklok en finish.** Vaste rekenstappen die een hapering inhalen (geen tijd weggooien), gedeeld startmoment, host bepaalt de finishvolgorde. Test: een haperende browser verandert de winnaar niet. Refactor: aparte wedstrijdklok, netwerkberichten uit game.js. | audit | M |
+| WB-63 | **Pakket 3 – multiplayer opruimen.** Afzender controleren (wie mag namens wie), berichtschema's en eindige getallen/grenzen, dubbele hello weigeren, pagehide-listener en mislukte kamers opruimen, stille spelers markeren, boxen centraal door de host toewijzen. Geen zware anti-cheat (vrienden). | audit | S |
+| WB-64 | **Pakket 4 – main.js opdelen + fiets-HUD.** Opdelen in apparaten, lobby/instellingen, HUD en workouts. Tegelijk: snelheid als groot cijfer op de telefoon, meldingen met voorrang (verbinding weg en aanvallen boven beloningen), lobby per speler "trainerdata ontvangen / klaar", uitgebreide opties achter "Meer instellingen", power-up met korte uitleg naast het pictogram. Daarna items/treffers en statistieken uit game.js. | audit | M |
+| WB-65 | Kleine bugs uit de audit: afstand in statistieken/export houdt geen rekening met alle modifiers (lekke band); stats.km. | audit | S |
 
 ## Volgende
 
@@ -63,6 +75,11 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
+| WB-66 | Toegankelijke racemodus: automatische lijnvoering (stuurhulp) in races en multiplayer voor wie alleen een trainer heeft, eventueel als aparte klasse; handmatig sturen blijft een vaardigheid. Keuze nog maken. | audit | M |
+| WB-67 | Kort beschermd na een zware treffer (Muur, Vuurpijl), zodat aanvallen niet vlak na elkaar landen; eventueel de klap iets milder. | audit | S |
+| WB-68 | Veldrit: aanwijzing "scherpe bocht over 30 m" (in plaats van alleen het hoogteprofiel onderin). | audit | S |
+| WB-69 | Nieuwe spelideeën: cadansslot (cadansband vasthouden opent een box sneller), aangekondigde demarragepoort (beloning voor stijging t.o.v. je eigen vermogen), herstelschild (schild verdienen door terug te zakken naar je herstelzone), ploegcombo (samen het wiel houden = gezamenlijke boost), estafette met herstelvak. Pas na WB-61 en WB-62. | audit | M–L |
+| WB-70 | FTP zichtbaar en vastgelegd tijdens een wedstrijd (een te lage FTP geeft voordeel in de eerlijke modus). Bots hebben een eigen inhaalcorrectie, ook zonder rubber banding: dat duidelijk maken. | audit | S |
 | WB-40 | Eigen iPhone-app (bijv. met Capacitor, via TestFlight), alleen als Bluefy tegenvalt (zie WB-07). Vraagt een Apple-ontwikkelaarsaccount. | idee | L |
 | WB-41 | Promofilmpje in staand formaat voor telefoons, met echte namen. | zelf | S |
 | WB-42 | Nieuwe banen. | idee | M |
@@ -77,6 +94,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🔧 WB-61 Pakket 1 – trainer en invoer betrouwbaar: FTMS-bediening als toestand (aan / geweigerd / reageert niet) met antwoorden van de trainer, time-outs en opnieuw proberen; helling/ERG pas "toegepast" na bevestiging; pauze en stoppen geven de weerstand vrij; trainergevoel schaalt álle extra weerstand (0% = vlak) binnen -8…+18%; versheid per meetwaarde, melding bij geen data; te korte pakketjes geen crash; na traineruitval 0 W in een echte rit (invoerbron in power.js); test die code achter een //-commentaar opspoort
 - 🪨 Maanhoven: kasseienstrook de Maankeien (★★★, Gouden Kassei, glad gootje langs de rand); kasseienstroken nu ook mogelijk op veldritbanen
 - ❄️ Nieuwe veldrit Maanhoven (1 km): nachtcross in de sneeuw met vallende sneeuw, maan, dennen en sneeuwpoppen; Witte Duinen, de Kuil (4,5 m diep, trap eruit = klimklassement), schuine kant langs het bos (je glijdt naar de lage kant, harder in de sneeuwbrij, niet als je rent; bots houden de hoge kant aan). Baanbouwer: decor, dwarshelling en kuilen per baan instelbaar
 - 🦘 Veldrit: springen/afstappen/opstappen met één knop (B op de Zwift-knop, J, 🦘): snel genoeg = springen over de balken, langzamer of bij de trap = afstappen en rennen, nog eens = opstappen; vergeten = klap zoals de Muur. Bots doen mee. Elleboogje op de veldrit via 💪 of ↓ links
