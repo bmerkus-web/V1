@@ -10,7 +10,7 @@ import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl } from './remote.js';
 import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
-import { store, save, COLORS, getTime, getGhost, levelOf } from './storage.js';
+import { store, save, flushSave, COLORS, getTime, getGhost, levelOf } from './storage.js';
 import { Room, makeCode } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
@@ -934,6 +934,7 @@ function endRace() {
   wk = null; $('wk').classList.add('hidden'); $('hud').classList.remove('workout', 'wkgame', 'zen'); document.body.classList.remove('zen');
   rerenderResults = null; lobbyReady = false;
   if (race) race.savePower();
+  flushSave();
   training = null;
   race = null;
   clearInterval(resultsTimer);
@@ -1000,6 +1001,7 @@ function wireSave(r) {
 
 function togglePause() {
   if (!race || race.state === 'done') return;
+  flushSave(); // pauze: een goed moment om weg te schrijven
   if (!$('overlay').classList.contains('hidden')) { paused = false; hideOverlay(); return; }
   paused = !room;
   if (paused) trainer.release(); // pauze: de weerstand eraf (ook een ERG-doel)
@@ -1089,6 +1091,7 @@ function showWkSummary() {
 const WAIT_MAX = 90, PRE_SECS = 3.5, JURY_STEP = 2.2;
 function showResults(jump) {
   if (!race) return;
+  flushSave(); // nu staat het beeld stil: de tijden en spoken van deze race wegschrijven
   shareBoard(); // nieuwe tijden meteen delen met de kamer
   const r = race;
   const rv = { phase: jump || 'wait', t: performance.now(), mine: performance.now(), shown: -1 };

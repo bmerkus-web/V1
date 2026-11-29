@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🐞 Haperingen tijdens de race (zelf): bij elk einde van een klassement en elke rondegrens werd de hele opslag (alle spoken, honderden kB) weggeschreven; op een telefoon zo'n 50 ms. Tijdens het rijden wordt nu niets meer weggeschreven, pas bij de uitslag, pauze, het verlaten van de race of als de app naar de achtergrond gaat
 - 🐞 Haperingen op de veldrit (zelf): na een hapering rekent de game de gemiste tijd in; omdat je dan niet stuurt, ging je in een bocht rechtdoor de berm in. Tijdens dat inhalen stuurt de game nu voor je (en geeft een balk, rail of het gat dan geen klap). Plaatjes worden bij de start al één keer getekend, zodat een telefoon niet midden in de eerste ronde hapert
 - ⛴️ Pont in Cross in het Bos opnieuw (zelf): naar het voorbeeld van de GVB-pont (blauw dak, witte opbouw die vanaf de stuurhut schuin afloopt, trapeziumramen, blauwe band met GVB), dichterbij en met één kant tegen de wal
 - ⛴️ Boten in Cross in het Bos (zelf): de pont kleiner en symmetrisch met schuine uiteinden en een hoog middenstuk, links in het water na de laatste pontonbocht; de rondvaartboot lang en plat met een laag glazen dak, rechts in het water op weg naar de pontons

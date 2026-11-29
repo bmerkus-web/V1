@@ -22,8 +22,19 @@ try {
 } catch (e) { /* geen opslag beschikbaar */ }
 
 export const store = data;
+let dirty = false;
 export function save() {
+  dirty = false;
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* vol of geblokkeerd */ }
+}
+// Tijdens het rijden: alleen onthouden dát er iets te bewaren is. De hele opslag (met alle spoken, honderden kB)
+// wegschrijven kost op een telefoon zo'n 50 ms en gaf midden in de race een hapering. flushSave() doet het later
+// in één keer: bij de uitslag, de pauze, het verlaten van de race of als de app naar de achtergrond gaat.
+export function saveLater() { dirty = true; }
+export function flushSave() { if (dirty) save(); }
+if (typeof addEventListener === 'function') {
+  addEventListener('pagehide', flushSave);
+  addEventListener('visibilitychange', () => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') flushSave(); });
 }
 
 // Probeert een tijd-PR te zetten. Geeft { best, prev, isPR } terug.
