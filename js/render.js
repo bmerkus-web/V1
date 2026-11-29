@@ -351,6 +351,14 @@ export class Renderer {
     const c = this.c;
     const l = this._pt(seg, 0, -1.22), r = this._pt(seg, 0, 1.22), u = l.u;
     if (u < 1.5) return;
+    if (this.cam7 && l.z < 16) { // veldrit: vlak voor een boog wordt hij doorzichtig (anders zie je de bocht erachter niet)
+      if (l.z < 5) return;
+      c.save(); c.globalAlpha = (l.z - 5) / 11; this._arch2(seg, a, t, l, r, u); c.restore(); return;
+    }
+    this._arch2(seg, a, t, l, r, u);
+  }
+  _arch2(seg, a, t, l, r, u) {
+    const c = this.c;
     const top = 7 * u, beam = 1.5 * u;
     if (a.portal) { // teleportboog: een gloeiend, golvend veld tussen de palen
       const x0 = l.X + 0.25 * u, wv = r.X - l.X - 0.5 * u, bands = 7;
