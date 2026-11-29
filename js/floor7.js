@@ -49,7 +49,7 @@ export const M7 = {
     const quad = (d0, d1, l0, l1, col) => poly([at(d0, l0), at(d0, l1), at(d1, l1), at(d1, l0)], col);
     for (const s of tr.segs) {
       const d0 = s.i * SEG, d1 = d0 + SEG + 0.4;
-      if (s.open) { quad(d0, d1, -s.wA - 0.08, s.wA + 0.08, 'rgba(0,0,0,.35)'); continue; } // schaduw onder de brug
+      if (s.open) { if (!s.gap) quad(d0, d1, -s.wA - 0.08, s.wA + 0.08, 'rgba(0,0,0,.35)'); continue; } // schaduw onder de brug (niet onder het gat)
       if (Math.max(s.y1, s.y2) > 0.4 || Math.min(s.y1, s.y2) < -0.4 || s.camber) continue; // talud, kuil en schuine kant tekenen we als dek
       const col = th.surf[s.surf] || th.road[0];
       quad(d0, d1, -s.wA, s.wA, col);
@@ -250,6 +250,7 @@ export const M7 = {
           toGround(sd * (w0 + ext), sd * (w1 + ext), sd, bank[1]);
         } else toGround(sd * w0, sd * w1, sd, bank[sd < 0 ? 0 : 1]); // talud omhoog of de wand van de kuil
       }
+      if (seg.gap) return; // gat in de brug: geen dek, geen leuning (je kijkt zo het water in)
       const a = W(d0, -w0), b = W(d0, w0), c2 = W(d1 + 0.3, w1), d = W(d1 + 0.3, -w1);
       this._poly7([[a.x, a.y, a.z], [b.x, b.y, b.z], [c2.x, c2.y, c2.z], [d.x, d.y, d.z]], seg.open ? (this.cam7.h < a.z ? '#21140c' : '#3a2416') : bank[0]);
       if (seg.stairs) this._stairs7(seg, d0, d1); // echte treden
@@ -258,6 +259,7 @@ export const M7 = {
       this._poly7([[a2.x, a2.y, a2.z + 0.01], [b2.x, b2.y, b2.z + 0.01], [c3.x, c3.y, c3.z + 0.01], [d3.x, d3.y, d3.z + 0.01]], th.surf[seg.surf] || th.road[0]);
       if (seg.open && seg.i % 2 === 0) for (let q = 0; q < 5; q++) { const s0 = d0 + q, p = W(s0, -seg.wA), r = W(s0, seg.wA), p2 = W(s0 + 0.12, seg.wA), r2 = W(s0 + 0.12, -seg.wA); this._poly7([[p.x, p.y, p.z + 0.02], [r.x, r.y, r.z + 0.02], [p2.x, p2.y, p2.z + 0.02], [r2.x, r2.y, r2.z + 0.02]], 'rgba(0,0,0,.25)'); }
       }
+      if (seg.kick) this._kick7(seg, d0, d1); // schansje voor het gat (op het dek)
     }
     this._rails7(seg, d0, d1); // plat op de grond: vóór het lint, de paaltjes staan erbovenop
     // linten (op de finishstraat en de brug: hekken)
@@ -286,6 +288,17 @@ export const M7 = {
       }
       else if (o.type === 'tyres') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.75, '#1c1c22', '#3a3a44');
     }
+  },
+
+  // Schansje voor het gat in de brug: een oranje wig over de laatste 2,5 m, 0,5 m hoog aan de rand.
+  _kick7(seg, d0, d1) {
+    const tr = this.tr7, w = seg.wA * 0.8, s0 = d1 - 2.5, H = 0.5, P = (d, l, h) => { const p = tr.world(d, l); return [p.x, p.y, p.z + h]; };
+    const C = this.cam7, zc = (d) => { const p = tr.world(d, 0); return (p.x - C.x) * C.fx + (p.y - C.y) * C.fy; };
+    if (zc(d1) < 2) return;
+    for (const sd of [-1, 1]) this._poly7([P(s0, sd * w, 0.01), P(d1, sd * w, 0.01), P(d1, sd * w, H)], '#8a3a10'); // zijkanten
+    this._poly7([P(s0, -w, 0.01), P(s0, w, 0.01), P(d1, w, H), P(d1, -w, H)], '#ff7b1c'); // schuine bovenkant
+    for (let k = 0; k < 3; k++) { const a = s0 + 0.4 + k * 0.7, b = a + 0.25, h = (x) => ((x - s0) / 2.5) * H + 0.02; this._poly7([P(a, -w, h(a)), P(a, w, h(a)), P(b, w, h(b)), P(b, -w, h(b))], '#fff4dd'); } // strepen
+    this._poly7([P(d1, -w, 0), P(d1, w, 0), P(d1, w, H), P(d1, -w, H)], '#5a2208'); // voorkant (aan de rand van het gat)
   },
 
   // Tramrails scherp in beeld (niet in de grove grondkaart): per segment het stukje rail, in stapjes van een meter.
