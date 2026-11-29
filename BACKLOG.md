@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🐞 Haperingen op de veldrit (zelf): na een hapering rekent de game de gemiste tijd in; omdat je dan niet stuurt, ging je in een bocht rechtdoor de berm in. Tijdens dat inhalen stuurt de game nu voor je (en geeft een balk, rail of het gat dan geen klap). Plaatjes worden bij de start al één keer getekend, zodat een telefoon niet midden in de eerste ronde hapert
 - ⛴️ Pont in Cross in het Bos opnieuw (zelf): naar het voorbeeld van de GVB-pont (blauw dak, witte opbouw die vanaf de stuurhut schuin afloopt, trapeziumramen, blauwe band met GVB), dichterbij en met één kant tegen de wal
 - ⛴️ Boten in Cross in het Bos (zelf): de pont kleiner en symmetrisch met schuine uiteinden en een hoog middenstuk, links in het water na de laatste pontonbocht; de rondvaartboot lang en plat met een laag glazen dak, rechts in het water op weg naar de pontons
 - 🌉 Sprong over 't Ij (zelf): de brug in Cross in het Bos heet zo en heeft midden boven het water een gat van 5 m met een oranje schansje ervoor. Vanaf de schans ben je twee keer zo lang in de lucht: met ~20 km/u en goede timing haal je het. Niet springen, te langzaam of te kort = knal zoals tegen een muur (stilstand) en rennend verder. Boog met de naam aan de voet van de brug. Bots springen of knallen

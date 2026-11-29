@@ -1357,7 +1357,9 @@ function frame(now) {
   }
   const frameDt = Math.min(dt, 0.25); // voor beeld, geluid en camera: geen reuzensprongen
   if (!paused) {
-    while (dt > 0.0001 && race) { const step = Math.min(dt, 0.04); race.update(step); dt -= step; }
+    // Wat na de eerste 0,1 s van dit beeld nog komt, is inhalen na een hapering (zie Race.catchup: de game stuurt dan voor je).
+    for (let used = 0; dt > 0.0001 && race; ) { const step = Math.min(dt, 0.04); race.catchup = used >= 0.1; race.update(step); dt -= step; used += step; }
+    if (race) race.catchup = false;
     if (!race) return;
     musicState();
     const wkOn = wk && !wk.ended && (race.state === 'race' || (wk.game && race.state === 'done'));
