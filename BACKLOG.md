@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 👀 Cross in het Bos: pont, rondvaartboot, waterfietsen, Wallen en Dam stonden buiten beeld; nu groter en op plekken waar je op kijkt (de Dam en de Wallen recht vooruit aan het eind van de finishstraat; de boten langs het pontonpad en onder de brug)
 - 🚋 Tramrails scherp getekend (zelf): niet meer in de pixelige grondkaart maar als scherpe lijnen in beeld, met een zwarte groef en een glimmende stalen kop; de steenstrook blijft in de grond
 - 🚋 Tramspoor in Cross in het Bos (zelf): twee rails die over 55 m bijna evenwijdig (9°) over het pad lopen; de tram (lijn 2) staat als echt blok op het verlengde ervan, naast het pad. Kruis je de rails onder minder dan 15° (rechtdoor, of er zachtjes langs), dan schiet je wiel in de groef: klap en rennen. Stevig sturen of springen gaat goed
 - 🎨 Cross in het Bos aangevuld (zelf): schuine oever langs het Bloesempark, Struisvogel Bier (molen, struisvogels, eieren), een grachtenpand met rood raam (alleen silhouet), de pont naar Noord, een rondvaartboot en waterfietsen op de Bosbaan, het monument op de Dam en toeristen (met selfiestick en rolkoffer) als obstakel
