@@ -210,6 +210,8 @@ export function buildCx(def) {
     segs[(z.start / SEG) % n].arch = { text: z.name.toUpperCase(), color: z.type === 'sprint' ? '#39ffb0' : '#ff7b1c' };
     if (z.type === 'sprint') segs[(z.end / SEG - 1) % n].arch = { text: 'EINDE SPRINT', color: '#f5f5ff' };
   }
+  // Toneelboog: bovenaan de trap rij je door de gordijnen het podium op (in plaats van een gewone boog onderaan)
+  for (const hf of def.heights || []) { const sp = hf.stage && stairPlan.get(hf); if (!sp) continue; segs[(sp.d0s / SEG) % n].arch = null; segs[((sp.d0s + sp.len) / SEG) % n].stage = { text: hf.name.toUpperCase() }; }
   // Kasseienstroken zoals op de wegbanen: glad gootje langs de randen, eigen klassement (Gouden Kassei) en bogen.
   const cobbles = (def.cobbles || []).map((c) => { const start = Math.round(legD(c.leg, c.from) / SEG) * SEG, end = Math.round(legD(c.leg, c.to) / SEG) * SEG; return { name: c.name, start, end, len: end - start, stars: c.stars || 3 }; });
   for (const c of cobbles) {
@@ -266,7 +268,7 @@ export function buildCx(def) {
   const near = (k, side, sp, extra = 0, high = false) => {
     if (!SIZE[sp]) SIZE[sp] = 3;
     const s = segs[k % n], half = SIZE[sp] / 2, o = side * (s.wA * ROAD_W + 0.9 + half + extra), x = s.wx + Math.cos(s.hd) * o, yy = s.wy - Math.sin(s.hd) * o;
-    if ((s.y1 < 0.2 || high) && clear(x, yy, half + 0.7)) free.push({ k: sp, x, y: yy });
+    if ((s.y1 < 0.2 || high) && clear(x, yy, half + 0.7)) free.push({ k: sp, x, y: yy, z: high ? s.y1 : 0 }); // high: op de hoogte van het pad ernaast
   };
   const legK = (leg, m) => Math.floor(legD(leg, m) / SEG);
   const D = def.decor || {};
@@ -433,12 +435,12 @@ export const BOS_DEF = {
   heights: [
     { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: "Sprong over 't Ij", gap: 30 }, // hoog genoeg om er met de pontons onderdoor te rijden; gap: hier zit een gat (met een schansje ervoor)
     { leg: 7, pts: [[4, 0], [24, 3.2], [48, 3.2], [64, 0]], name: 'Hazenheuvel' }, // een echte klim: ~44 m lang
-    { leg: 2, pts: [[2, 0], [12, 0], [22, 4.5], [34, 4.5], [46, 0]], name: 'Bostheater', zone: [12, 22] }, // de tribune: een trap omhoog (het klassement is de trap), bovenop het podium, rustig weer naar beneden
+    { leg: 2, pts: [[2, 0], [12, 0], [22, 2.25], [34, 2.25], [46, 0]], name: 'Bostheater', zone: [12, 22], stage: true }, // de tribune: een korte trap omhoog (het klassement is de trap), bovenaan door de toneelboog het podium op, rustig weer naar beneden
   ],
   cobbles: [{ leg: 13, from: 3, to: 45, name: 'Grachtenklinkers', stars: 2 }],
   camber: [{ leg: 18, from: 8, to: 54, s: 0.45 }], // de schuine oever langs het Bloesempark: je glijdt naar het noorden
   obs: [
-    { leg: 2, at: 12, len: 10, type: 'stairs' }, // de tribune van het Bostheater
+    { leg: 2, at: 12, len: 5, type: 'stairs' }, // de tribune van het Bostheater
     { leg: 3, at: 6, len: 5, type: 'puddle', x: 0.05, w: 0.22 },
     { leg: 5, at: 30, len: 4, type: 'puddle', x: -0.1, w: 0.2 }, { leg: 5, at: 104, len: 4, type: 'puddle', x: 0.1, w: 0.2 }, // golfjes over de pontons
     { leg: 9, at: 12, len: 6, type: 'puddle', x: 0.08, w: 0.22 }, { leg: 9, at: 32, len: 6, type: 'puddle', x: -0.08, w: 0.22 },
@@ -462,10 +464,10 @@ export const BOS_DEF = {
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
-    onDeck: [[2, 12.5, 21.5, 1.5, 'fans'], [2, 23, 34, 3, 'fans']], // publiek op de treden en op het plateau
-    rowsHigh: [[2, 4, 50, 11, 'amfi', 6.5]], // zitrijen van het Bostheater langs de trap en het podium
+    onDeck: [[2, 12.4, 16.4, 1, 'fans']], // publiek op de treden
+    rowsHigh: [[2, 19, 34, 7, 'amfi', 1.2]], // zitrijen langs het podium, op dezelfde hoogte // zitrijen van het Bostheater langs de trap en het podium
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
-    free: [[26, 104, 'podium'], [-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
+    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
       [128, 20, 'dam'], [126, 37, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
       [219, 42.5, 'pont'], [31, 58, 'rondvaart'], [112, 45, 'waterfiets'], [117, 46.5, 'waterfiets'], [121, 44.5, 'waterfiets']], // op het water: de pont net na de laatste pontonbocht (links), de rondvaartboot rechts op weg naar de pontons, waterfietsen onder de brug
   },

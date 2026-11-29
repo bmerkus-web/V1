@@ -1777,13 +1777,15 @@ test('Cross in het Bos: de tribune van het Bostheater is een trap omhoog met zit
   const trap = t.obstacles.find((o) => o.type === 'stairs');
   assert.ok(trap, 'er zit een trap in de baan');
   const st = t.segs.filter((s) => s.stairs);
-  assert.ok(st.length >= 2 && st.every((s) => s.y2 > s.y1), 'de trap gaat alleen omhoog');
+  assert.ok(st.length >= 1 && st.every((s) => s.y2 > s.y1), 'de trap gaat alleen omhoog');
   const hoog = Math.max(...st.map((s) => s.y2));
-  assert.ok(hoog >= 4.4, `trap ${hoog} m hoog`);
+  assert.ok(hoog >= 2.2 && hoog < 2.5, `trap ${hoog} m hoog (kort)`);
   const z = t.zones.find((q) => q.name === 'Bostheater');
-  assert.ok(z && z.end - z.start >= 9 && t.segAt(z.start + 1).stairs, 'klassement = de trap');
-  assert.ok(t.segs.some((s) => s.y1 > 4.4 && !s.stairs), 'bovenop een plateau (het podium)');
-  assert.ok(t.free.filter((f) => f.k === 'amfi').length >= 6 && t.free.some((f) => f.k === 'podium'), 'zitrijen en een groot podium');
+  assert.ok(z && z.end - z.start >= 4.5 && t.segAt(z.start + 1).stairs, 'klassement = de trap');
+  assert.ok(t.segs.some((s) => s.stage) && t.segAt(z.end).stage, 'bovenaan de toneelboog');
+  assert.ok(t.segs.some((s) => s.y1 > 2.2 && !s.stairs), 'bovenop een plateau (het podium)');
+  assert.ok(t.free.filter((f) => f.k === 'amfi').length >= 4 && t.free.filter((f) => f.k === 'amfi').every((f) => f.z > 2), 'zitrijen op podiumhoogte');
+  assert.ok(!t.free.some((f) => f.k === 'podium'), 'het losse podium is weg');
 });
 
 test('Bostheater: breed stenen trap met publiek er ìn, geen trap naast de tribune', async () => {
@@ -1792,6 +1794,5 @@ test('Bostheater: breed stenen trap met publiek er ìn, geen trap naast de tribu
   assert.ok(st.every((s) => s.wA >= 0.7), `breed genoeg: ${Math.min(...st.map((s) => s.wA)).toFixed(2)}`);
   assert.ok(t.theme.stairTread && t.theme.stairRiser, 'steen, geen hout');
   const fans = t.free.filter((f) => f.k === 'fans');
-  assert.ok(fans.length >= 12 && fans.every((f) => f.z > 0.3), 'publiek op de treden, op hoogte');
-  const hoog = Math.max(...fans.map((f) => f.z)); assert.ok(hoog > 4);
+  assert.ok(fans.length >= 8 && fans.every((f) => f.z > 0.2), 'publiek op de treden, op hoogte');
 });
