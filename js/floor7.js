@@ -71,9 +71,9 @@ export const M7 = {
       for (let d = o.at; d < o.at + o.len; d += 0.5) { const k = Math.sin(((d - o.at) / o.len) * Math.PI); quad(d, d + 0.6, o.x - o.w * k, o.x + o.w * k, '#1d2234'); }
       quad(o.at + o.len * 0.3, o.at + o.len * 0.5, o.x - o.w * 0.3, o.x + o.w * 0.1, 'rgba(160,200,255,.35)');
     }
-    for (const o of tr.obstacles) if (o.type === 'rail') { // tramspoor: steenstrook met een stalen rail, schuin over het pad en door tot de tram
-      const line = (lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let l = -3.4; l <= 3.41; l += 0.2) { const [x, y] = at(o.at + o.skew * l, l); l > -3.4 ? c.lineTo(TX(x), TY(y)) : c.moveTo(TX(x), TY(y)); } c.stroke(); };
-      line(0.8 * PX, '#5e5a58'); line(0.3 * PX, '#2a2828'); line(0.16 * PX, '#d9dce4');
+    for (const o of tr.obstacles) if (o.type === 'rail') { // tramspoor: steenstrook, donkere groef en een glimmende rail
+      const line = (lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'butt'; c.beginPath(); for (let s = 0; s <= o.len + 0.01; s += 1) { const [x, y] = at(o.at + s, o.x0 + o.k * s); s ? c.lineTo(TX(x), TY(y)) : c.moveTo(TX(x), TY(y)); } c.stroke(); };
+      line(0.9 * PX, '#6a6662'); line(0.36 * PX, '#1e1c1c'); line(0.2 * PX, '#eef1f8');
     }
     for (let q = -6; q < 6; q++) for (let r = 0; r < 2; r++) quad(r * 0.6, r * 0.6 + 0.6, (q / 6) * tr.segs[0].wA, ((q + 1) / 6) * tr.segs[0].wA, (q + r) & 1 ? '#111' : '#f5f5ff'); // finishlijn
     // Twee resoluties: fijn dichtbij, grof in de verte (minder geflikker)
@@ -273,6 +273,7 @@ export const M7 = {
         c.beginPath(); c.moveTo(B.X, B.Y + A.u * 0.08); c.lineTo(C2.X, C2.Y + C2.u * 0.08); c.stroke();
       }
     }
+    for (const tm of tr.trams || []) if (Math.floor(((tm.d0 + tm.d1) / 2) / SEG) % tr.n === seg.i) this._tram7(tm);
     // obstakels die hier beginnen
     for (const o of this.t7.starts.get(seg.i) || []) {
       if (o.type === 'plank') this._box7(o.at, o.at + 0.15, -seg.wA, seg.wA, 0.4, '#d8d4e4', '#ffffff');
@@ -284,6 +285,27 @@ export const M7 = {
       }
       else if (o.type === 'tyres') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.75, '#1c1c22', '#3a3a44');
     }
+  },
+
+  // Tram (lijn 2) als echt blok op de rails: wit met een blauwe en rode band, ramen en een stroomafnemer.
+  _tram7(tm) {
+    const tr = this.tr7, C = this.cam7, hw = 1.2 / ROAD_W, H0 = 0.35, H1 = 3.3;
+    const P = (d, l) => tr.world(d, l), a = P(tm.d0, tm.x0 - hw), b = P(tm.d0, tm.x0 + hw), cc = P(tm.d1, tm.x1 + hw), d = P(tm.d1, tm.x1 - hw);
+    const bot = [a, b, cc, d], zc = (p, q) => ((p.x + q.x) / 2 - C.x) * C.fx + ((p.y + q.y) / 2 - C.y) * C.fy;
+    if (Math.min(...bot.map((p) => (p.x - C.x) * C.fx + (p.y - C.y) * C.fy)) < 2) return; // vlak voor de camera: weglaten
+    const lerp3 = (p, q, t, h) => [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, h];
+    const band = (p, q, t0, t1, h0, h1, col) => this._poly7([lerp3(p, q, t0, h0), lerp3(p, q, t1, h0), lerp3(p, q, t1, h1), lerp3(p, q, t0, h1)], col);
+    const faces = [[0, 1, 'end'], [1, 2, 'side'], [2, 3, 'end'], [3, 0, 'side']].map(([i, j, k]) => ({ p: bot[i], q: bot[j], k, z: zc(bot[i], bot[j]) })).sort((u, v) => v.z - u.z);
+    for (const f of faces) {
+      const { p, q } = f;
+      band(p, q, 0, 1, H0, H1, f.k === 'side' ? '#f2f3f5' : '#e4e6ec');
+      band(p, q, 0, 1, H0, H0 + 0.35, '#1f4fa8'); band(p, q, 0, 1, H0 + 0.35, H0 + 0.47, '#c0161b'); // banden onderaan
+      if (f.k === 'side') for (let w = 0; w < 7; w++) band(p, q, 0.06 + w * 0.13, 0.15 + w * 0.13, 1.45, 2.55, '#25324a'); // ramen
+      else { band(p, q, 0.12, 0.88, 1.4, 2.7, '#25324a'); band(p, q, 0.38, 0.62, 2.8, 3.15, '#ffd166'); } // voorruit en lijnnummer
+    }
+    this._poly7(bot.map((p) => [p.x, p.y, H1]), '#c9ccd6');
+    const m = P((tm.d0 + tm.d1) / 2, (tm.x0 + tm.x1) / 2), m2 = P((tm.d0 + tm.d1) / 2 + 2, (tm.x0 + tm.x1) / 2), A = this._p7(m.x, m.y, H1), B = this._p7(m2.x, m2.y, H1 + 1.1);
+    if (A.u && B.u) { const c = this.c; c.strokeStyle = '#2a2a33'; c.lineWidth = Math.max(1.5, A.u * 0.06); c.beginPath(); c.moveTo(A.X, A.Y); c.lineTo(B.X, B.Y); c.stroke(); } // stroomafnemer
   },
 
   // Trap: treden van 0,5 m met een houten balk als stootbord, en een leuning aan de linkerkant.

@@ -1666,37 +1666,33 @@ test('Cross in het Bos: pontons over de Bosbaan en onder de Miljoenenbrug door, 
   assert.ok(t.zones.some((z) => z.name === 'Hazenheuvel') && t.cobbles.some((c) => c.name === 'Grachtenklinkers'));
 });
 
-test('Tramspoor: schuin over het pad; zonder springen een klap, snel in één sprong of langzamer twee keer met sturen', async () => {
+test('Tramspoor: bijna evenwijdig; rechtdoor of er langs glijden = vast in de groef, stevig kruisen of springen gaat goed', async () => {
   const { Race } = await import('../js/game.js');
-  const { buildCx, BOS_DEF, AIR } = await import('../js/cx.js');
+  const { buildCx, BOS_DEF, RAIL_ANGLE } = await import('../js/cx.js');
   const tr = buildCx(BOS_DEF), rails = tr.obstacles.filter((o) => o.type === 'rail');
-  assert.ok(rails.length === 2 && rails.every((o) => o.skew && !o.block), 'twee rails, schuin');
-  const [r1, r2] = rails;
-  const lineAt = (o, x) => o.at + o.skew * x;
-  assert.ok(Math.abs(lineAt(r1, 0.3) - lineAt(r1, -0.3)) > 1.5, 'het spoor ligt echt schuin');
-  // Eén renner, losgelaten vlak voor het spoor; plan = functie (tijd, renner) die springt en stuurt.
+  assert.equal(rails.length, 2);
+  const ang = Math.abs(Math.atan(rails[0].k * 4.5));
+  assert.ok(ang > 0.1 && ang < RAIL_ANGLE, `bijna evenwijdig (${((ang * 180) / Math.PI).toFixed(1)}°), rechtdoor is dus te schuin`);
+  // de tram staat op het verlengde van het spoor, naast het pad
+  const tm = tr.trams[0], r0 = rails[0], lat = (dd) => (r0.x0 + r0.k * (dd - r0.at) + rails[1].x0 + rails[1].k * (dd - r0.at)) / 2;
+  assert.ok(Math.abs(lat(tm.d0) - tm.x0) < 0.01 && Math.abs(lat(tm.d1) - tm.x1) < 0.01, 'tram op de rails');
+  for (const [dd, x] of [[tm.d0, tm.x0], [tm.d1, tm.x1]]) assert.ok(Math.abs(x) - 1.2 / 4.5 > tr.wAt(dd) + 0.1, 'tram naast het pad');
   const ride = (v, plan) => {
     const race = new Race({ track: tr, laps: 3, seed: 1, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }], room: null, isHost: true, ns: 'demo',
       profile: { ftp: 250, fair: true, weight: 75, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
       getPower: () => ({ power: 0, cadence: 90 }), getSteer: () => race._st || 0, emit: () => {} });
     race.state = 'race'; race.time = 10;
-    const me = race.me; me.dist = r1.at - 6; me.x = 0; me.v = v; me.cxd = 0;
+    const me = race.me; me.dist = r0.at - 2; me.x = 0; me.v = v; me.cxd = 0;
     let crashed = false;
-    for (let t = 0; t < 4; t += 0.02) {
-      race._st = 0; plan(t, me, race);
-      const wasRun = me.run; race.update(0.02); me.v = Math.max(me.v, me.run ? 0 : v);
-      if (!wasRun && me.run) crashed = true;
-      if (me.dist > lineAt(r2, me.x) + 3) break;
+    for (let t = 0; t < 8 && me.dist < r0.at + r0.len; t += 0.02) {
+      race._st = 0; plan(me, race);
+      const wasRun = me.run; race.update(0.02); me.v = v; me.run = false; me.cxd = 0;
+      if (!wasRun && me.fx.spin > 0) { crashed = true; break; }
     }
     return crashed;
   };
-  assert.equal(ride(6, () => {}), true, 'niet springen = klap');
-  // snel: één sprong die precies over beide rails gaat
-  assert.equal(ride(6.5, (t, me, race) => { const d = lineAt(r1, me.x) - me.dist; if (d < (6.5 * AIR - (lineAt(r2, me.x) - lineAt(r1, me.x))) / 2 + 0.1 && d > 0) race.hop(); }), false, 'snel: in één sprong eroverheen');
-  // langzamer: twee sprongen, en wegsturen van het spoor zodat er tijd zit tussen de twee rails
-  const away = -Math.sign(r1.skew);
-  assert.equal(ride(4.6, (t, me, race) => {
-    race._st = away;
-    for (const o of [r1, r2]) { const d = lineAt(o, me.x) - me.dist; if (d > 0 && d < 4.6 * AIR * 0.5) race.hop(); }
-  }), false, 'langzamer: twee keer springen met sturen');
+  assert.equal(ride(6, () => {}), true, 'rechtdoor: vast in de groef');
+  assert.equal(ride(6, (me, race) => { if (me.x < 0.85) race._st = 0.5; }), false, 'stevig naar de overkant sturen: goed');
+  assert.equal(ride(6, (me, race) => { if (me.x > -0.35) race._st = -0.12; }), true, 'zachtjes met het spoor mee: vast');
+  assert.equal(ride(6, (me, race) => { for (const o of rails) { const s = me.dist - o.at, d = (o.x0 + o.k * s - me.x) / -o.k; if (d > 0 && d < 1.4) race.hop(); } }), false, 'springen: goed');
 });
