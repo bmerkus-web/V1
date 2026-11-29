@@ -216,7 +216,7 @@ export function buildCx(def) {
   const stairOf = new Map([...stairPlan.values()].map((p) => [p.o, p]));
   const obstacles = (def.obs || []).map((o) => {
     const sp = stairOf.get(o), d = sp ? sp.d0s : legD(o.leg, o.at), len = sp ? sp.len - 0.01 : toD(o.len ?? 0.6); // de trap valt precies op de rechte helling
-    const block = !['plank', 'stairs', 'puddle', 'bump'].includes(o.type);
+    const block = !['plank', 'stairs', 'puddle', 'bump'].includes(o.type); // toeristen e.d. zijn een blokkade
     return { type: o.type, at: d, len, x: o.x ?? 0, w: o.w ?? 1.2, block };
   });
   for (const o of obstacles) {
@@ -242,7 +242,7 @@ export function buildCx(def) {
   const clear = (x, yy, m) => !wet(x, yy, m * 0.5) && segs.every((s) => Math.hypot(s.wx - x, s.wy - yy) > s.wA * ROAD_W + m);
   const free = [];
   // Plaatjes draaien altijd naar je toe: houd de hele breedte (plus wat ruimte) vrij van élk stuk parcours.
-  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
+  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
   const minX0 = Math.min(...segs.map((s) => s.wx)), maxX0 = Math.max(...segs.map((s) => s.wx)), minY0 = Math.min(...segs.map((s) => s.wy)), maxY0 = Math.max(...segs.map((s) => s.wy));
   const near = (k, side, sp, extra = 0) => {
     if (!SIZE[sp]) SIZE[sp] = 3;
@@ -408,6 +408,7 @@ export const BOS_DEF = {
     { leg: 7, pts: [[10, 0], [24, 3.2], [32, 3.2], [46, 0]], name: 'Hazenheuvel' },
   ],
   cobbles: [{ leg: 13, from: 3, to: 45, name: 'Grachtenklinkers', stars: 2 }],
+  camber: [{ leg: 18, from: 8, to: 54, s: 0.45 }], // de schuine oever langs het Bloesempark: je glijdt naar het noorden
   obs: [
     { leg: 2, at: 18, type: 'plank' }, { leg: 2, at: 22, type: 'plank' },
     { leg: 3, at: 6, len: 5, type: 'puddle', x: 0.05, w: 0.22 },
@@ -417,19 +418,25 @@ export const BOS_DEF = {
     { leg: 12, at: 20, len: 4, type: 'bale', x: -0.18, w: 0.14 }, { leg: 12, at: 48, len: 4, type: 'bale', x: 0.18, w: 0.14 }, { leg: 12, at: 76, len: 4, type: 'bale', x: -0.18, w: 0.14 },
     { leg: 14, at: 30, len: 2.5, type: 'tyres', x: 0.2, w: 0.16 },
     { leg: 19, at: 20, type: 'plank' }, { leg: 19, at: 24, type: 'plank' },
+    { leg: 0, at: 118, len: 1.6, type: 'toerist', x: -0.28, w: 0.2 }, { leg: 0, at: 140, len: 1.6, type: 'toerist', x: 0.3, w: 0.2 }, // toeristen op de boulevard
+    { leg: 2, at: 34, len: 1.6, type: 'toerist', x: 0.12, w: 0.2 },
+    { leg: 13, at: 30, len: 1.6, type: 'toerist', x: -0.2, w: 0.2 },
+    { leg: 19, at: 46, len: 1.6, type: 'toerist', x: 0.2, w: 0.2 },
   ],
   decor: {
     trees: ['oak', 'oak', 'oak', 'poplar'], lamps: 0.04, n: 340,
     crowd: [[1, 70, 80, -1], [2, 4, 50, -1], [2, 4, 50, 1], [7, 6, 60, -1], [11, 4, 40, 1], [12, 100, 120, 1], [15, 4, 14, 1], [19, 4, 60, 1]],
     props: [
       [0, 30, -1, 'grachten', 5], [0, 62, -1, 'grachten', 5], [0, 94, -1, 'grachten', 5], [0, 126, -1, 'grachten', 5], // achter het publiek
+      [0, 46, -1, 'wallen', 4], [0, 100, 1, 'dam', 3], [19, 38, -1, 'molen', 8], [19, 28, -1, 'struis', 1], [19, 34, -1, 'struis', 3], [19, 52, -1, 'struis', 1], [19, 30, -1, 'ei', 0.3], [19, 48, -1, 'ei', 0.3],
       [0, 40, 1, 'tower', 1], [0, 18, 1, 'patat', 2], [0, 110, -1, 'bikes', 1], [19, 40, -1, 'bikes', 1],
       [3, 16, 1, 'heron', 1], [6, 16, -1, 'heron', 1], [2, 30, 1, 'heron', 9],
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
-    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [30, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat']], // roeiers op de Bosbaan
+    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [30, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
+      [-75, 57, 'pont'], [-8, 49, 'rondvaart'], [14, 44, 'waterfiets'], [20, 47, 'waterfiets'], [26, 44, 'waterfiets']], // de pont naar Noord, een rondvaartboot en waterfietsen
   },
   start: 50,
   boxes: [[0, 132], [5, 70], [12, 110], [19, 34]],

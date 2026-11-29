@@ -208,6 +208,73 @@ const P = {
     c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(w * 0.7, h * 0.13); c.lineTo(w * 0.98, h * 0.17); c.lineTo(w * 0.7, h * 0.18); c.fill();
     c.strokeStyle = '#5a5e6a'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.42, h * 0.66); c.lineTo(w * 0.4, h); c.moveTo(w * 0.5, h * 0.66); c.lineTo(w * 0.52, h); c.stroke();
   } },
+  molen: { w: 9, h: 14, draw(c, w, h) { // Brouwerij 't IJ: witte molen met een struisvogel op het bord
+    c.fillStyle = '#f2efe6'; c.beginPath(); c.moveTo(w * 0.3, h); c.lineTo(w * 0.38, h * 0.3); c.lineTo(w * 0.62, h * 0.3); c.lineTo(w * 0.7, h); c.fill();
+    c.fillStyle = '#4a2a1a'; c.beginPath(); c.moveTo(w * 0.36, h * 0.3); c.lineTo(w * 0.5, h * 0.18); c.lineTo(w * 0.64, h * 0.3); c.fill();
+    c.fillStyle = '#7a1a14'; c.fillRect(w * 0.34, h * 0.78, w * 0.32, h * 0.22); c.fillStyle = '#ffd166'; c.fillRect(w * 0.44, h * 0.85, w * 0.12, h * 0.15);
+    c.fillStyle = '#c0161b'; c.fillRect(w * 0.1, h * 0.5, w * 0.8, h * 0.1); c.fillStyle = '#fff'; c.font = `900 ${h * 0.055}px sans-serif`; c.textAlign = 'center'; c.fillText('STRUISVOGEL BIER', w / 2, h * 0.575);
+    c.translate(w / 2, h * 0.24); c.rotate(0.5); c.strokeStyle = '#5a3a22'; c.lineWidth = 5;
+    for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -h * 0.3); c.stroke(); c.fillStyle = 'rgba(245,235,215,.8)'; c.fillRect(w * 0.01, -h * 0.29, w * 0.1, h * 0.2); }
+  } },
+  struis: { w: 1.7, h: 2.6, draw(c, w, h) { // struisvogel
+    c.strokeStyle = '#e0a98a'; c.lineWidth = Math.max(3, w * 0.07);
+    c.beginPath(); c.moveTo(w * 0.42, h * 0.78); c.lineTo(w * 0.4, h); c.moveTo(w * 0.56, h * 0.78); c.lineTo(w * 0.58, h); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.62, h * 0.5); c.quadraticCurveTo(w * 0.72, h * 0.3, w * 0.66, h * 0.12); c.stroke();
+    c.fillStyle = '#1b1b24'; c.beginPath(); c.ellipse(w * 0.5, h * 0.6, w * 0.32, h * 0.2, 0, 0, 7); c.fill();
+    c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(w * 0.2, h * 0.62); c.lineTo(w * 0.3, h * 0.72); c.lineTo(w * 0.15, h * 0.74); c.fill();
+    c.fillStyle = '#e0a98a'; c.beginPath(); c.ellipse(w * 0.66, h * 0.1, w * 0.1, h * 0.05, 0, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(w * 0.68, h * 0.09, w * 0.022, 0, 7); c.fill();
+  } },
+  ei: { w: 0.7, h: 0.8, draw(c, w, h) { // struisvogelei in een nest
+    c.fillStyle = '#8a6a3a'; c.beginPath(); c.ellipse(w / 2, h * 0.88, w * 0.48, h * 0.12, 0, 0, 7); c.fill();
+    c.fillStyle = '#f3ead2'; c.beginPath(); c.ellipse(w * 0.35, h * 0.58, w * 0.2, h * 0.3, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(w * 0.68, h * 0.64, w * 0.2, h * 0.28, 0, 0, 7); c.fill();
+  } },
+  wallen: { w: 4, h: 9, draw(c, w, h) { // grachtenpand met een rood verlicht raam (De Wallen), alleen een silhouet
+    c.fillStyle = '#3a2224'; c.fillRect(w * 0.08, h * 0.14, w * 0.84, h * 0.86);
+    c.beginPath(); c.moveTo(w * 0.12, h * 0.15); c.lineTo(w * 0.5, 0); c.lineTo(w * 0.88, h * 0.15); c.fill();
+    const g = c.createRadialGradient(w / 2, h * 0.62, 2, w / 2, h * 0.62, w * 0.7); g.addColorStop(0, 'rgba(255,40,50,.85)'); g.addColorStop(1, 'rgba(255,40,50,0)');
+    c.fillStyle = g; c.fillRect(-w * 0.2, h * 0.3, w * 1.4, h * 0.7);
+    c.fillStyle = '#ff2a3a'; c.fillRect(w * 0.3, h * 0.46, w * 0.4, h * 0.3);
+    c.fillStyle = '#4a0a12'; c.beginPath(); c.ellipse(w * 0.5, h * 0.54, w * 0.06, h * 0.03, 0, 0, 7); c.fill(); c.fillRect(w * 0.46, h * 0.56, w * 0.08, h * 0.12); c.beginPath(); c.moveTo(w * 0.46, h * 0.68); c.lineTo(w * 0.42, h * 0.76); c.lineTo(w * 0.58, h * 0.76); c.lineTo(w * 0.54, h * 0.68); c.fill();
+    c.fillStyle = '#ffe9a8'; for (const [x, y] of [[0.16, 0.24], [0.64, 0.24], [0.16, 0.84], [0.64, 0.84]]) c.fillRect(w * x, h * y, w * 0.2, h * 0.08);
+    c.fillStyle = '#ff2a3a'; c.font = `900 ${h * 0.045}px sans-serif`; c.textAlign = 'center'; c.fillText('♥', w / 2, h * 0.43);
+  } },
+  dam: { w: 3.2, h: 11, draw(c, w, h) { // Nationaal Monument op de Dam
+    c.fillStyle = '#d9d8d2'; for (const [i, y] of [[0, 0.94], [1, 0.9], [2, 0.86]]) c.fillRect(w * (0.05 + i * 0.07), h * y, w * (0.9 - i * 0.14), h * 0.05);
+    c.fillStyle = '#f2f1ec'; c.beginPath(); c.moveTo(w * 0.38, h * 0.86); c.lineTo(w * 0.42, h * 0.03); c.lineTo(w * 0.58, h * 0.03); c.lineTo(w * 0.62, h * 0.86); c.fill();
+    c.fillStyle = '#c4c3bb'; c.fillRect(w * 0.5, h * 0.03, w * 0.08, h * 0.83);
+    c.fillStyle = '#e4e3dc'; c.fillRect(w * 0.12, h * 0.62, w * 0.76, h * 0.24); c.fillStyle = '#9a998f'; for (let i = 0; i < 4; i++) c.fillRect(w * (0.18 + i * 0.18), h * 0.66, w * 0.08, h * 0.16);
+  } },
+  toerist: { w: 1.8, h: 2, draw(c, w, h) { // toeristen met selfiestick, rugzak en een rolkoffer
+    const cols = ['#ff8a1c', '#39ffb0', '#ff3fa4'];
+    for (let i = 0; i < 3; i++) {
+      const x = w * (0.2 + i * 0.28), y = h * (0.42 + (i % 2) * 0.06), u = w * 0.2;
+      c.fillStyle = cols[i]; c.fillRect(x - u * 0.55, y, u * 1.1, h - y - h * 0.05);
+      c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(x, y - h * 0.08, u * 0.5, 0, 7); c.fill();
+      c.fillStyle = '#f5f5ff'; c.beginPath(); c.ellipse(x, y - h * 0.14, u * 0.7, u * 0.22, 0, 0, 7); c.fill(); // zonnehoedje
+      if (i === 1) { c.strokeStyle = '#ddd'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + u * 0.5, y + h * 0.06); c.lineTo(x + u * 1.2, y - h * 0.4); c.stroke(); c.fillStyle = '#111'; c.fillRect(x + u * 1.0, y - h * 0.5, u * 0.5, u * 0.7); }
+    }
+    c.fillStyle = '#3b4a8a'; c.fillRect(w * 0.82, h * 0.58, w * 0.14, h * 0.36); c.fillStyle = '#111'; c.fillRect(w * 0.86, h * 0.4, w * 0.04, h * 0.2);
+  } },
+  pont: { w: 16, h: 4.2, draw(c, w, h) { // de blauw-witte pont naar Noord
+    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.05, h * 0.42, w * 0.9, h * 0.38);
+    c.fillStyle = '#1f6fff'; c.fillRect(w * 0.03, h * 0.72, w * 0.94, h * 0.2); c.beginPath(); c.moveTo(w * 0.03, h * 0.72); c.lineTo(0, h * 0.72); c.lineTo(w * 0.04, h * 0.93); c.fill();
+    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.3); c.fillStyle = '#1f6fff'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.05);
+    c.fillStyle = '#1a2440'; for (let i = 0; i < 12; i++) c.fillRect(w * (0.08 + i * 0.075), h * 0.5, w * 0.04, h * 0.12);
+    c.fillStyle = '#ff7b1c'; c.fillRect(w * 0.47, 0, w * 0.04, h * 0.14);
+  } },
+  rondvaart: { w: 11, h: 2.6, draw(c, w, h) { // glazen rondvaartboot
+    c.fillStyle = '#e9ecf2'; c.beginPath(); c.moveTo(0, h * 0.6); c.lineTo(w, h * 0.6); c.lineTo(w * 0.94, h * 0.95); c.lineTo(w * 0.05, h * 0.95); c.fill();
+    c.fillStyle = 'rgba(150,215,240,.75)'; c.fillRect(w * 0.06, h * 0.12, w * 0.8, h * 0.48);
+    c.strokeStyle = '#e9ecf2'; c.lineWidth = 2; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(w * (0.06 + i * 0.0667), h * 0.12); c.lineTo(w * (0.06 + i * 0.0667), h * 0.6); c.stroke(); }
+    c.fillStyle = '#c0161b'; c.fillRect(w * 0.06, h * 0.08, w * 0.8, h * 0.06);
+  } },
+  waterfiets: { w: 2.4, h: 1.5, draw(c, w, h) { // waterfiets met glijbaan
+    c.fillStyle = '#f5f5ff'; for (const x of [0.2, 0.62]) { c.beginPath(); c.ellipse(w * x, h * 0.78, w * 0.17, h * 0.16, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#ff3b3b'; c.fillRect(w * 0.18, h * 0.58, w * 0.58, h * 0.12);
+    c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(w * 0.4, h * 0.38, w * 0.06, 0, 7); c.fill(); c.fillStyle = '#39ffb0'; c.fillRect(w * 0.35, h * 0.44, w * 0.1, h * 0.16);
+    c.strokeStyle = '#ffd166'; c.lineWidth = 3; c.beginPath(); c.moveTo(w * 0.84, h * 0.7); c.lineTo(w * 0.7, h * 0.08); c.lineTo(w * 0.98, h * 0.08); c.stroke();
+  } },
   boat: { w: 8, h: 1.6, draw(c, w, h) { // roeiboot (vier) op de Bosbaan
     c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(0, h * 0.75); c.lineTo(w, h * 0.75); c.lineTo(w * 0.92, h * 0.9); c.lineTo(w * 0.06, h * 0.9); c.fill();
     c.strokeStyle = '#d8b26a'; c.lineWidth = 2;

@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🎨 Cross in het Bos aangevuld (zelf): schuine oever langs het Bloesempark, Struisvogel Bier (molen, struisvogels, eieren), een grachtenpand met rood raam (alleen silhouet), de pont naar Noord, een rondvaartboot en waterfietsen op de Bosbaan, het monument op de Dam en toeristen (met selfiestick en rolkoffer) als obstakel
 - 🌳 Nieuwe veldritbaan Cross in het Bos (zelf, naar het plan van In de Waaier voor het Amsterdamse Bos): Bosbaanboulevard met grachtenpanden, finishtoren en patatkraam; de Miljoenenbrug over de Bosbaan; Pontonpad (nieuwe ondergrond: drijvende pontons die deinen) over het water en onder de brug door, met roeiers en reigers; Bostheater, Hazenheuvel, strandje van de Grote Vijver, geitjes en kinderen bij de Ridammerhoeve, Grachtenklinkers tussen de Amsterdammertjes, Bloesempark; Zuidas aan de horizon. Brugpilaren staan nooit meer op een pad eronder (ook Moddermolen)
 - ⚖️ Jury (zelf): uit te zetten onder "Meer instellingen" (kwakken mag, kost niets; uitslag direct). Solo tegen bots: "Uitslag nu" laat de bots in één klap echt uitrijden, zodat race- en juryuitslag meteen kloppen
 - ⚖️ Jurystraffen veldrit (zelf): vuile kwak 2 s (kans 1 op 8) i.p.v. 5 s, gewone kwak 0,5 s; wegraces ongewijzigd
