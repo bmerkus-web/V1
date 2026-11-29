@@ -1785,3 +1785,13 @@ test('Cross in het Bos: de tribune van het Bostheater is een trap omhoog met zit
   assert.ok(t.segs.some((s) => s.y1 > 4.4 && !s.stairs), 'bovenop een plateau (het podium)');
   assert.ok(t.free.filter((f) => f.k === 'amfi').length >= 6 && t.free.some((f) => f.k === 'podium'), 'zitrijen en een groot podium');
 });
+
+test('Bostheater: breed stenen trap met publiek er ìn, geen trap naast de tribune', async () => {
+  const { buildCx, BOS_DEF } = await import('../js/cx.js');
+  const t = buildCx(BOS_DEF), st = t.segs.filter((s) => s.stairs);
+  assert.ok(st.every((s) => s.wA >= 0.7), `breed genoeg: ${Math.min(...st.map((s) => s.wA)).toFixed(2)}`);
+  assert.ok(t.theme.stairTread && t.theme.stairRiser, 'steen, geen hout');
+  const fans = t.free.filter((f) => f.k === 'fans');
+  assert.ok(fans.length >= 12 && fans.every((f) => f.z > 0.3), 'publiek op de treden, op hoogte');
+  const hoog = Math.max(...fans.map((f) => f.z)); assert.ok(hoog > 4);
+});

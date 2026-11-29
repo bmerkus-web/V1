@@ -290,6 +290,12 @@ const P = {
     c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(w * 0.4, h * 0.38, w * 0.06, 0, 7); c.fill(); c.fillStyle = '#39ffb0'; c.fillRect(w * 0.35, h * 0.44, w * 0.1, h * 0.16);
     c.strokeStyle = '#ffd166'; c.lineWidth = 3; c.beginPath(); c.moveTo(w * 0.84, h * 0.7); c.lineTo(w * 0.7, h * 0.08); c.lineTo(w * 0.98, h * 0.08); c.stroke();
   } },
+  fans: { w: 1.6, h: 2, draw(c, w, h) { // twee fans die op de trede staan, één met een vlaggetje
+    const cols = [['#ff3fa4', '#ffd166'], ['#39ffb0', '#7df9ff'], ['#ff8a1c', '#f5f5ff']][Math.floor(Math.random() * 3)];
+    for (let i = 0; i < 2; i++) { const x = w * (0.3 + i * 0.4), y = h * (0.42 + i * 0.04);
+      c.fillStyle = cols[i]; c.fillRect(x - w * 0.13, y, w * 0.26, h - y); c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(x, y - h * 0.08, w * 0.11, 0, 7); c.fill();
+      if (i === 0) { c.fillStyle = '#ddd'; c.fillRect(x + w * 0.13, y - h * 0.35, 2, h * 0.4); c.fillStyle = '#ffd400'; c.fillRect(x + w * 0.13, y - h * 0.35, w * 0.2, h * 0.14); } }
+  } },
   amfi: { w: 12, h: 6.5, draw(c, w, h) { // zitrijen van het Bostheater: oplopende stenen tribune met publiek, groen erachter
     c.fillStyle = '#1b4a2a'; c.beginPath(); c.ellipse(w * 0.5, h * 0.2, w * 0.55, h * 0.3, 0, 0, 7); c.fill(); // bomen achter de tribune
     const cols = ['#ff3fa4', '#7df9ff', '#ffd166', '#39ffb0', '#f5f5ff', '#ff8a1c', '#b28dff'];
