@@ -70,7 +70,7 @@ export const M7 = {
     const rp = tr.world(me.dist, me.x), ahead = tr.world(me.dist + 4, me.x);
     const lv = (me.steer || 0) * 1.15 * clamp(me.v / 4, 0.25, 1) * ROAD_W; // zijwaartse snelheid door jouw sturen (niet het wiebelen op zand)
     this.lv7 = (this.lv7 || 0) + (lv - (this.lv7 || 0)) * Math.min(1, dt * 6);
-    const ty = rp.h + wrap(ahead.h - rp.h) * 0.35 + Math.atan2(this.lv7, Math.max(2.5, me.v));
+    const ty = rp.h + (me.cxd || 0) + wrap(ahead.h - rp.h) * 0.35 + Math.atan2(this.lv7, Math.max(2.5, me.v));
     this.yaw7 = this.yaw7 == null ? ty : this.yaw7 + wrap(ty - this.yaw7) * Math.min(1, dt * 10); // snel volgen: anders lijkt het of je door de bocht glijdt
     const yaw = this.yaw7, fx = Math.sin(yaw), fy = Math.cos(yaw);
     const zt = Math.max(rp.z, tr.yAt(me.dist - back) + 0.9 - CAM_H); // afdalen van de brug: net boven het dek blijven (niet erdoorheen), maar niet hoger dan nodig

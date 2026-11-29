@@ -13,6 +13,7 @@ export const SURF = { // weerstand (x de gewone rolweerstand), extra gevoel op d
   sand: { k: 4.4, feel: 3.5, wob: 0.22, slip: 1.3 },
   wood: { k: 1.2, feel: 0, wob: 0, slip: 0.7 },
 };
+export const CX_TURN = 1.6; // veldrit: zo snel draait volle stuuruitslag je richting (rad/s)
 export const CAMBER_PUSH = 0.7; // schuine kant: zo hard trekt de helling je opzij (halve wegbreedtes per seconde per eenheid helling, x de gladheid)
 export const STAIRS_V = 2.4; // trappen: lopen met de fiets op de schouder (m/s)
 export const PLANK_V = 4.2; // (niet meer gebruikt voor de speler: zie springen/afstappen)
