@@ -12,6 +12,9 @@ import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
 import { store, save, COLORS, getTime, getGhost, levelOf } from './storage.js';
 import { Room, makeCode } from './net.js';
+import { $, esc, clock } from './dom.js';
+import { initWorkoutPick } from './workoutpick.js';
+import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
@@ -19,7 +22,6 @@ import { GEARS, getGear, shift, gearOffset } from './gears.js';
 import { boardKeys, boardRows, mergeEntry, entriesToShare } from './board.js';
 import { BUILTIN, parseWorkout, loadWorkouts, saveWorkouts, at as wkAt, targetW, blockName, blockFrac, zoneColor, cueAt, metrics, plannedTss, raceEnd } from './workout.js';
 
-const $ = (id) => document.getElementById(id);
 // Alleen naar de pagina schrijven als er echt iets verandert: elke schrijfactie kost de browser
 // een nieuwe opmaakronde, en de HUD wordt elk beeld bijgewerkt (zwaar voor oude tablets).
 const setText = (el, v) => { v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } };
@@ -36,15 +38,18 @@ const WARM_SECS = +new URLSearchParams(location.search).get('warm') || 420; // 7
 const T = (store.training ||= { plan: [{ track: 'polder', laps: 1 }, { track: 'vulkaan', laps: 1 }, { track: 'kosmo', laps: 1 }], warm: true, cool: true });
 const sel = { track: 'polder', laps: 2, botsOn: true, bots: 5, diff: 'normaal', fair: P.fair, rubber: false, mode: 'race', plan: T.plan, warm: T.warm, cool: T.cool };
 let training = null; // lopende training: { stages, idx, courseLen, gone }
+// De lopende toestand, voor de uitgesplitste modules (die kunnen `race = …` van hier niet zien).
+const S = { get race() { return race; }, get room() { return room; }, get wk() { return wk; }, get training() { return training; }, get paused() { return paused; }, get lastCfg() { return lastCfg; }, get resultsTimer() { return resultsTimer; }, get rerenderResults() { return rerenderResults; }, get lobbyReady() { return lobbyReady; } };
+// Functies uit de uitgesplitste modules (workoutpick.js, records.js); ingevuld bij 'Start' onderaan.
+const M = {};
+const allWorkouts = (...a) => M.allWorkouts(...a), drawWorkout = (...a) => M.drawWorkout(...a), pushSettings = (...a) => M.pushSettings(...a), renderWorkouts = (...a) => M.renderWorkouts(...a);
+const renderBoard = (...a) => M.renderBoard(...a), renderRecords = (...a) => M.renderRecords(...a), saveTeamRecords = (...a) => M.saveTeamRecords(...a), shareBoard = (...a) => M.shareBoard(...a);
 // Workouts: ingebouwd + zelf geïmporteerd. wk = de lopende workout.
-let myWorkouts = loadWorkouts();
-const allWorkouts = () => [...BUILTIN, ...myWorkouts];
 // Ploegen (alleen bij een race): '0' = uit, of 'NxM' = N ploegen van M renners. Lege plekken worden bots.
 const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color: '#22d3ff' }, { name: 'Lava', color: '#ff8a1c' }, { name: 'Kosmos', color: '#9b5cff' }];
 Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off' });
 Object.assign(sel, { wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
-const clock = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = String(sec % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 
 // ---------- hulpjes ----------
 // Kleine groene trui (strepen + bliksem) voor meldingen en het lijstje rechtsboven.
@@ -67,7 +72,6 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => $('toast').classList.add('hidden'), 4000);
 }
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ns = () => (trainer.connected ? 'real' : 'demo');
 
 // ---------- startscherm ----------
@@ -597,132 +601,6 @@ $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => { P.assist = e.target.checked; save(); renderSetup(); };
 $('wk-modes').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; sel.wkMode = store.wkMode = b.dataset.m; save(); pushSettings(); };
 
-// ---------- workouts kiezen en importeren ----------
-// Workout als staafjes in zonekleuren (kaartje, HUD-grafiek en nabespreking).
-function drawWorkout(cv, w, o = {}) {
-  const c = cv.getContext('2d'), W = cv.width, H = cv.height, pad = o.pad ?? 0, top = o.top ?? 2, base = H - (o.bottom ?? 0);
-  const ftp = P.ftp, maxF = Math.max(1.3, ...w.blocks.map((b) => (b.a == null ? 0 : Math.max(b.a, b.b) * (w.unit === 'w' ? 1 / ftp : 1)))) * 1.05;
-  const x = (t) => pad + (t / w.total) * (W - 2 * pad), y = (f) => base - (f / maxF) * (base - top);
-  c.clearRect(0, 0, W, H);
-  for (const b of w.blocks) {
-    const n = b.a === b.b || b.a == null ? 1 : Math.max(2, Math.round((x(b.t0 + b.dur) - x(b.t0)) / 4));
-    for (let i = 0; i < n; i++) {
-      const t0 = b.t0 + (b.dur * i) / n, t1 = b.t0 + (b.dur * (i + 1)) / n;
-      const f = b.a == null ? 0.5 : (b.a + ((b.b - b.a) * (i + 0.5)) / n) * (w.unit === 'w' ? 1 / ftp : 1);
-      c.fillStyle = b.a == null ? '#5b5675' : zoneColor(f);
-      c.globalAlpha = o.now != null && t1 <= o.now ? 0.32 : 0.92;
-      c.fillRect(x(t0), y(f), x(t1) - x(t0) + 0.6, base - y(f));
-    }
-  }
-  c.globalAlpha = 1;
-  if (o.ftpLine) { c.setLineDash([8, 8]); c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(pad, y(1)); c.lineTo(W - pad, y(1)); c.stroke(); c.setLineDash([]); }
-  if (o.log?.length) { // gereden vermogen
-    c.strokeStyle = '#fff'; c.lineWidth = o.line || 2.5; c.beginPath();
-    let k = 0, acc = 0, n = 0;
-    o.log.forEach((e, i) => { acc += e.p; n++; if (n >= (o.avg || 5) || i === o.log.length - 1) { const px = x(e.t), py = y(acc / n / ftp); if (k++) c.lineTo(px, py); else c.moveTo(px, py); acc = 0; n = 0; } });
-    c.stroke();
-  }
-  if (o.finish && o.finish < w.total - 1) { // 🏁 waar de race eindigt (Game-modus)
-    const fx = x(o.finish), sq = Math.max(3, Math.round((base - top) / 14));
-    for (let k = 0; top + k * sq < base; k++) { c.fillStyle = k % 2 ? '#fff' : '#111'; c.fillRect(fx - sq / 2, top + k * sq, sq, sq); }
-    c.font = `${Math.max(12, (base - top) * 0.32)}px sans-serif`; c.textAlign = 'center'; c.fillText('🏁', fx, Math.max(12, top + (base - top) * 0.3)); c.textAlign = 'start';
-  }
-  if (o.now != null) { c.fillStyle = '#fff'; c.fillRect(x(o.now) - 2, top - 6, 4, base - top + 6); c.beginPath(); c.moveTo(x(o.now) - 9, top - 12); c.lineTo(x(o.now) + 9, top - 12); c.lineTo(x(o.now), top - 1); c.fill(); }
-}
-function renderWorkouts() {
-  const guest = room && !room.isHost;
-  const list = guest ? (sel.wkObj ? [sel.wkObj] : []) : allWorkouts();
-  if (!guest && !list.some((w) => w.id === sel.wk)) sel.wk = list[0].id;
-  if (guest && !list.length) { $('wk-list').innerHTML = '<p class="small">De host kiest nog een workout…</p>'; return; }
-  const game = sel.wkMode === 'game';
-  $('wk-list').innerHTML = list.map((w) => `<button class="wk-card${w.id === sel.wk ? ' sel' : ''}" data-id="${esc(w.id)}"><b>${esc(w.name)}</b><canvas width="420" height="80"></canvas>
-    <span>${clock(w.total)} · TSS ${Math.round(plannedTss(w, P.ftp))}${w.unit === 'w' ? ' · vaste watts' : ''}${game ? ` · 🏁 na ${clock(raceEnd(w, P.ftp).t)}` : ''}</span>${w.desc ? `<span>${esc(w.desc).slice(0, 90)}</span>` : ''}
-    ${w.id.startsWith('u-') ? `<span class="ghost del" data-del="${esc(w.id)}" role="button" aria-label="${esc(w.name)} verwijderen">✕</span>` : ''}</button>`).join('');
-  [...$('wk-list').querySelectorAll('canvas')].forEach((cv, i) => drawWorkout(cv, list[i], game ? { finish: raceEnd(list[i], P.ftp).t } : {}));
-}
-$('wk-list').onclick = (e) => {
-  const d = e.target.closest('[data-del]');
-  if (d) {
-    const w = myWorkouts.find((x) => x.id === d.dataset.del);
-    myWorkouts = myWorkouts.filter((x) => x.id !== d.dataset.del); saveWorkouts(myWorkouts);
-    toast(`${w?.name || 'Workout'} verwijderd`); renderWorkouts(); return;
-  }
-  const c = e.target.closest('.wk-card');
-  if (c && !(room && !room.isHost)) { sel.wk = store.wkSel = c.dataset.id; save(); pushSettings(); }
-};
-async function importFiles(files) {
-  const ok = [], bad = [];
-  for (const f of files) {
-    try {
-      if (f.size > 2e6) throw new Error('bestand is te groot');
-      const w = parseWorkout(await f.text(), f.name);
-      w.id = 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); w.added = Date.now();
-      myWorkouts.push(w); ok.push(w);
-    } catch (err) { bad.push(`${f.name}: ${err.message}`); }
-  }
-  if (ok.length && !saveWorkouts(myWorkouts)) bad.push('Opslaan lukte niet (opslag vol?)');
-  if (ok.length) { sel.wk = store.wkSel = ok[ok.length - 1].id; save(); }
-  $('wk-msg').textContent = [ok.length ? `✓ ${ok.map((w) => `${w.name} (${clock(w.total)})`).join(', ')} toegevoegd` : '', ...bad].filter(Boolean).join(' · ');
-  renderWorkouts();
-}
-$('wk-import').onclick = () => $('wk-file').click();
-$('wk-file').onchange = (e) => { importFiles([...e.target.files]); e.target.value = ''; };
-for (const ev of ['dragenter', 'dragover']) $('wk-box').addEventListener(ev, (e) => { e.preventDefault(); $('wk-box').classList.add('drop'); });
-$('wk-box').addEventListener('dragleave', () => $('wk-box').classList.remove('drop'));
-$('wk-box').addEventListener('drop', (e) => { e.preventDefault(); $('wk-box').classList.remove('drop'); importFiles([...e.dataTransfer.files]); });
-function pushSettings() {
-  if (room?.isHost) {
-    const w = sel.mode === 'workout' ? allWorkouts().find((x) => x.id === sel.wk) : null;
-    sel.wkObj = w ? JSON.parse(JSON.stringify(w)) : null;
-    room.setSettings({ ...sel });
-  }
-  renderSetup();
-}
-$('o-laps').onchange = (e) => { sel.laps = +e.target.value; pushSettings(); };
-$('o-bots').onchange = (e) => { sel.bots = +e.target.value; pushSettings(); };
-$('o-botson').onchange = (e) => { sel.botsOn = e.target.checked; pushSettings(); };
-$('o-diff').onchange = (e) => { sel.diff = e.target.value; pushSettings(); };
-$('o-rubber').onchange = (e) => { sel.rubber = e.target.checked; pushSettings(); };
-$('o-fair').onchange = (e) => { sel.fair = e.target.checked; if (!room) { P.fair = sel.fair; save(); } pushSettings(); };
-for (const [id, k] of [['o-ghost', 'ghostRace'], ['o-ghost-lap', 'ghostLap'], ['o-ghost-seg', 'ghostSeg']]) $(id).onchange = (e) => { P[k] = e.target.checked; save(); };
-$('b-solo').onclick = () => { audio.unlock(); show('setup'); renderSetup(); };
-$('b-back').onclick = () => { leaveRoom(); show('home'); };
-$('b-start').onclick = () => {
-  audio.unlock();
-  const roster = room ? room.players.map((p) => ({ id: p.id, name: p.name, color: p.color })) : [{ id: 'p0', name: P.name, color: P.color }];
-  const nb = (sel.mode === 'workout' ? sel.wkMode === 'game' && sel.botsOn : sel.botsOn) ? Math.min(sel.bots, 6 - roster.length) : 0;
-  const used = new Set(roster.map((p) => p.color));
-  const free = COLORS.filter((c) => !used.has(c));
-  const off = Math.floor(Math.random() * BOT_NAMES.length);
-  const bots = Array.from({ length: nb }, (_, i) => ({
-    id: 'b' + i, name: BOT_NAMES[(off + i) % BOT_NAMES.length], color: free[i % Math.max(1, free.length)] || COLORS[i],
-    skill: nb > 1 ? i / (nb - 1) : 0.6,
-  }));
-  const cfg = { track: sel.track, laps: sel.laps, diff: sel.diff, fair: sel.fair, rubber: !!sel.rubber, seed: (Math.random() * 1e9) | 0, roster, bots };
-  const plan = teamPlan(humans());
-  if (plan) { // ploegen: rugnummers (11, 12… 21, 22…) en bots tot iedereen even groot is
-    cfg.bots = []; cfg.teams = plan.teams;
-    if (sel.ttt) { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; }
-    plan.mem.forEach((m, t) => {
-      m.forEach((p, k) => { const r = roster.find((x) => x.id === p.id); if (r) Object.assign(r, { team: 't' + t, bib: (t + 1) * 10 + k + 1 }); });
-      for (let k = m.length; k < plan.size; k++) {
-        const i = cfg.bots.length;
-        cfg.bots.push({ id: 'b' + i, name: BOT_NAMES[(off + i) % BOT_NAMES.length], color: free[i % Math.max(1, free.length)] || COLORS[i % COLORS.length],
-          skill: plan.size > 1 ? 0.35 + (0.4 * k) / (plan.size - 1) : 0.55, team: 't' + t, bib: (t + 1) * 10 + k + 1 }); // per plek even sterk in elke ploeg
-      }
-    });
-  }
-  else if (sel.ttt && (sel.mode === 'race' || sel.mode === 'training')) { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; } // individuele tijdrit
-  if (sel.mode === 'training') Object.assign(cfg, { plan: sel.plan.map((s) => ({ track: s.track, laps: s.laps })), warm: sel.warm, cool: sel.cool });
-  if (sel.mode === 'workout') {
-    const w = allWorkouts().find((x) => x.id === sel.wk) || BUILTIN[0], mode = room ? 'game' : sel.wkMode;
-    Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: mode, wgame: mode === 'game', zen: mode === 'zen', fair: true, laps: 999,
-      rubber: mode === 'game' && !!sel.rubber, track: mode === 'zen' ? 'polder' : sel.track, wkFinish: mode === 'game' ? raceEnd(w, P.ftp).t : 0 });
-  }
-  room?.start(cfg);
-  startRace(cfg);
-};
-
 // ---------- multiplayer ----------
 function leaveRoom() {
   if (room) { room.onClosed = () => {}; room.close(); room = null; }
@@ -788,67 +666,6 @@ $('b-copy').onclick = async () => {
   const url = HOSTED ? room.code : `${location.origin}${location.pathname}?join=${room.code}`;
   try { await navigator.clipboard.writeText(url); toast('Link gekopieerd'); } catch (e) { toast(url); }
 };
-
-// ---------- klassement ----------
-// Stuurt mijn tijden (en wat ik van anderen weet) naar de kamer, rustig één voor één.
-let boardTimer = null;
-function shareBoard() {
-  if (!room) return;
-  clearInterval(boardTimer);
-  const list = entriesToShare();
-  boardTimer = setInterval(() => {
-    const e = list.shift();
-    if (!e || !room) { clearInterval(boardTimer); return; }
-    room.send({ t: 'board', e });
-  }, 450);
-}
-// Ploegrecords (lokaal; iedereen in de kamer slaat dezelfde uitslag op): beste totaaltijd per baan, rondes en ploeggrootte.
-function saveTeamRecords(r, ts) {
-  if (r._teamSaved || r.rubber || r.training || r.wk) return;
-  r._teamSaved = true;
-  const size = ts[0].riders.length, key = `${r.ttt ? 'ttt|' : ''}${r.track.id}|${r.laps}|${size}`;
-  const book = (store.teamRecords ||= {}), list = (book[key] ||= []);
-  for (const t of ts) {
-    if (t.riders.some((x) => x.dnf)) continue;
-    const names = t.riders.map((x) => (r.byId(x.id)?.kind === 'bot' ? '🤖 ' : '') + x.name);
-    list.push({ team: t.name, color: t.color, riders: names, total: Math.round(t.total * 10) / 10, at: Date.now(), ns: r.ns });
-  }
-  list.sort((a, b) => a.total - b.total).splice(5);
-  save();
-}
-function renderBoard() {
-  const keys = boardKeys();
-  $('board').innerHTML = TRACK_DEFS.map((d) => `<div class="card board"><h2>${d.name}</h2>${keys.filter((k) => k.track === d.id).map((k) => {
-    const rows = boardRows(k.key).slice(0, 8);
-    return `<h3>${esc(k.label)}</h3>` + (rows.length ? '<table>' + rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}${r.me ? ' (jij)' : ''}</td><td>${fmtTime(r.t, 2)}</td></tr>`).join('') + '</table>' : '<p class="small">Nog geen tijden.</p>');
-  }).join('')}</div>`).join('');
-  // 👥 Ploegen: beste ploegtijden (alle renners opgeteld)
-  const tb = store.teamRecords || {}, tk = Object.keys(tb).filter((k) => tb[k].length).sort();
-  $('board').insertAdjacentHTML('beforeend', `<div class="card board"><h2>👥 Ploegen</h2>${tk.length ? tk.map((k) => {
-    const tt = k.startsWith('ttt|'), [tid, laps, size] = (tt ? k.slice(4) : k).split('|'), d = TRACK_DEFS.find((x) => x.id === tid);
-    return `<h3>${tt ? '⏱️ Ploegentijdrit · ' : ''}${esc(d ? d.name : tid)} · ${laps} ronde${laps > 1 ? 's' : ''} · ploegen van ${size}</h3><table>${tb[k].map((e, i) => `<tr><td>${i + 1}</td><td><span class="tdot" style="background:${esc(e.color)}"></span><b>${esc(e.team)}</b><br><small>${e.riders.map(esc).join(', ')}${e.ns === 'demo' ? ' · demo' : ''}</small></td><td>${fmtTime(e.total, 1)}</td></tr>`).join('')}</table>`;
-  }).join('') : '<p class="small">Nog geen ploegtijden. Rijd een race met ploegen (bij de start: 👥 Ploegen).</p>'}</div>`);
-}
-
-// ---------- records ----------
-function renderRecords() {
-  const n = $('r-ns').value;
-  const book = store.pr[n];
-  let html = '';
-  for (const d of TRACK_DEFS) {
-    const tr = getTrack(d.id);
-    const rows = [];
-    for (const [k, lbl] of [['race', 'Race'], ['tt', '⏱️ Tijdrit'], ['ttt', '⏱️ Ploegentijdrit']]) for (const l of [1, 2, 3, 5]) { const t = book[`${d.id}|${k}|${l}`]?.t; if (t) rows.push([`${lbl} · ${l} ronde${l > 1 ? 's' : ''}`, t]); }
-    const lap = book[`${d.id}|lap`]?.t; if (lap) rows.push(['Snelste ronde', lap]);
-    for (const z of tr.zones) { const t = book[`${d.id}|seg|${z.id}`]?.t; if (t) rows.push([({ sprint: '⚡ ', climb: '⛰️ ', cobble: '🪨 ' }[z.type] || '') + z.name, t]); }
-    html += `<div class="card"><h2>${d.name}</h2>${rows.length ? '<table>' + rows.map(([a, t]) => `<tr><td>${a}</td><td>${fmtTime(t, 2)}</td></tr>`).join('') + '</table>' : '<p class="small">Nog geen tijden.</p>'}</div>`;
-  }
-  const pw = store.power, names = { 5: '5 seconden', 60: '1 minuut', 300: '5 minuten' };
-  const prow = Object.keys(names).filter((k) => pw[k]).map((k) => `<tr><td>${names[k]}</td><td>${pw[k].w} W</td></tr>`).join('');
-  html += `<div class="card"><h2>Vermogen (trainer)</h2>${prow ? '<table>' + prow + '</table>' : '<p class="small">Rijd een race met je trainer voor vermogensrecords.</p>'}</div>`;
-  $('records').innerHTML = html;
-}
-$('r-ns').onchange = renderRecords;
 
 // ---------- race ----------
 const banners = [];
@@ -1584,6 +1401,10 @@ for (const [id, act] of [['h-elbow', 'elbow'], ['h-hop', 'hop']]) $(id).addEvent
 $('h-menu').onclick = () => togglePause();
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
+
+// Uitgesplitste onderdelen starten (na alles wat ze van main.js nodig hebben).
+Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast }, S));
+Object.assign(M, initRecords({ trainer }, S));
 
 // Start
 show('home');
