@@ -1598,3 +1598,14 @@ test('Veldritcamera: op een recht stuk zwiept het beeld niet bij een klein stuur
   assert.equal(swing7(hairpin.k).rate, 10);
   assert.ok(swing(hairpin.k) > 3 * swing(straight.k));
 });
+
+test('Veldrit deelt nooit een scooter uit; de slipstream-vlag staat ook achter de scooter', async () => {
+  const { Race } = await import('../js/game.js');
+  const { fxMask } = await import('../js/physics.js');
+  assert.ok(fxMask({ fx: {}, inScooter: true }) & 64);
+  assert.ok(!(fxMask({ fx: {}, draft: false }) & 64));
+  const src = (await import('node:fs')).readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.match(src, /cx && \(k === 'bottle' \|\| k === 'scooter'\)/);
+  assert.match(src, /scooter: cx \? 0/);
+  assert.ok(Race);
+});
