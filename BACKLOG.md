@@ -27,8 +27,7 @@ Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-63 | **Pakket 3 – multiplayer opruimen.** Netwerkberichten uit game.js halen (eigen module, bleef liggen uit pakket 2). Afzender controleren (wie mag namens wie), berichtschema's en eindige getallen/grenzen, dubbele hello weigeren, pagehide-listener en mislukte kamers opruimen, stille spelers markeren, boxen centraal door de host toewijzen. Geen zware anti-cheat (vrienden). | audit | S |
-| WB-64 | **Pakket 4 – main.js opdelen + fiets-HUD.** Opdelen in apparaten, lobby/instellingen, HUD en workouts. Tegelijk: snelheid als groot cijfer op de telefoon, meldingen met voorrang (verbinding weg en aanvallen boven beloningen), lobby per speler "trainerdata ontvangen / klaar", uitgebreide opties achter "Meer instellingen", power-up met korte uitleg naast het pictogram. Daarna items/treffers en statistieken uit game.js. | audit | M |
+| WB-64 | **Pakket 4 – main.js opdelen + fiets-HUD.** (Ook: de netwerkberichten uit game.js (onNet) als eigen module; de berichtcontrole staat al in netmsg.js.) Opdelen in apparaten, lobby/instellingen, HUD en workouts. Tegelijk: snelheid als groot cijfer op de telefoon, meldingen met voorrang (verbinding weg en aanvallen boven beloningen), lobby per speler "trainerdata ontvangen / klaar", uitgebreide opties achter "Meer instellingen", power-up met korte uitleg naast het pictogram. Daarna items/treffers en statistieken uit game.js. | audit | M |
 | WB-65 | Kleine bugs uit de audit: afstand in statistieken/export houdt geen rekening met alle modifiers (lekke band); stats.km. | audit | S |
 
 ## Volgende
@@ -93,6 +92,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🛡️ WB-63 Pakket 3 – multiplayer opruimen: de host laat alleen berichten door waarvan de afzender klopt (geen finish of stand namens een ander), met eindige getallen binnen grenzen en een maximum per seconde (netmsg.js); dubbele aanmelding vanaf dezelfde verbinding geweigerd; pagehide-luisteraar van het lokale kanaal opgeruimd en een mislukte kamer gesloten; spelers van wie 2,5 s niets komt worden vaag getoond; de host wijst een box die twee spelers bijna tegelijk pakken toe aan de eerste
 - ⏱️ WB-62 Pakket 2 – wedstrijdklok en finish: in een kamer wordt een hapering ingehaald in kleine stappen (geen tijd meer weggooien; solo is een gat van >2 s een pauze); gedeelde klok met de host (klokmeting met de kortste rondreis), aftellen gelijkgezet zodat iedereen tegelijk start; finishtijden en sprintmomenten in de tijd van de host. Test: een haperende browser verandert de winnaar niet. Klokregels in clock.js
 - 🔧 WB-61 Pakket 1 – trainer en invoer betrouwbaar: FTMS-bediening als toestand (aan / geweigerd / reageert niet) met antwoorden van de trainer, time-outs en opnieuw proberen; helling/ERG pas "toegepast" na bevestiging; pauze en stoppen geven de weerstand vrij; trainergevoel schaalt álle extra weerstand (0% = vlak) binnen -8…+18%; versheid per meetwaarde, melding bij geen data; te korte pakketjes geen crash; na traineruitval 0 W in een echte rit (invoerbron in power.js); test die code achter een //-commentaar opspoort
 - 🪨 Maanhoven: kasseienstrook de Maankeien (★★★, Gouden Kassei, glad gootje langs de rand); kasseienstroken nu ook mogelijk op veldritbanen

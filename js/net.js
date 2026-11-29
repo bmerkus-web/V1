@@ -1,5 +1,6 @@
 // Multiplayer: de host is het middelpunt (ster). Transport is WebRTC via PeerJS,
 // of BroadcastChannel (?net=local) om met meerdere tabbladen op één computer te testen.
+import { checkMsg, RateLimit } from './netmsg.js';
 const PREFIX = 'wattblitz-v1-';
 const LOCAL = new URLSearchParams(location.search).get('net') === 'local';
 
@@ -36,7 +37,8 @@ function bcTransport(code, isHost, cb) {
       setTimeout(() => cb.timeout?.(), 2500);
     }
   }, 30);
-  addEventListener('pagehide', () => ch.postMessage({ from: me, sys: 'bye', to: isHost ? undefined : 'host' }));
+  const onHide = () => ch.postMessage({ from: me, sys: 'bye', to: isHost ? undefined : 'host' });
+  addEventListener('pagehide', onHide);
   return {
     send(to, msg) {
       if (isHost && !to) for (const p of peers) ch.postMessage({ to: p, from: me, msg });
@@ -45,6 +47,7 @@ function bcTransport(code, isHost, cb) {
     close() {
       if (isHost) for (const p of peers) ch.postMessage({ to: p, from: me, sys: 'bye' });
       else ch.postMessage({ to: 'host', from: me, sys: 'bye' });
+      removeEventListener('pagehide', onHide); // anders blijft er per kamer een luisteraar achter op een gesloten kanaal
       ch.close();
     },
   };
@@ -166,6 +169,7 @@ export class Room {
     this.settings = null;
     this.inRace = false;
     this._nextId = 1;
+    this._limit = new RateLimit();
     this._ids = new Map(); // transport-peer -> spelers-id
     this._seen = new Map(); // transport-peer -> laatst gehoord
     this.onRoster = this.onSettings = this.onStart = this.onGame = this.onLobby = this.onClosed = () => {};
@@ -210,6 +214,8 @@ export class Room {
   _recv(from, msg) {
     if (this.isHost) {
       if (msg.t === 'hello') {
+        if (this._ids.has(from)) return; // dezelfde verbinding meldt zich nog eens: niet nog een speler
+        if (typeof msg.name !== 'string') return;
         if (this.players.length >= 6 || this.inRace) { this.t.send(from, { t: 'full', why: this.inRace ? 'De race is al bezig' : 'De kamer is vol' }); return; }
         const id = 'p' + this._nextId++;
         this._ids.set(from, id);
@@ -222,8 +228,9 @@ export class Room {
       const id = this._ids.get(from);
       if (!id) return;
       // Doorsturen naar de andere spelers (bij mesh hoort iedereen elkaar al).
+      if (!checkMsg(msg, id, this._limit)) return; // alleen namens jezelf, met nette getallen en niet te vaak
       if (!this.t.mesh) for (const [peer, pid] of this._ids) if (pid !== id) this.t.send(peer, msg);
-      this.onGame(msg);
+      this.onGame({ ...msg, from: id }); // from: wie het stuurde (voor de host, bijv. bij boxen)
       return;
     }
     // Kamerberichten komen alleen van de host, en pas nadat we zijn toegelaten.
@@ -243,6 +250,7 @@ export class Room {
   }
   _gone(from) {
     this._seen.delete(from);
+    this._limit = new RateLimit(); // opnieuw beginnen
     if (!this.isHost) { clearInterval(this._beat); this.onClosed('De host heeft de kamer verlaten'); return; }
     const id = this._ids.get(from);
     if (!id) return;

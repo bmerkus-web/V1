@@ -1518,3 +1518,59 @@ test('Gedeelde klok: client zet het aftellen gelijk met de host; finishtijd in d
   h.onNet({ t: 'tq', id: 'p1', c: 123 });
   assert.deepEqual(hs.find((m) => m.t === 'ta'), { t: 'ta', to: 'p1', c: 123, ht: -5 });
 });
+
+// ---------- Pakket 3: multiplayer opruimen ----------
+test('Netwerk: alleen namens jezelf, eindige getallen, grenzen en tempo', async () => {
+  const { checkMsg, RateLimit } = await import('../js/netmsg.js');
+  assert.equal(checkMsg({ t: 'fin', id: 'p1', time: 300 }, 'p1'), true);
+  assert.equal(checkMsg({ t: 'fin', id: 'p0', time: 300 }, 'p1'), false, 'namens een ander');
+  assert.equal(checkMsg({ t: 'fin', id: 'p1', time: -5 }, 'p1'), false, 'negatieve finishtijd');
+  assert.equal(checkMsg({ t: 'fin', id: 'p1', time: NaN }, 'p1'), false);
+  assert.equal(checkMsg({ t: 'st', a: [['p1', 100, 0.2, 9, 200, 0, 3, 90]] }, 'p1'), true);
+  assert.equal(checkMsg({ t: 'st', a: [['p1', 10040, 99, 1000, 99999, 0, 0, 0]] }, 'p1'), false, 'vervalste stand (x 99, v 1000, 99999 W)');
+  assert.equal(checkMsg({ t: 'st', a: [['p0', 100, 0, 9, 200, 0, 0, 0]] }, 'p1'), false, 'stand van een ander');
+  assert.equal(checkMsg({ t: 'bump', by: 'p0', to: 'p2' }, 'p1'), false);
+  assert.equal(checkMsg({ t: 'onbekend' }, 'p1'), false);
+  assert.equal(checkMsg(null, 'p1'), false);
+  assert.equal(checkMsg({ t: 'pick', o: 3, c: 5, st: 0 }, 'p1'), true);
+  assert.equal(checkMsg({ t: 'pick', o: 1e9, c: 5, st: 0 }, 'p1'), false);
+  const lim = new RateLimit(); let ok = 0;
+  for (let i = 0; i < 20; i++) if (checkMsg({ t: 'fin', id: 'p1', time: 300 }, 'p1', lim, 1000)) ok++;
+  assert.equal(ok, 4, 'hooguit 4 per seconde');
+  assert.equal(checkMsg({ t: 'fin', id: 'p1', time: 300 }, 'p1', lim, 2500), true, 'na een seconde weer ruimte');
+});
+
+test('Kamer: dubbele hello telt niet als nieuwe speler; host stuurt alleen geldige berichten door', async () => {
+  globalThis.location ??= { search: '' }; globalThis.window ??= globalThis; // net.js leest de adresbalk
+  const { Room } = await import('../js/net.js');
+  const room = new Room('ABCD', true, { name: 'Host', color: '#fff', ftp: 200, kg: 75, lvl: 1 });
+  const out = [], got = [];
+  room.t = { mesh: false, send: (to, m) => out.push([to, m]), close() {} };
+  room.onGame = (m) => got.push(m); room.onRoster = () => {};
+  room._recv('c1', { t: 'hello', name: 'Gast', color: '#000' });
+  room._recv('c1', { t: 'hello', name: 'Gast', color: '#000' });
+  assert.equal(room.players.length, 2, 'één gast, niet twee');
+  room._recv('c1', { t: 'fin', id: 'p0', time: 1 }); // doet alsof hij de host is
+  room._recv('c1', { t: 'fin', id: 'p1', time: 200 });
+  assert.equal(got.length, 1); assert.equal(got[0].id, 'p1'); assert.equal(got[0].from, 'p1');
+  room.close();
+});
+
+test('Boxen: de host geeft een box die twee spelers bijna tegelijk pakken aan de eerste', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('polder'), sent = [];
+  const h = new Race({ track: tr, laps: 1, seed: 1, room: { send: (m) => sent.push(m) }, isHost: true, ns: 'demo', riders: [{ id: 'p0', name: 'Host', color: '#000', kind: 'me' }, { id: 'p1', name: 'A', color: '#f00', kind: 'remote' }, { id: 'p2', name: 'B', color: '#0f0', kind: 'remote' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null, getPower: () => ({ power: 0, cadence: 0 }), getSteer: () => 0, emit: () => {} });
+  h.time = 50;
+  h.onNet({ t: 'pick', o: 4, c: 5, st: 0, from: 'p1' });
+  h.time = 50.2;
+  h.onNet({ t: 'pick', o: 4, c: 5, st: 0, from: 'p2' });
+  assert.deepEqual(sent.filter((m) => m.t === 'nopick'), [{ t: 'nopick', to: 'p2', o: 4, st: 0 }]);
+  h.time = 52; h.onNet({ t: 'pick', o: 4, c: 5, st: 0, from: 'p2' }); // veel later: geen conflict
+  assert.equal(sent.filter((m) => m.t === 'nopick').length, 1);
+  // de client die de box niet kreeg, laat zijn roulette vallen
+  const c = new Race({ track: tr, laps: 1, seed: 1, room: { send() {} }, isHost: false, ns: 'demo', riders: [{ id: 'p2', name: 'B', color: '#0f0', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null, getPower: () => ({ power: 0, cadence: 0 }), getSteer: () => 0, emit: () => {} });
+  c.me.roulette = 1.3; c.onNet({ t: 'nopick', to: 'p2', o: 4, st: 0 });
+  assert.equal(c.me.roulette, 0);
+});
