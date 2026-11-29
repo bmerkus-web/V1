@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🚋 Tramrails scherp getekend (zelf): niet meer in de pixelige grondkaart maar als scherpe lijnen in beeld, met een zwarte groef en een glimmende stalen kop; de steenstrook blijft in de grond
 - 🚋 Tramspoor in Cross in het Bos (zelf): twee rails die over 55 m bijna evenwijdig (9°) over het pad lopen; de tram (lijn 2) staat als echt blok op het verlengde ervan, naast het pad. Kruis je de rails onder minder dan 15° (rechtdoor, of er zachtjes langs), dan schiet je wiel in de groef: klap en rennen. Stevig sturen of springen gaat goed
 - 🎨 Cross in het Bos aangevuld (zelf): schuine oever langs het Bloesempark, Struisvogel Bier (molen, struisvogels, eieren), een grachtenpand met rood raam (alleen silhouet), de pont naar Noord, een rondvaartboot en waterfietsen op de Bosbaan, het monument op de Dam en toeristen (met selfiestick en rolkoffer) als obstakel
 - 🌳 Nieuwe veldritbaan Cross in het Bos (zelf, naar het plan van In de Waaier voor het Amsterdamse Bos): Bosbaanboulevard met grachtenpanden, finishtoren en patatkraam; de Miljoenenbrug over de Bosbaan; Pontonpad (nieuwe ondergrond: drijvende pontons die deinen) over het water en onder de brug door, met roeiers en reigers; Bostheater, Hazenheuvel, strandje van de Grote Vijver, geitjes en kinderen bij de Ridammerhoeve, Grachtenklinkers tussen de Amsterdammertjes, Bloesempark; Zuidas aan de horizon. Brugpilaren staan nooit meer op een pad eronder (ook Moddermolen)

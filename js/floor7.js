@@ -73,7 +73,7 @@ export const M7 = {
     }
     for (const o of tr.obstacles) if (o.type === 'rail') { // tramspoor: steenstrook, donkere groef en een glimmende rail
       const line = (lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'butt'; c.beginPath(); for (let s = 0; s <= o.len + 0.01; s += 1) { const [x, y] = at(o.at + s, o.x0 + o.k * s); s ? c.lineTo(TX(x), TY(y)) : c.moveTo(TX(x), TY(y)); } c.stroke(); };
-      line(0.9 * PX, '#6a6662'); line(0.36 * PX, '#1e1c1c'); line(0.2 * PX, '#eef1f8');
+      line(0.9 * PX, '#6a6662'); line(0.3 * PX, '#3a3836'); // steenstrook; de groef en de rail zelf tekenen we scherp in beeld (_rails7)
     }
     for (let q = -6; q < 6; q++) for (let r = 0; r < 2; r++) quad(r * 0.6, r * 0.6 + 0.6, (q / 6) * tr.segs[0].wA, ((q + 1) / 6) * tr.segs[0].wA, (q + r) & 1 ? '#111' : '#f5f5ff'); // finishlijn
     // Twee resoluties: fijn dichtbij, grof in de verte (minder geflikker)
@@ -273,6 +273,7 @@ export const M7 = {
         c.beginPath(); c.moveTo(B.X, B.Y + A.u * 0.08); c.lineTo(C2.X, C2.Y + C2.u * 0.08); c.stroke();
       }
     }
+    this._rails7(seg, d0, d1);
     for (const tm of tr.trams || []) if (Math.floor(((tm.d0 + tm.d1) / 2) / SEG) % tr.n === seg.i) this._tram7(tm);
     // obstakels die hier beginnen
     for (const o of this.t7.starts.get(seg.i) || []) {
@@ -284,6 +285,31 @@ export const M7 = {
         if (def && p.u && p.z > 3) this.c.drawImage(def.cv, p.X - (def.w * p.u) / 2, p.Y - def.h * p.u, def.w * p.u, def.h * p.u);
       }
       else if (o.type === 'tyres') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.75, '#1c1c22', '#3a3a44');
+    }
+  },
+
+  // Tramrails scherp in beeld (niet in de grove grondkaart): per segment het stukje rail, in stapjes van een meter.
+  // Een zwarte groef met daarnaast de glimmende stalen kop, zodat je echt een spleet in de grond ziet.
+  _rails7(seg, d0, d1) {
+    const tr = this.tr7, c = this.c;
+    for (const o of tr.obstacles) {
+      if (o.type !== 'rail') continue;
+      const s0 = Math.max(0, d0 - o.at), s1 = Math.min(o.len, d1 - o.at);
+      if (s1 <= s0) continue;
+      const side = -(o.sd || 1); // groef aan de binnenkant van het spoor
+      const strip = (off, wM, col, minW) => {
+        c.strokeStyle = col; c.lineCap = 'round';
+        for (let s = s0; s < s1 - 0.01; s += 1) {
+          const e = Math.min(s1, s + 1.02), p = tr.world(o.at + s, o.x0 + o.k * s + off), q = tr.world(o.at + e, o.x0 + o.k * e + off);
+          const A = this._p7(p.x, p.y, p.z + 0.01), B = this._p7(q.x, q.y, q.z + 0.01);
+          if (!A.u || !B.u || A.z < 1.2 || B.z < 1.2) continue;
+          c.lineWidth = Math.max(minW, ((A.u + B.u) / 2) * wM); c.beginPath(); c.moveTo(A.X, A.Y); c.lineTo(B.X, B.Y); c.stroke();
+        }
+      };
+      const g = 0.06 / ROAD_W;
+      strip(side * g * 1.2, 0.1, '#0b0a0a', 1.5); // groef: smal en pikzwart
+      strip(-side * g * 0.4, 0.075, '#f4f6fb', 1.2); // stalen kop, glimt
+      strip(-side * g * 1.4, 0.03, 'rgba(0,0,0,.45)', 0.8); // schaduwrandje
     }
   },
 
