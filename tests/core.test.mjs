@@ -1460,3 +1460,61 @@ test('Geen code achter een //-commentaar (dat ging drie keer mis)', () => {
   });
   assert.deepEqual(bad, []);
 });
+
+// ---------- Pakket 2: wedstrijdklok en finish ----------
+test('Klok: een hapering wordt in een kamer ingehaald (niet weggegooid); solo is een lang gat een pauze', async () => {
+  const { simBudget } = await import('../js/clock.js');
+  assert.equal(simBudget(1.5, true), 1.5);
+  assert.equal(simBudget(0.016, false), 0.016);
+  assert.equal(simBudget(5, false), 0);
+  assert.equal(simBudget(-1, true), 0);
+});
+
+test('Een haperende browser verandert de winnaar niet (zelfde benen = zelfde finishtijd)', async () => {
+  const { Race } = await import('../js/game.js');
+  const { simBudget } = await import('../js/clock.js');
+  const tr = getTrack('modder');
+  const run = (stall, budget) => {
+    const g = new Race({ track: tr, laps: 1, seed: 2, room: null, isHost: true, ns: 'demo', riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }],
+      profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+      getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+    let wall = 0;
+    while (!g.me.finished && wall < 600) {
+      const raw = stall && Math.floor(wall / 3) !== Math.floor((wall + 0.016) / 3) ? 1.5 : 0.016; // elke 3 s een hapering van 1,5 s
+      wall += raw;
+      let dt = budget(raw);
+      while (dt > 0.0001) { const st = Math.min(dt, 0.04); g.update(st); dt -= st; }
+    }
+    return g.me.finishTime;
+  };
+  const smooth = run(false, (r) => simBudget(r, true)), stalled = run(true, (r) => simBudget(r, true));
+  assert.ok(Math.abs(smooth - stalled) < 0.5, `vloeiend ${smooth.toFixed(2)} s, haperend ${stalled.toFixed(2)} s`);
+  const oldWay = run(true, (r) => Math.min(0.25, r)); // zo ging het: tijd weg = snellere finishtijd
+  assert.ok(oldWay < smooth - 10, 'de oude manier gaf de haperaar een betere tijd');
+});
+
+test('Gedeelde klok: client zet het aftellen gelijk met de host; finishtijd in de tijd van de host', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('polder');
+  const sent = [];
+  const c = new Race({ track: tr, laps: 1, seed: 1, room: { send: (m) => sent.push(m) }, isHost: false, ns: 'demo', riders: [{ id: 'p1', name: 'Ik', color: '#fff', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  c.update(0.01);
+  const q = sent.find((m) => m.t === 'tq'); assert.ok(q, 'client vraagt de klok');
+  // host begon 0,4 s eerder: zijn wedstrijdtijd is -4,6 terwijl de mijne -4,99 is; rondreis 0,1 s
+  c.onNet({ t: 'ta', to: 'p1', c: performance.now() - 100, ht: -4.6 });
+  assert.ok(Math.abs(c.countdown - 4.55) < 0.05, `aftellen gelijkgezet: ${c.countdown.toFixed(3)}`);
+  // tijdens de race: host 0,3 s voor; ik finish → finishtijd in host-tijd
+  c.state = 'race'; c.countdown = 0; c.time = 100; c.sync.n = 0; c.sync.rtt = Infinity;
+  c.onNet({ t: 'ta', to: 'p1', c: performance.now(), ht: 100.3 });
+  assert.ok(Math.abs(c.tOff - 0.3) < 0.02, `offset ${c.tOff}`);
+  const me = c.me; me.dist = c.finishAt - 0.01; me.v = 10;
+  c._stepLocal(me, 200, 0, 0.05, false);
+  assert.ok(me.finished && Math.abs(me.finishTime - (c.time + 0.3)) < 0.1, `finishtijd ${me.finishTime} bij tijd ${c.time}`);
+  // de host beantwoordt klokvragen met zijn wedstrijdtijd
+  const hs = []; const h = new Race({ track: tr, laps: 1, seed: 1, room: { send: (m) => hs.push(m) }, isHost: true, ns: 'demo', riders: [{ id: 'p0', name: 'Host', color: '#000', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null, getPower: () => ({ power: 0, cadence: 0 }), getSteer: () => 0, emit: () => {} });
+  h.onNet({ t: 'tq', id: 'p1', c: 123 });
+  assert.deepEqual(hs.find((m) => m.t === 'ta'), { t: 'ta', to: 'p1', c: 123, ht: -5 });
+});

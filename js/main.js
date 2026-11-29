@@ -5,6 +5,7 @@ import { Race, ITEMS, BOT_NAMES, juryWhat, raceKind } from './game.js';
 import { Renderer } from './render.js';
 import { Trainer, Sterzo, HeartRate, ZwiftPad, bleSupported, errText } from './ble.js';
 import { readPower } from './power.js';
+import { simBudget, SOLO_GAP } from './clock.js';
 import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl } from './remote.js';
 import { input, bindTouch } from './input.js';
@@ -1501,8 +1502,11 @@ function itemTap() {
 let last = performance.now(), rattleT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.25, (now - last) / 1000);
+  // Wedstrijdklok (clock.js): in een kamer wordt een hapering ingehaald (iedereen dezelfde tijd); solo is een lang gat een pauze.
+  const raw = (now - last) / 1000;
   last = now;
+  let dt = simBudget(raw, !!room);
+  if (race && !room && raw > SOLO_GAP && race.state === 'race' && !paused) togglePause();
   if (input.take('fullscreen')) toggleFullscreen();
   if (input.take('center') && (sterzo.connected || gyro.on)) centerSteer();
   if (input.take('music')) { P.music = !P.music; save(); audio.setOptions(P.music, P.sfx); if (race && P.music) audio.startMusic(); }
@@ -1520,7 +1524,7 @@ function frame(now) {
     audio.sfx('tick');
     const el = $('h-gear'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
-  const frameDt = dt;
+  const frameDt = Math.min(dt, 0.25); // voor beeld, geluid en camera: geen reuzensprongen
   if (!paused) {
     while (dt > 0.0001 && race) { const step = Math.min(dt, 0.04); race.update(step); dt -= step; }
     if (!race) return;
