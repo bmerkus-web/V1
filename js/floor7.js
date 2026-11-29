@@ -37,6 +37,14 @@ export const M7 = {
     for (let x = 0; x < W; x += 8 * PX) { c.fillStyle = th.grass[(x / (8 * PX)) & 1]; c.fillRect(x, 0, 8 * PX, H); }
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.06})`; c.beginPath(); c.ellipse(rnd() * W, rnd() * H, 6 + rnd() * 30, 4 + rnd() * 18, rnd() * 3, 0, 7); c.fill(); }
+    // open water (de Bosbaan): twee tinten in banen, met lichte golfjes en een donkere oever
+    for (const [x0, y0, x1, y1] of tr.water || []) {
+      const wc = th.water || ['#2b5670', '#244a62'];
+      c.fillStyle = 'rgba(20,30,20,.55)'; c.fillRect(TX(x0) - 4, TY(y1) - 4, (x1 - x0) * PX + 8, (y1 - y0) * PX + 8);
+      for (let y = y0; y < y1; y += 4) { c.fillStyle = wc[Math.round((y - y0) / 4) & 1]; c.fillRect(TX(x0), TY(Math.min(y1, y + 4)), (x1 - x0) * PX, Math.min(4, y1 - y) * PX); }
+      c.fillStyle = 'rgba(255,240,210,.22)';
+      for (let i = 0; i < ((x1 - x0) * (y1 - y0)) / 25; i++) c.fillRect(TX(x0 + rnd() * (x1 - x0)), TY(y0 + rnd() * (y1 - y0)), 4 + rnd() * 14, 1.5);
+    }
     const at = (d, lat) => { const p = tr.world(d, lat); return [p.x, p.y]; };
     const quad = (d0, d1, l0, l1, col) => poly([at(d0, l0), at(d0, l1), at(d1, l1), at(d1, l0)], col);
     for (const s of tr.segs) {
@@ -50,6 +58,11 @@ export const M7 = {
       if (s.surf === 'grass' || s.surf === 'mud') for (const l of [-0.2, 0.2]) quad(d0, d1 - 0.4, l * s.wA - 0.035, l * s.wA + 0.035, s.surf === 'mud' ? 'rgba(20,10,5,.5)' : 'rgba(60,45,25,.45)'); // bandensporen
       if (s.surf === 'mud' || s.surf === 'sand') for (let i = 0; i < 18; i++) { const [x, y] = at(d0 + rnd() * SEG, (rnd() * 2 - 1) * s.wA * 0.9); c.fillStyle = s.surf === 'mud' ? `rgba(15,8,4,${0.3 + rnd() * 0.3})` : rnd() < 0.5 ? 'rgba(255,240,200,.35)' : 'rgba(120,90,40,.35)'; c.beginPath(); c.arc(TX(x), TY(y), 1 + rnd() * 2.5, 0, 7); c.fill(); }
       if (s.cobble) for (const sd of [-1, 1]) quad(d0, d1, sd * (s.wA - 0.14), sd * s.wA, th.road[0]); // glad gootje langs de rand
+      if (s.surf === 'ponton') { // drijvende kunststof blokken: een raster van naden, donkere randen waar het water klotst
+        for (let r = 0; r < 5; r++) quad(d0 + r, d0 + r + 0.08, -s.wA, s.wA, 'rgba(40,50,70,.45)');
+        for (const l of [-0.5, 0, 0.5]) quad(d0, d1, l * s.wA - 0.012, l * s.wA + 0.012, 'rgba(40,50,70,.45)');
+        for (const sd of [-1, 1]) quad(d0, d1, sd * (s.wA - 0.05), sd * (s.wA + 0.04), 'rgba(20,40,60,.6)');
+      }
       if (s.surf === 'cobble') for (let r = 0; r < 5; r++) for (let q = -3; q < 3; q++) if ((r + q) & 1) quad(d0 + r, d0 + r + 1, (q / 3) * s.wA, ((q + 1) / 3) * s.wA, 'rgba(255,255,255,.12)');
       if (s.surf === 'asphalt' && s.i % 2 === 0) quad(d0, d0 + 2.5, -0.012, 0.012, th.lane);
       if (s.pad) { quad(d0, d1, s.pad.x - s.pad.w, s.pad.x + s.pad.w, '#16c98a'); quad(d0 + 1, d0 + 2.5, s.pad.x - s.pad.w * 0.7, s.pad.x + s.pad.w * 0.7, '#39ffb0'); }
@@ -95,7 +108,8 @@ export const M7 = {
     const g = tr.segAt(me.dist + 4).grade;
     this.pitch7 = (this.pitch7 || 0) + (clamp(g / 100, -0.3, 0.3) * 0.45 * f - (this.pitch7 || 0)) * Math.min(1, dt * 3); // klimmen: je kijkt omhoog
     const hz = (this.hz = hz0 + this.pitch7);
-    const cam = (this.cam7 = { x: rp.x - fx * back, y: rp.y - fy * back, h: CAM_H + this.camZ7, fx, fy, rx: fy, ry: -fx, f, hz, W });
+    const bob = tr.segAt(me.dist).surf === 'ponton' ? Math.sin(race.clock * 2.6) * 0.07 + Math.sin(race.clock * 4.1) * 0.03 : 0; // op de pontons: deinen
+    const cam = (this.cam7 = { x: rp.x - fx * back, y: rp.y - fy * back, h: CAM_H + this.camZ7 + bob, fx, fy, rx: fy, ry: -fx, f, hz, W });
     this.tr7 = tr; this.dt7 = dt;
     // lucht, zon en bergen draaien mee
     if (this.pitch7 > 0) { c.fillStyle = th.sky[0]; c.fillRect(0, 0, W, this.pitch7 + 1); }
@@ -224,7 +238,7 @@ export const M7 = {
       // Van de rand naar de grond (hoogte 0): een talud omhoog of de wand van een kuil omlaag.
       const toGround = (l0, l1, sd, col) => { const a = W(d0, l0), b = W(d1, l1), c2 = W(d1, l1 + (sd * Math.abs(b.z) * 1.1) / ROAD_W), d = W(d0, l0 + (sd * Math.abs(a.z) * 1.1) / ROAD_W); this._poly7([[a.x, a.y, a.z], [b.x, b.y, b.z], [c2.x, c2.y, 0], [d.x, d.y, 0]], col); };
       if (seg.open) { // brug: pilaren onder het dek
-        if (seg.i % 2 === 0) for (const sd of [-1, 1]) { const p = W(d0, sd * w0), q = W(d0 + 0.4, sd * w0); this._poly7([[p.x, p.y, 0], [q.x, q.y, 0], [q.x, q.y, p.z], [p.x, p.y, p.z]], '#3a2a20'); }
+        if (seg.i % 2 === 0 && seg.pillar !== false) for (const sd of [-1, 1]) { const p = W(d0, sd * w0), q = W(d0 + 0.4, sd * w0); this._poly7([[p.x, p.y, 0], [q.x, q.y, 0], [q.x, q.y, p.z], [p.x, p.y, p.z]], '#3a2a20'); }
       } else for (const sd of [-1, 1]) {
         if (seg.camber) { // schuine kant: de helling loopt naast de baan door (een heuvelflank), dan naar de grond
           const ext = 6 / ROAD_W, a = W(d0, sd * w0), b = W(d1, sd * w1), a2 = W(d0, sd * (w0 + ext)), b2 = W(d1, sd * (w1 + ext));

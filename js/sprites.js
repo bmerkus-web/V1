@@ -1,5 +1,6 @@
 // Decor en objecten, allemaal met de hand getekend op canvas (geen plaatjes nodig).
 const PX = 22; // pixels per meter in de voorgetekende sprites
+const goat = (c, w, h, col) => P._goat.draw(c, w, h, col);
 
 const P = {
   windmill: { w: 9, h: 14, draw(c, w, h) {
@@ -135,11 +136,94 @@ const P = {
     c.fillStyle = '#123a24'; c.beginPath(); c.ellipse(w / 2, h * 0.4, w * 0.46, h * 0.36, 0, 0, 7); c.fill();
     c.fillStyle = '#1d5534'; c.beginPath(); c.ellipse(w * 0.4, h * 0.32, w * 0.24, h * 0.2, 0, 0, 7); c.fill();
   } },
+  // Cross in het Bos (Amsterdam)
+  patat: { w: 6, h: 4.2, draw(c, w, h) { // patatkraam (in Amsterdam heet het patat)
+    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.08, h * 0.4, w * 0.84, h * 0.6);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#ff3b3b' : '#f5f5ff'; c.beginPath(); c.moveTo(w * (0.04 + i * 0.153), h * 0.4); c.lineTo(w * (0.115 + i * 0.153), h * 0.2); c.lineTo(w * (0.19 + i * 0.153), h * 0.4); c.fill(); }
+    c.fillStyle = '#111'; c.fillRect(0, h * 0.18, w, h * 0.06);
+    c.fillStyle = '#ffd166'; c.fillRect(w * 0.18, h * 0.5, w * 0.64, h * 0.2);
+    c.fillStyle = '#c0161b'; c.font = `900 ${h * 0.15}px sans-serif`; c.textAlign = 'center'; c.fillText('PATAT', w / 2, h * 0.65);
+    c.fillStyle = '#c0161b'; c.font = `900 ${h * 0.1}px sans-serif`; c.fillText('XXX', w / 2, h * 0.9);
+  } },
+  grachten: { w: 12, h: 9, draw(c, w, h) { // rijtje grachtenpanden met trap- en halsgevels
+    const cols = ['#5a2f24', '#2f3b2e', '#6b4a2e', '#3d2b4a', '#7a3a2a'], n = 5, bw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = i * bw, top = h * (0.12 + (i % 3) * 0.06);
+      c.fillStyle = cols[i]; c.fillRect(x + 1, top + h * 0.12, bw - 2, h - top - h * 0.12);
+      if (i % 2) { for (let k = 0; k < 3; k++) c.fillRect(x + 1 + k * bw * 0.15, top + h * 0.12 - k * h * 0.05, bw - 2 - k * bw * 0.3, h * 0.05); } // trapgevel
+      else { c.beginPath(); c.moveTo(x + bw * 0.2, top + h * 0.13); c.lineTo(x + bw * 0.5, top); c.lineTo(x + bw * 0.8, top + h * 0.13); c.fill(); } // halsgevel
+      c.fillStyle = '#ffe9a8';
+      for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) c.fillRect(x + bw * (0.2 + q * 0.38), top + h * (0.2 + r * 0.17), bw * 0.22, h * 0.1);
+      c.fillStyle = '#f5f5ff'; c.fillRect(x + bw * 0.47, top + h * 0.06, bw * 0.06, h * 0.05); // hijsbalk
+    }
+  } },
+  tower: { w: 4, h: 10, draw(c, w, h) { // finishtoren van de Bosbaan
+    c.fillStyle = '#e9ecf2'; c.fillRect(w * 0.3, h * 0.25, w * 0.4, h * 0.75);
+    c.fillStyle = '#2a3a5a'; for (let r = 0; r < 5; r++) c.fillRect(w * 0.36, h * (0.32 + r * 0.13), w * 0.28, h * 0.06);
+    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.1, h * 0.12, w * 0.8, h * 0.14);
+    c.fillStyle = '#1a2440'; c.fillRect(w * 0.14, h * 0.15, w * 0.72, h * 0.07);
+    c.fillStyle = '#c0161b'; c.fillRect(w * 0.48, 0, w * 0.04, h * 0.12); c.fillRect(w * 0.52, 0, w * 0.22, h * 0.05);
+  } },
+  goat: { w: 1.2, h: 1, draw(c, w, h) { goat(c, w, h, '#f2efe6'); } }, // jong geitje, wit
+  goat2: { w: 1.2, h: 1, draw(c, w, h) { goat(c, w, h, '#8a5a3a'); } }, // en bruin
+  _goat: { w: 1.2, h: 1, draw(c, w, h, col = '#f2efe6') {
+    c.fillStyle = col;
+    c.beginPath(); c.ellipse(w * 0.45, h * 0.5, w * 0.3, h * 0.18, 0, 0, 7); c.fill();
+    c.fillRect(w * 0.22, h * 0.55, w * 0.06, h * 0.42); c.fillRect(w * 0.6, h * 0.55, w * 0.06, h * 0.42);
+    c.beginPath(); c.ellipse(w * 0.8, h * 0.33, w * 0.12, h * 0.12, 0.4, 0, 7); c.fill();
+    c.fillStyle = '#3a2a20'; c.fillRect(w * 0.78, h * 0.12, w * 0.03, h * 0.1); c.fillRect(w * 0.86, h * 0.12, w * 0.03, h * 0.1);
+    c.fillStyle = '#111'; c.fillRect(w * 0.84, h * 0.3, w * 0.03, h * 0.04);
+  } },
+  kids: { w: 3, h: 1.7, draw(c, w, h) { // kinderen met een flesje melk voor de geitjes
+    const cols = ['#ffd166', '#39ffb0', '#ff8a1c', '#7df9ff'];
+    for (let i = 0; i < 4; i++) {
+      const x = (i + 0.5) * w / 4, y = h * (0.42 + (i % 2) * 0.08), u = w / 4;
+      c.fillStyle = cols[i]; c.fillRect(x - u * 0.2, y, u * 0.4, h - y);
+      c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(x, y - h * 0.08, u * 0.17, 0, 7); c.fill();
+      if (i % 2 === 0) { c.fillStyle = '#f5f5ff'; c.fillRect(x + u * 0.22, y + h * 0.05, u * 0.12, h * 0.16); c.fillStyle = '#ff3b3b'; c.fillRect(x + u * 0.22, y + h * 0.02, u * 0.12, h * 0.04); }
+    }
+  } },
+  paal: { w: 0.4, h: 1.05, draw(c, w, h) { // Amsterdammertje: bruin paaltje met drie kruisjes
+    c.fillStyle = '#5a1e14'; c.fillRect(w * 0.2, h * 0.12, w * 0.6, h * 0.88);
+    c.beginPath(); c.arc(w / 2, h * 0.12, w * 0.3, Math.PI, 0); c.fill();
+    c.strokeStyle = '#f5f5ff'; c.lineWidth = Math.max(1.5, w * 0.06);
+    for (let k = 0; k < 3; k++) { const y = h * (0.3 + k * 0.13); c.beginPath(); c.moveTo(w * 0.35, y); c.lineTo(w * 0.65, y + h * 0.08); c.moveTo(w * 0.65, y); c.lineTo(w * 0.35, y + h * 0.08); c.stroke(); }
+  } },
+  blossom: { w: 6, h: 6.5, draw(c, w, h) { // Japanse kers in het Bloesempark
+    c.fillStyle = '#3a241c'; c.fillRect(w * 0.45, h * 0.5, w * 0.1, h * 0.5);
+    for (const [x, y, r, col] of [[0.5, 0.36, 0.38, '#f7a8c8'], [0.3, 0.42, 0.22, '#ffc2da'], [0.7, 0.4, 0.24, '#f390b8'], [0.5, 0.22, 0.22, '#ffd6e6']]) { c.fillStyle = col; c.beginPath(); c.ellipse(w * x, h * y, w * r, h * r * 0.75, 0, 0, 7); c.fill(); }
+  } },
+  bikes: { w: 4, h: 1.3, draw(c, w, h) { // rijtje omafietsen
+    c.strokeStyle = '#111'; c.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      const x = w * (0.18 + i * 0.32), r = h * 0.28;
+      c.beginPath(); c.arc(x - w * 0.09, h - r, r, 0, 7); c.arc(x + w * 0.09, h - r, r, 0, 7); c.stroke();
+      c.strokeStyle = ['#1a1a1a', '#2b4a8a', '#7a1a1a'][i]; c.beginPath(); c.moveTo(x - w * 0.09, h - r); c.lineTo(x, h * 0.3); c.lineTo(x + w * 0.09, h - r); c.moveTo(x, h * 0.3); c.lineTo(x + w * 0.06, h * 0.12); c.stroke(); c.strokeStyle = '#111';
+    }
+  } },
+  heron: { w: 1.2, h: 1.5, draw(c, w, h) { // blauwe reiger aan de waterkant
+    c.fillStyle = '#9aa3b4'; c.beginPath(); c.ellipse(w * 0.45, h * 0.55, w * 0.25, h * 0.14, -0.3, 0, 7); c.fill();
+    c.strokeStyle = '#9aa3b4'; c.lineWidth = Math.max(2, w * 0.06); c.beginPath(); c.moveTo(w * 0.62, h * 0.48); c.quadraticCurveTo(w * 0.8, h * 0.3, w * 0.66, h * 0.16); c.stroke();
+    c.fillStyle = '#f5f5ff'; c.beginPath(); c.arc(w * 0.66, h * 0.15, w * 0.07, 0, 7); c.fill();
+    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(w * 0.7, h * 0.13); c.lineTo(w * 0.98, h * 0.17); c.lineTo(w * 0.7, h * 0.18); c.fill();
+    c.strokeStyle = '#5a5e6a'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.42, h * 0.66); c.lineTo(w * 0.4, h); c.moveTo(w * 0.5, h * 0.66); c.lineTo(w * 0.52, h); c.stroke();
+  } },
+  boat: { w: 8, h: 1.6, draw(c, w, h) { // roeiboot (vier) op de Bosbaan
+    c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(0, h * 0.75); c.lineTo(w, h * 0.75); c.lineTo(w * 0.92, h * 0.9); c.lineTo(w * 0.06, h * 0.9); c.fill();
+    c.strokeStyle = '#d8b26a'; c.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const x = w * (0.2 + i * 0.18);
+      c.fillStyle = ['#c0161b', '#f5f5ff', '#c0161b', '#f5f5ff'][i]; c.fillRect(x - w * 0.02, h * 0.38, w * 0.04, h * 0.37);
+      c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(x, h * 0.3, w * 0.022, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(x, h * 0.6); c.lineTo(x - w * 0.12, h); c.moveTo(x, h * 0.6); c.lineTo(x + w * 0.12, h * 0.98); c.stroke();
+    }
+  } },
 };
 
 export const SCENERY = {};
 if (typeof document !== 'undefined') {
   for (const [k, p] of Object.entries(P)) {
+    if (k[0] === '_') continue; // hulptekeningen
     const cv = document.createElement('canvas');
     cv.width = Math.round(p.w * PX); cv.height = Math.round(p.h * PX);
     const c = cv.getContext('2d');
