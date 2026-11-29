@@ -229,7 +229,7 @@ const P = {
     c.fillStyle = '#8a6a3a'; c.beginPath(); c.ellipse(w / 2, h * 0.88, w * 0.48, h * 0.12, 0, 0, 7); c.fill();
     c.fillStyle = '#f3ead2'; c.beginPath(); c.ellipse(w * 0.35, h * 0.58, w * 0.2, h * 0.3, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(w * 0.68, h * 0.64, w * 0.2, h * 0.28, 0, 0, 7); c.fill();
   } },
-  wallen: { w: 4, h: 9, draw(c, w, h) { // grachtenpand met een rood verlicht raam (De Wallen), alleen een silhouet
+  wallen: { w: 5.5, h: 12, draw(c, w, h) { // grachtenpand met een rood verlicht raam (De Wallen), alleen een silhouet
     c.fillStyle = '#3a2224'; c.fillRect(w * 0.08, h * 0.14, w * 0.84, h * 0.86);
     c.beginPath(); c.moveTo(w * 0.12, h * 0.15); c.lineTo(w * 0.5, 0); c.lineTo(w * 0.88, h * 0.15); c.fill();
     const g = c.createRadialGradient(w / 2, h * 0.62, 2, w / 2, h * 0.62, w * 0.7); g.addColorStop(0, 'rgba(255,40,50,.85)'); g.addColorStop(1, 'rgba(255,40,50,0)');
@@ -239,7 +239,7 @@ const P = {
     c.fillStyle = '#ffe9a8'; for (const [x, y] of [[0.16, 0.24], [0.64, 0.24], [0.16, 0.84], [0.64, 0.84]]) c.fillRect(w * x, h * y, w * 0.2, h * 0.08);
     c.fillStyle = '#ff2a3a'; c.font = `900 ${h * 0.045}px sans-serif`; c.textAlign = 'center'; c.fillText('♥', w / 2, h * 0.43);
   } },
-  dam: { w: 3.2, h: 11, draw(c, w, h) { // Nationaal Monument op de Dam
+  dam: { w: 4.2, h: 14, draw(c, w, h) { // Nationaal Monument op de Dam
     c.fillStyle = '#d9d8d2'; for (const [i, y] of [[0, 0.94], [1, 0.9], [2, 0.86]]) c.fillRect(w * (0.05 + i * 0.07), h * y, w * (0.9 - i * 0.14), h * 0.05);
     c.fillStyle = '#f2f1ec'; c.beginPath(); c.moveTo(w * 0.38, h * 0.86); c.lineTo(w * 0.42, h * 0.03); c.lineTo(w * 0.58, h * 0.03); c.lineTo(w * 0.62, h * 0.86); c.fill();
     c.fillStyle = '#c4c3bb'; c.fillRect(w * 0.5, h * 0.03, w * 0.08, h * 0.83);
@@ -265,20 +265,20 @@ const P = {
     c.fillStyle = '#222'; for (const x of [0.15, 0.3, 0.7, 0.85]) { c.beginPath(); c.arc(w * x, h * 0.92, h * 0.06, 0, 7); c.fill(); }
     c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.45, h * 0.17); c.lineTo(w * 0.5, 0); c.lineTo(w * 0.62, 0); c.stroke(); // stroomafnemer
   } },
-  pont: { w: 16, h: 4.2, draw(c, w, h) { // de blauw-witte pont naar Noord
+  pont: { w: 20, h: 5.3, draw(c, w, h) { // de blauw-witte pont naar Noord
     c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.05, h * 0.42, w * 0.9, h * 0.38);
     c.fillStyle = '#1f6fff'; c.fillRect(w * 0.03, h * 0.72, w * 0.94, h * 0.2); c.beginPath(); c.moveTo(w * 0.03, h * 0.72); c.lineTo(0, h * 0.72); c.lineTo(w * 0.04, h * 0.93); c.fill();
     c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.3); c.fillStyle = '#1f6fff'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.05);
     c.fillStyle = '#1a2440'; for (let i = 0; i < 12; i++) c.fillRect(w * (0.08 + i * 0.075), h * 0.5, w * 0.04, h * 0.12);
     c.fillStyle = '#ff7b1c'; c.fillRect(w * 0.47, 0, w * 0.04, h * 0.14);
   } },
-  rondvaart: { w: 11, h: 2.6, draw(c, w, h) { // glazen rondvaartboot
+  rondvaart: { w: 14, h: 3.3, draw(c, w, h) { // glazen rondvaartboot
     c.fillStyle = '#e9ecf2'; c.beginPath(); c.moveTo(0, h * 0.6); c.lineTo(w, h * 0.6); c.lineTo(w * 0.94, h * 0.95); c.lineTo(w * 0.05, h * 0.95); c.fill();
     c.fillStyle = 'rgba(150,215,240,.75)'; c.fillRect(w * 0.06, h * 0.12, w * 0.8, h * 0.48);
     c.strokeStyle = '#e9ecf2'; c.lineWidth = 2; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(w * (0.06 + i * 0.0667), h * 0.12); c.lineTo(w * (0.06 + i * 0.0667), h * 0.6); c.stroke(); }
     c.fillStyle = '#c0161b'; c.fillRect(w * 0.06, h * 0.08, w * 0.8, h * 0.06);
   } },
-  waterfiets: { w: 2.4, h: 1.5, draw(c, w, h) { // waterfiets met glijbaan
+  waterfiets: { w: 3.2, h: 2, draw(c, w, h) { // waterfiets met glijbaan
     c.fillStyle = '#f5f5ff'; for (const x of [0.2, 0.62]) { c.beginPath(); c.ellipse(w * x, h * 0.78, w * 0.17, h * 0.16, 0, 0, 7); c.fill(); }
     c.fillStyle = '#ff3b3b'; c.fillRect(w * 0.18, h * 0.58, w * 0.58, h * 0.12);
     c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(w * 0.4, h * 0.38, w * 0.06, 0, 7); c.fill(); c.fillStyle = '#39ffb0'; c.fillRect(w * 0.35, h * 0.44, w * 0.1, h * 0.16);

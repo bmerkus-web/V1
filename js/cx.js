@@ -439,7 +439,7 @@ export const BOS_DEF = {
     crowd: [[1, 70, 80, -1], [2, 4, 50, -1], [2, 4, 50, 1], [7, 6, 60, -1], [11, 4, 40, 1], [12, 100, 120, 1], [15, 4, 14, 1], [19, 4, 60, 1]],
     props: [
       [0, 30, -1, 'grachten', 5], [0, 62, -1, 'grachten', 5], [0, 94, -1, 'grachten', 5], [0, 126, -1, 'grachten', 5], // achter het publiek
-      [0, 46, -1, 'wallen', 4], [0, 100, 1, 'dam', 3], [19, 38, -1, 'molen', 8], [19, 28, -1, 'struis', 1], [19, 34, -1, 'struis', 3], [19, 52, -1, 'struis', 1], [19, 30, -1, 'ei', 0.3], [19, 48, -1, 'ei', 0.3],
+      [0, 46, -1, 'wallen', 4], [19, 38, -1, 'molen', 8], [19, 28, -1, 'struis', 1], [19, 34, -1, 'struis', 3], [19, 52, -1, 'struis', 1], [19, 30, -1, 'ei', 0.3], [19, 48, -1, 'ei', 0.3],
       [0, 40, 1, 'tower', 1], [0, 18, 1, 'patat', 2], [0, 110, -1, 'bikes', 1], [19, 40, -1, 'bikes', 1],
       [3, 16, 1, 'heron', 1], [6, 16, -1, 'heron', 1], [2, 30, 1, 'heron', 9],
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
@@ -447,7 +447,8 @@ export const BOS_DEF = {
     ],
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
     free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [30, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
-      [-75, 57, 'pont'], [-8, 49, 'rondvaart'], [14, 44, 'waterfiets'], [20, 47, 'waterfiets'], [26, 44, 'waterfiets']], // de pont naar Noord, een rondvaartboot en waterfietsen
+      [128, 20, 'dam'], [114, 33, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
+      [165, 61, 'pont'], [128, 44, 'rondvaart'], [112, 45, 'waterfiets'], [117, 46.5, 'waterfiets'], [121, 44.5, 'waterfiets']], // op het water langs het pontonpad en onder de brug: de pont naar Noord, een rondvaartboot en waterfietsen
   },
   start: 50,
   boxes: [[0, 132], [5, 70], [12, 110], [19, 34]],
