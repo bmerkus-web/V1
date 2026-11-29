@@ -148,6 +148,8 @@ export function buildCx(def) {
   for (let i = 0; i < def.wp.length; i++) { if (def.wp[i][3]) cur = { ...cur, ...def.wp[i][3] }; legProps[i] = cur; }
   if (!def.wp[0][3]) legProps[0] = cur;
   let width = pts.map((p) => legProps[p.leg].w);
+  // Breder stuk (de tribune): per been van-tot in meters vanaf de uitgang van de bocht, met een zachte overgang
+  for (const wd of def.wide || []) { const d0 = legD(wd.leg, wd.from), d1 = legD(wd.leg, wd.to); for (let k = Math.floor(d0 / SEG); k <= Math.ceil(d1 / SEG); k++) if (k * SEG >= d0 && k * SEG <= d1) width[k % n] = wd.w; }
   for (let pass = 0; pass < 3; pass++) width = width.map((w, k) => (width[mod(k - 1, n)] + w + width[mod(k + 1, n)]) / 3); // zachte overgang
   // Hoogte
   const y = new Float32Array(n + 1), open = new Uint8Array(n);
@@ -257,8 +259,9 @@ export function buildCx(def) {
   const tramAt = trams.map((t) => { const p = (dd, l) => { const s = segs[Math.floor(mod(dd, total) / SEG) % n]; return [s.wx + Math.cos(s.hd) * l * ROAD_W, s.wy - Math.sin(s.hd) * l * ROAD_W]; }; const a = p(t.d0, t.x0), b = p(t.d1, t.x1); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; });
   const clear = (x, yy, m) => !wet(x, yy, m * 0.5) && tramAt.every(([tx, ty]) => Math.hypot(tx - x, ty - yy) > 9 + m) && segs.every((s) => Math.hypot(s.wx - x, s.wy - yy) > s.wA * ROAD_W + m);
   const free = [];
+  const world = (d, lat) => { const m = mod(d, total), k = Math.floor(m / SEG) % n, t = (m % SEG) / SEG, s = segs[k], q = segs[(k + 1) % n], h = s.hd + wrap(q.hd - s.hd) * t, o = lat * ROAD_W; return { x: s.wx + (q.wx - s.wx) * t + Math.cos(h) * o, y: s.wy + (q.wy - s.wy) * t - Math.sin(h) * o, z: s.y1 + (s.y2 - s.y1) * t }; };
   // Plaatjes draaien altijd naar je toe: houd de hele breedte (plus wat ruimte) vrij van élk stuk parcours.
-  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, amfi: 12, podium: 10, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, tram: 12, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
+  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, fans: 1.6, amfi: 12, podium: 10, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, tram: 12, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
   const minX0 = Math.min(...segs.map((s) => s.wx)), maxX0 = Math.max(...segs.map((s) => s.wx)), minY0 = Math.min(...segs.map((s) => s.wy)), maxY0 = Math.max(...segs.map((s) => s.wy));
   const near = (k, side, sp, extra = 0, high = false) => {
     if (!SIZE[sp]) SIZE[sp] = 3;
@@ -272,6 +275,11 @@ export function buildCx(def) {
   for (const [leg, m, side, k, extra] of D.props || []) near(legK(leg, m), side, k, extra);
   for (const [leg, a, b, every, k, extra] of D.rows || []) for (let m = a; m < b; m += every) for (const side of [-1, 1]) near(legK(leg, m), side, k, extra); // rijtjes aan beide kanten (paaltjes, geitjes)
   for (const [leg, a, b, every, k, extra] of D.rowsHigh || []) for (let m = a; m < b; m += every) for (const side of [-1, 1]) near(legK(leg, m), side, k, extra, true); // naast een verhoogd stuk: op de grond ernaast, even hoog als het
+  // Publiek op een verhoogd stuk (de trap en het plateau van het Bostheater): staat ìn het pad, aan de rand, op de hoogte van de treden
+  for (const [leg, a, b, every, k] of D.onDeck || []) for (let m = a; m <= b; m += every) for (const sd of [-1, 1]) {
+    const d = legD(leg, m), sg = segs[Math.floor(d / SEG) % n], lat = sd * (sg.wA - 0.075), p = world(d, lat);
+    free.push({ k, x: p.x, y: p.y, z: p.z });
+  }
   for (const [x, yy, k] of D.free || []) free.push({ k, x, y: yy }); // op een vaste plek (bootjes op het water)
   const trees = D.trees || ['oak'];
   for (let i = 0; i < (D.n ?? 260); i++) { // bomen en lichtmasten verspreid over het veld en eromheen
@@ -397,6 +405,7 @@ export const BOS_DEF = {
     bank: ['#3c6a34', '#335c2d'],
     water: ['#2b5670', '#244a62'],
     surf: { asphalt: '#3a3a44', cobble: '#7a4a3a', grass: '#4b7a34', mud: '#4a3424', sand: '#d8c08a', wood: '#7a5a3e', ponton: '#c9ced6' },
+    stairTread: '#b6b8c4', stairRiser: '#7d7f8e', stairBeam: '#d3d5de', // stenen tribune in plaats van houten trap
   },
   water: [[-150, 40, 290, 64]], // de Bosbaan (een stuk ervan)
   wp: [
@@ -420,6 +429,7 @@ export const BOS_DEF = {
     [-100, -50, 6, { s: 'grass', w: 0.42 }], // 19: noord terug naar de finish
     [-100, 20, 6],
   ],
+  wide: [{ leg: 2, from: 3, to: 44, w: 0.8 }], // de tribune: breed, je rent over de hele trap omhoog
   heights: [
     { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: "Sprong over 't Ij", gap: 30 }, // hoog genoeg om er met de pontons onderdoor te rijden; gap: hier zit een gat (met een schansje ervoor)
     { leg: 7, pts: [[4, 0], [24, 3.2], [48, 3.2], [64, 0]], name: 'Hazenheuvel' }, // een echte klim: ~44 m lang
@@ -452,6 +462,7 @@ export const BOS_DEF = {
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
+    onDeck: [[2, 12.5, 21.5, 1.5, 'fans'], [2, 23, 34, 3, 'fans']], // publiek op de treden en op het plateau
     rowsHigh: [[2, 4, 50, 11, 'amfi', 6.5]], // zitrijen van het Bostheater langs de trap en het podium
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
     free: [[26, 104, 'podium'], [-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan

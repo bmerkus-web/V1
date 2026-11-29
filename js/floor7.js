@@ -354,7 +354,7 @@ export const M7 = {
 
   // Trap: treden van 0,5 m met een houten balk als stootbord, en een leuning aan de linkerkant.
   _stairs7(seg, d0, d1) {
-    const tr = this.tr7, th = tr.theme, C = this.cam7, W = (d, l) => tr.world(d, l), L = 0.5, w = seg.wA, wood = '#5e3f26', beam = '#8d6a46';
+    const tr = this.tr7, th = tr.theme, C = this.cam7, W = (d, l) => tr.world(d, l), L = 0.5, w = seg.wA, wood = th.stairRiser || '#5e3f26', beam = th.stairBeam || '#8d6a46';
     const tread = th.stairTread || th.surf[seg.surf] || th.road[0], steps = [];
     for (let s0 = d0; s0 < d1 - 0.01; s0 += L) {
       const s1 = Math.min(d1 + 0.02, s0 + L), zA = W(s0, 0).z, zB = W(s1, 0).z, p = W(s0 + L / 2, 0);
@@ -398,7 +398,7 @@ export const M7 = {
         continue;
       }
       const def = SCENERY[it.fr.k]; if (!def) continue;
-      const p = this._p7(it.fr.x, it.fr.y, 0), w = def.w * p.u, h = def.h * p.u;
+      const p = this._p7(it.fr.x, it.fr.y, it.fr.z || 0), w = def.w * p.u, h = def.h * p.u;
       if (h < 2 || it.z < 4 || p.X + w < 0 || p.X - w > this.W) continue; // vlak voor de camera: weglaten, anders zie je niks
       if (it.z < 9) c.globalAlpha = (it.z - 4) / 5;
       c.drawImage(def.cv, p.X - w / 2, p.Y - h, w, h);
