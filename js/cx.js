@@ -465,7 +465,7 @@ export const BOS_DEF = {
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
     onDeck: [[2, 12.4, 16.4, 1, 'fans']], // publiek op de treden
-    rowsHigh: [[2, 19, 34, 7, 'amfi', 1.2]], // zitrijen langs het podium, op dezelfde hoogte // zitrijen van het Bostheater langs de trap en het podium
+    rowsHigh: [[2, 26, 34, 7, 'amfi', 1.2]], // zitrijen langs het podium, op dezelfde hoogte // zitrijen van het Bostheater langs de trap en het podium
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
     free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
       [128, 20, 'dam'], [126, 37, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
