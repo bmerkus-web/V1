@@ -24,7 +24,7 @@ h2 { margin: 6px 0; font-style: italic; font-weight: 900; font-size: 24px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 label, .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; flex-wrap: wrap; }
-label.check { justify-content: flex-start; }
+label.check { justify-content: flex-start; flex-wrap: nowrap; align-items: center; } label.check input { flex: none; } /* het vinkje blijft links naast de tekst, ook als die over twee regels loopt */
 input, select { font: inherit; color: var(--text); background: #0d0626; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
 input[type=number] { width: 90px; } input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--pink); }
 input[type=range] { flex: 1; accent-color: var(--pink); padding: 0; }

@@ -1761,3 +1761,12 @@ test('Opslaan: tijdens het rijden niets wegschrijven (geeft haperingen), pas daa
     assert.equal(writes.length, 1, 'niets nieuws: niet nog een keer');
   } finally { globalThis.localStorage = orig; }
 });
+
+test('Cross in het Bos: de klassementen zijn lang genoeg om iets te betekenen; gelijke tijd = "= PR"', async () => {
+  const { buildCx, BOS_DEF } = await import('../js/cx.js');
+  const t = buildCx(BOS_DEF), len = (n) => { const z = t.zones.find((q) => q.name === n); return z.end - z.start; };
+  assert.ok(len('Hazenheuvel') >= 40, `Hazenheuvel ${len('Hazenheuvel')} m`);
+  assert.ok(len('Grachtenklinkers') >= 40);
+  const src = (await import('node:fs')).readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.match(src, /'= PR'/);
+});

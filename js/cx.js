@@ -421,7 +421,7 @@ export const BOS_DEF = {
   ],
   heights: [
     { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: "Sprong over 't Ij", gap: 30 }, // hoog genoeg om er met de pontons onderdoor te rijden; gap: hier zit een gat (met een schansje ervoor)
-    { leg: 7, pts: [[10, 0], [24, 3.2], [32, 3.2], [46, 0]], name: 'Hazenheuvel' },
+    { leg: 7, pts: [[4, 0], [24, 3.2], [48, 3.2], [64, 0]], name: 'Hazenheuvel' }, // een echte klim: ~44 m lang
   ],
   cobbles: [{ leg: 13, from: 3, to: 45, name: 'Grachtenklinkers', stars: 2 }],
   camber: [{ leg: 18, from: 8, to: 54, s: 0.45 }], // de schuine oever langs het Bloesempark: je glijdt naar het noorden
