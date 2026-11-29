@@ -413,21 +413,28 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .h-tc #h-hr { font-size: clamp(20px, 4vh, 32px); }
 .h-tc .h-sub { margin-top: 1px; }
 #h-time { font-size: clamp(18px, 3.4vh, 28px); }
-.h-btns { display: flex; gap: 6px; margin-top: 8px; }
+.h-btns { display: flex; gap: 6px; margin-bottom: 6px; }
 .h-btns > button { position: static; margin: 0; display: block; pointer-events: auto; padding: 6px 10px; border-radius: 10px; font-size: 16px; }
-.h-tl #h-bolts { margin-top: 8px; }
+.h-tl #h-bolts { margin-top: 6px; }
 .h-tr { top: max(10px, env(safe-area-inset-top)); }
 #h-banner { top: 30%; }
-/* workout: de knoppen blijven waar ze waren (linksboven staat dan het blok) */
-#hud.workout .h-btns { position: fixed; top: 10px; left: 50%; margin: 0 0 0 clamp(90px, 16vh, 130px); }
+/* workout: de knoppen staan ook linksboven, het blok eronder */
+#hud.workout #wk-l { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
 #hud.workout:not(.wkgame) #h-bolts { display: none; }
 @media (max-height: 500px) and (orientation: landscape) {
   .h-tc #h-spd-big, .h-tc #h-watt { font-size: 30px; } .h-tc #h-hr { font-size: 17px; }
   #h-time { font-size: 17px; } .h-tc .h-sub { font-size: 12px; }
-  .h-btns { margin-top: 4px; gap: 5px; } .h-btns > button { padding: 3px 8px; font-size: 13px; border-radius: 8px; }
-  .h-tl #h-bolts { margin-top: 4px; font-size: 17px; }
+  .h-btns { margin-bottom: 3px; gap: 5px; } .h-btns > button { padding: 3px 8px; font-size: 13px; border-radius: 8px; }
+  .h-tl #h-bolts { margin-top: 2px; font-size: 17px; }
   .h-tr { top: 6px; }
   #h-banner { top: 33%; }
-  #hud.workout .h-btns { left: auto; right: var(--sr); top: 6px; margin: 0; }
+  #hud.workout #wk-l { top: 44px; }
 }
 .h-btns > #h-menu, .h-btns > #h-fs, .h-btns > #h-music { position: static; margin: 0; left: auto; right: auto; top: auto; }
+/* zen: alleen de knoppen blijven van de linkerkolom, linksboven; het blok schuift eronder */
+#hud.zen > div.h-tl:not(#wk):not(#h-count) { display: block !important; } #hud.zen .h-tl > :not(.h-btns) { display: none !important; }
+#hud.zen #wk-l { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
+#hud.zen .h-btns > #h-fs { display: block; }
+/* workout: knoppen en bliksemteller op één regel linksboven */
+#hud.workout .h-tl { display: flex; align-items: center; gap: 10px; }
+#hud.workout .h-btns, #hud.workout .h-tl #h-bolts { margin: 0; }
