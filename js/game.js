@@ -1,6 +1,6 @@
 // Race-logica: renners, items, bots, zones/PR's, spook en netwerk-synchronisatie.
 import { ClockSync, SYNC_EVERY } from './clock.js';
-import { SURF, CX_TURN, CAMBER_PUSH, STAIRS_V, PLANK_V, JUMP_V, AIR, RUN_V, RUN_P, RUN_FEEL, CX_LOOK, RAIL_ANGLE } from './cx.js';
+import { SURF, CX_TURN, CAMBER_PUSH, STAIRS_V, PLANK_V, JUMP_V, AIR, RUN_V, RUN_P, RUN_FEEL, CX_LOOK, RAIL_ANGLE, AIR_KICK } from './cx.js';
 import { SEG, ROAD_W, GUTTER } from './track.js';
 import { stepSpeed, fxMask, REF_FTP, REF_KG, FX } from './physics.js';
 import { clamp, mod, lerp, mulberry, fmtTime, fmtDelta } from './util.js';
@@ -470,6 +470,10 @@ export class Race {
     if (r.dist > prev && !r.finished && !this.free && !this.ttt) { this._sprintLine(r, prev); this._timedZones(r, prev); } // tijdrit: geen tussensprints of truien
 
     if (r.dist >= 0 && !this.free) this._pickups(r, prev);
+    if (r.dist > prev) for (const g of this.track.gaps || []) { // gat in de brug: in de lucht over de rand, en pas voorbij het gat landen
+      const line = Math.floor((r.dist - g.at) / this.L) * this.L + g.at;
+      if (prev < line && r.dist >= line && !r.finished) { if (r.hopT > 0 && r.hopAge > 0.06) r.overGap = line + g.len; else if (!r.run) this._gapCrash(r, line); } // rennend klauter je eroverheen
+    }
     if (r.dist > prev) for (const o of this.track.obstacles) { // drempel of balk: een tik op de trainer (balk: ook even afremmen)
       if (o.type === 'rail') { this._railCross(r, o, prev, x0); continue; } // tramspoor (zie _railCross)
       if (o.type !== 'bump' && o.type !== 'plank') continue;
@@ -1050,7 +1054,7 @@ export class Race {
     }
     return { plank, stairs };
   }
-  _cxClear(r) { const a = this._cxAhead(r); return (a.plank == null || a.plank > 3) && (a.stairs == null || a.stairs > 3); } // hier mag je weer opstappen
+  _cxClear(r) { const a = this._cxAhead(r); return (a.plank == null || a.plank > 3) && (a.stairs == null || a.stairs > 3) && !this.track.segAt(r.dist).gap; } // hier mag je weer opstappen (niet boven het gat)
   // Tramspoor: een rail die bijna evenwijdig over het pad loopt. Kruis je hem onder een kleine hoek (minder dan RAIL_ANGLE),
   // dan schiet je wiel in de groef: een klap, daarna ren je verder. Stevig sturen (een flinke hoek) of springen gaat goed.
   _railCross(r, o, prev, x0) {
@@ -1071,7 +1075,8 @@ export class Race {
     if (r.run) { r.run = false; r.remountT = 0.3; r.hopCd = 0.3; if (me) this.emit('sfx', 'tick'); return; } // opstappen kan altijd; vlak voor een balk of de trap volgt dan gewoon de klap
     if (a.stairs != null || r.v < JUMP_V) { r.run = true; r.hopCd = 0.3; r.v = Math.min(r.v, RUN_V + 1.2); if (me) this.emit('sfx', 'tick'); return; }
     // snel genoeg: springen (overal, niet alleen bij een balk); korte rust, zodat je bij de dubbele balk twee keer vlak na elkaar kunt springen
-    r.hopT = AIR; r.hopAge = 0; r.hopCd = AIR + 0.05;
+    const air = this.track.segAt(r.dist).kick ? AIR_KICK : AIR; // vanaf het schansje voor het gat: veel langer in de lucht
+    r.hopT = air; r.hopAge = 0; r.hopCd = air + 0.05;
     if (me) this.emit('sfx', 'hop');
   }
   // Tegen een balk of de trap op fietsen: een klap zoals de Muur, daarna ren je verder (opstappen met de knop).
@@ -1080,9 +1085,21 @@ export class Race {
     r.run = true; r.hopT = 0; r.hitAt = this.clock;
     if (r === this.me) { this.emit('sfx', 'hit'); this.emit('shake', 12); r.bumpKick = 0.45; }
   }
+  // Gat in de brug niet gehaald: een knal zoals tegen een muur (stilstand), daarna klauter je rennend verder.
+  _gapCrash(r) {
+    this._cxCrash(r); r.v = 0; r.overGap = null;
+    if (r === this.me) this.emit('shake', 18);
+  }
   _cxStep(r, seg, dt, power = 0) {
     if (r.hopCd > 0) r.hopCd -= dt;
-    if (r.hopT > 0) { r.hopT -= dt; r.hopAge = (r.hopAge || 0) + dt; if (r.hopT <= 0 && r === this.me) { r.bumpKick = Math.max(r.bumpKick || 0, 0.2); this.emit('shake', 2); } } // landen
+    if (r.hopT > 0) {
+      r.hopT -= dt; r.hopAge = (r.hopAge || 0) + dt;
+      if (r.hopT <= 0) { // landen
+        if (r.overGap != null && r.dist < r.overGap) this._gapCrash(r, r.dist); // te kort: in het gat
+        else if (r === this.me) { r.bumpKick = Math.max(r.bumpKick || 0, 0.2); this.emit('shake', 2); }
+        r.overGap = null;
+      }
+    }
     if (r.remountT > 0) { r.remountT -= dt; r.v = Math.min(r.v, RUN_V + 0.3); }
     if (seg.stairs && !r.run && !r.finished) this._cxCrash(r); // een trap kun je niet op fietsen
     if (r.run) { const tv = RUN_V * clamp(power / (seg.stairs ? RUN_P * 1.5 : RUN_P), 0.25, 1); if (r.v > tv) r.v = Math.max(tv, r.v - 4 * dt); } // rennen: hoe minder vermogen hoe trager, hooguit 10 km/u; de trap is zwaarder
@@ -1092,6 +1109,14 @@ export class Race {
     const ai = r.ai, a = this._cxAhead(r);
     if (r.run) { if (this._cxClear(r)) { ai.remT = (ai.remT || 0) + dt; if (ai.remT > 0.3 + (1 - ai.skill) * 0.9) { ai.remT = 0; this.hop(r); } } else ai.remT = 0; return; }
     if (a.stairs != null && a.stairs < 3 + ai.skill * 2) { this.hop(r); return; }
+    for (const g of this.track.gaps || []) { // gat in de brug: snel genoeg vanaf de schans springen, anders knallen
+      const dd = mod(g.at - mod(r.dist, this.L), this.L);
+      if (dd > CX_LOOK) continue;
+      const key = 'g' + g.at;
+      if (ai.cxKey !== key) { ai.cxKey = key; ai.cxJump = this.rng() < 0.35 + 0.6 * ai.skill; }
+      if (ai.cxJump && dd < 0.9 && this.track.segAt(r.dist).kick && r.v * AIR_KICK > dd + g.len + 0.3) this.hop(r);
+      return;
+    }
     if (a.plank == null) return;
     const key = Math.round(mod(r.dist + a.plank, this.L));
     if (ai.cxKey !== key) { ai.cxKey = key; ai.cxJump = r.v >= JUMP_V + 0.4 && this.rng() < 0.3 + 0.65 * ai.skill; ai.cxMiss = this.rng() < 0.12 * (1 - ai.skill); }

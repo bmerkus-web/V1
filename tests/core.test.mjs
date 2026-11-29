@@ -1649,7 +1649,7 @@ test('Jury uit: kwakken kost geen tijd', async () => {
   assert.ok(on.riders[1].penalty > 0, 'met jury wel');
 });
 
-test('Cross in het Bos: pontons over de Bosbaan en onder de Miljoenenbrug door, geen decor in het water', async () => {
+test('Cross in het Bos: pontons over de Bosbaan en onder de brug door, geen decor in het water', async () => {
   const { buildCx, BOS_DEF, SURF } = await import('../js/cx.js');
   const t = buildCx(BOS_DEF);
   assert.ok(t.length > 1000 && t.length < 1400, `ronde ${t.length} m`);
@@ -1695,4 +1695,31 @@ test('Tramspoor: bijna evenwijdig; rechtdoor of er langs glijden = vast in de gr
   assert.equal(ride(6, (me, race) => { if (me.x < 0.85) race._st = 0.5; }), false, 'stevig naar de overkant sturen: goed');
   assert.equal(ride(6, (me, race) => { if (me.x > -0.35) race._st = -0.12; }), true, 'zachtjes met het spoor mee: vast');
   assert.equal(ride(6, (me, race) => { for (const o of rails) { const s = me.dist - o.at, d = (o.x0 + o.k * s - me.x) / -o.k; if (d > 0 && d < 1.4) race.hop(); } }), false, 'springen: goed');
+});
+
+test("Sprong over 't Ij: gat in de brug; vanaf de schans met vaart eroverheen, anders een knal", async () => {
+  const { Race } = await import('../js/game.js');
+  const { buildCx, BOS_DEF, AIR_KICK } = await import('../js/cx.js');
+  const tr = buildCx(BOS_DEF), g = tr.gaps[0];
+  assert.ok(g && g.len >= 4, 'er zit een gat in de brug');
+  assert.ok(tr.segAt(g.at + 1).open && tr.segAt(g.at + 1).gap && tr.segAt(g.at - 1).kick, 'gat midden op de brug, schans ervoor');
+  const ride = (v, plan) => {
+    const race = new Race({ track: tr, laps: 3, seed: 1, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }], room: null, isHost: true, ns: 'demo',
+      profile: { ftp: 250, fair: true, weight: 75, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+      getPower: () => ({ power: 0, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+    race.state = 'race'; race.time = 10;
+    const me = race.me; me.dist = g.at - 8; me.x = 0; me.v = v;
+    for (let t = 0; t < 3 && me.dist < g.at + g.len + 2; t += 0.02) {
+      plan(me, race); race.update(0.02);
+      if (me.fx.spin > 0) return 'knal';
+      me.v = v;
+    }
+    return 'gehaald';
+  };
+  const jumpAt = (m) => (me, race) => { if (g.at - me.dist <= m) race.hop(); };
+  assert.equal(ride(8, () => {}), 'knal', 'niet springen');
+  assert.equal(ride(4.5, jumpAt(0.6)), 'knal', 'te langzaam');
+  assert.equal(ride(7, jumpAt(0.6)), 'gehaald', 'met vaart vanaf de schans');
+  assert.equal(ride(7, jumpAt(5)), 'knal', 'te vroeg (nog niet op de schans): te kort');
+  assert.ok(AIR_KICK > 1.5 * 0.45, 'vanaf de schans ben je langer in de lucht');
 });

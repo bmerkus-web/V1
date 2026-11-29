@@ -26,6 +26,7 @@ export const RUN_V = 2.78; // rennen met de fiets op je schouder: hooguit 10 km/
 export const RUN_P = 220; // rennen: met zoveel watt haal je 10 km/u, met de helft ga je half zo snel (op de trap 1,5× zoveel nodig)
 export const RUN_FEEL = 6; // extra helling op de trainer tijdens het rennen (%)
 export const RAIL_ANGLE = (15 * Math.PI) / 180; // tramspoor: onder een kleinere hoek kruisen = je wiel schiet in de groef
+export const AIR_KICK = 0.95; // vanaf het schansje voor het gat in de brug ben je zo lang in de lucht (s)
 export const CX_LOOK = 14; // zo ver vooruit kijkt de knop naar een balk of trap (m)
 
 const wrap = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
@@ -193,6 +194,9 @@ export function buildCx(def) {
       surf: open[k] ? 'wood' : legProps[p.leg].s, wx: p.x, wy: p.y, hd: p.h, open: !!open[k], leg: p.leg, camber: camber[k],
     });
   }
+  // Gat in de brug: precies één segment zonder dek, met een schansje in het segment ervoor
+  const gaps = [];
+  for (const hf of def.heights || []) if (hf.gap != null) { const k = Math.round(legD(hf.leg, hf.gap) / SEG) % n; segs[k].gap = true; segs[(k - 1 + n) % n].kick = true; gaps.push({ at: k * SEG, len: SEG }); }
   // Brug: geen pilaar waar er een ander stuk parcours onderdoor loopt (anders staat hij midden op het pad)
   for (const s of segs) if (s.open) s.pillar = !segs.some((o) => Math.min(Math.abs(o.i - s.i), n - Math.abs(o.i - s.i)) > 4 && Math.hypot(o.wx - s.wx, o.wy - s.wy) < o.wA * ROAD_W + s.wA * ROAD_W + 3);
   // Zones en bogen
@@ -212,6 +216,7 @@ export function buildCx(def) {
     segs[(c.start / SEG) % n].arch = { text: `KASSEIEN · ${c.name.toUpperCase()} ${'★'.repeat(c.stars)}`, color: '#d9d2e6' };
     segs[(c.end / SEG - 1) % n].arch = { text: 'EINDE KASSEIEN', color: '#f5f5ff' };
   }
+  for (const hf of def.heights || []) if (hf.open && hf.name && hf.gap != null) segs[Math.round(legD(hf.leg, hf.pts[0][0]) / SEG) % n].arch = { text: hf.name.toUpperCase(), color: '#ff7b1c' }; // boog aan de voet van de brug
   segs[0].arch = { text: 'START · FINISH', color: '#ff3fa4' };
   // Obstakels (zelfde vorm als bij de gewone banen; block = je kunt er niet doorheen)
   const stairOf = new Map([...stairPlan.values()].map((p) => [p.o, p]));
@@ -276,7 +281,7 @@ export function buildCx(def) {
   const minY = Math.min(...segs.map((s) => s.wy)) - 50, maxY = Math.max(...segs.map((s) => s.wy)) + 50;
   return {
     id: def.id, name: def.name, desc: def.desc, theme: def.theme, music: def.music,
-    segs, n, length: total, zones, objects, cut: null, cobbles, obstacles, m7: true, free, water, trams, bounds: { minX, maxX, minY, maxY }, step,
+    segs, n, length: total, zones, objects, cut: null, cobbles, obstacles, m7: true, free, water, trams, gaps, bounds: { minX, maxX, minY, maxY }, step,
     obsAt(d, x) { const o = this.segAt(d).obs; return o && o.block && Math.abs(x - o.x) < o.w ? o : null; },
     wAt,
     segAt(d) { return segs[Math.floor(mod(d, total) / SEG) % n]; },
@@ -368,13 +373,13 @@ export const SNOW_DEF = {
   sprint: { leg: 0, from: 55, to: 125, name: 'Maanstraat' },
 };
 
-// Cross in het Bos: middagcross in het Amsterdamse Bos. De Miljoenenbrug over de Bosbaan, pontons over het water
+// Cross in het Bos: middagcross in het Amsterdamse Bos. De Sprong over 't Ij over de Bosbaan (met een gat erin), pontons over het water
 // (en onder de brug door), de Hazenheuvel, het strandje van de Grote Vijver, de geitenboerderij, grachtenklinkers
 // tussen de Amsterdammertjes en het Bloesempark. Aan de horizon de torens van de Zuidas.
 export const BOS_DEF = {
   id: 'bos',
   name: 'Cross in het Bos',
-  desc: 'Amsterdamse Bos: de Miljoenenbrug over de Bosbaan, pontons onder de brug door, geitjes en grachtenklinkers.',
+  desc: "Amsterdamse Bos: de Sprong over 't Ij (met een gat!), pontons onder de brug door, geitjes, tramrails en grachtenklinkers.",
   cx: true,
   music: 'polder',
   theme: {
@@ -395,7 +400,7 @@ export const BOS_DEF = {
   water: [[-150, 40, 290, 64]], // de Bosbaan (een stuk ervan)
   wp: [
     [-80, 20, 6, { s: 'asphalt', w: 0.75 }], // 0: Bosbaanboulevard, langs het water en de finishtoren
-    [100, 20, 7, { s: 'grass', w: 0.42 }], // 1: noord, de Miljoenenbrug over de Bosbaan
+    [100, 20, 7, { s: 'grass', w: 0.42 }], // 1: noord, de Sprong over 't Ij over de Bosbaan
     [100, 104, 6, { s: 'grass', w: 0.42 }], // 2: west langs het Bostheater
     [40, 104, 5, { s: 'mud', w: 0.36 }], // 3: zuid, de natte oever
     [40, 72, 4, { s: 'ponton', w: 0.36 }], // 4: de steiger af, het water op
@@ -415,7 +420,7 @@ export const BOS_DEF = {
     [-100, 20, 6],
   ],
   heights: [
-    { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: 'Miljoenenbrug' }, // hoog genoeg om er met de pontons onderdoor te rijden
+    { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: "Sprong over 't Ij", gap: 30 }, // hoog genoeg om er met de pontons onderdoor te rijden; gap: hier zit een gat (met een schansje ervoor)
     { leg: 7, pts: [[10, 0], [24, 3.2], [32, 3.2], [46, 0]], name: 'Hazenheuvel' },
   ],
   cobbles: [{ leg: 13, from: 3, to: 45, name: 'Grachtenklinkers', stars: 2 }],
@@ -447,7 +452,7 @@ export const BOS_DEF = {
     ],
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
     free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [30, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
-      [128, 20, 'dam'], [114, 33, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
+      [128, 20, 'dam'], [126, 37, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
       [165, 61, 'pont'], [128, 44, 'rondvaart'], [112, 45, 'waterfiets'], [117, 46.5, 'waterfiets'], [121, 44.5, 'waterfiets']], // op het water langs het pontonpad en onder de brug: de pont naar Noord, een rondvaartboot en waterfietsen
   },
   start: 50,
