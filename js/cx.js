@@ -451,9 +451,9 @@ export const BOS_DEF = {
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
-    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [30, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
+    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
       [128, 20, 'dam'], [126, 37, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
-      [165, 61, 'pont'], [128, 44, 'rondvaart'], [112, 45, 'waterfiets'], [117, 46.5, 'waterfiets'], [121, 44.5, 'waterfiets']], // op het water langs het pontonpad en onder de brug: de pont naar Noord, een rondvaartboot en waterfietsen
+      [221, 50, 'pont'], [31, 58, 'rondvaart'], [112, 45, 'waterfiets'], [117, 46.5, 'waterfiets'], [121, 44.5, 'waterfiets']], // op het water: de pont net na de laatste pontonbocht (links), de rondvaartboot rechts op weg naar de pontons, waterfietsen onder de brug
   },
   start: 50,
   boxes: [[0, 132], [5, 70], [12, 110], [19, 34]],

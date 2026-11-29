@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- ⛴️ Boten in Cross in het Bos (zelf): de pont kleiner en symmetrisch met schuine uiteinden en een hoog middenstuk, links in het water na de laatste pontonbocht; de rondvaartboot lang en plat met een laag glazen dak, rechts in het water op weg naar de pontons
 - 🌉 Sprong over 't Ij (zelf): de brug in Cross in het Bos heet zo en heeft midden boven het water een gat van 5 m met een oranje schansje ervoor. Vanaf de schans ben je twee keer zo lang in de lucht: met ~20 km/u en goede timing haal je het. Niet springen, te langzaam of te kort = knal zoals tegen een muur (stilstand) en rennend verder. Boog met de naam aan de voet van de brug. Bots springen of knallen
 - 👀 Cross in het Bos: pont, rondvaartboot, waterfietsen, Wallen en Dam stonden buiten beeld; nu groter en op plekken waar je op kijkt (de Dam en de Wallen recht vooruit aan het eind van de finishstraat; de boten langs het pontonpad en onder de brug)
 - 🚋 Tramrails scherp getekend (zelf): niet meer in de pixelige grondkaart maar als scherpe lijnen in beeld, met een zwarte groef en een glimmende stalen kop; de steenstrook blijft in de grond
