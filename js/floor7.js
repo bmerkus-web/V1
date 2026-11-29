@@ -274,6 +274,10 @@ export const M7 = {
       if (o.type === 'plank') this._box7(o.at, o.at + 0.15, -seg.wA, seg.wA, 0.4, '#d8d4e4', '#ffffff');
       else if (o.type === 'bale') { for (let q = 0; q < o.len; q += 1.3) this._box7(o.at + q, o.at + Math.min(o.len, q + 1.2), o.x - o.w, o.x + o.w, 0.55, '#c9a23e', '#ecd06a'); }
       else if (o.type === 'log') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.45, '#5a3a22', '#8a6040');
+      else if (o.type === 'toerist') { // toeristen: een plaatje (groepje) op de plek van het obstakel
+        const q = tr.world(o.at + o.len / 2, o.x), p = this._p7(q.x, q.y, q.z), def = SCENERY.toerist;
+        if (def && p.u && p.z > 3) this.c.drawImage(def.cv, p.X - (def.w * p.u) / 2, p.Y - def.h * p.u, def.w * p.u, def.h * p.u);
+      }
       else if (o.type === 'tyres') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.75, '#1c1c22', '#3a3a44');
     }
   },
