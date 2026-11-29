@@ -1740,3 +1740,24 @@ test('Hapering op de veldrit: tijdens het inhalen stuurt de game voor je (niet d
   me.dist = plank.at - 3; me.v = 6; race.catchup = true; for (let i = 0; i < 30; i++) race.update(0.04);
   assert.ok(!(me.fx.spin > 0) && !me.run, 'geen klap tegen de balk tijdens het inhalen');
 });
+
+test('Opslaan: tijdens het rijden niets wegschrijven (geeft haperingen), pas daarna in één keer', async () => {
+  const st = await import('../js/storage.js');
+  const { Race } = await import('../js/game.js');
+  const writes = []; const orig = globalThis.localStorage;
+  globalThis.localStorage = { getItem: () => null, setItem: (k, v) => writes.push(v.length), removeItem() {} };
+  try {
+    const riders = [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }];
+    const race = new Race({ track: getTrack('bos'), laps: 2, seed: 2, riders, room: null, isHost: true, ns: 'demo',
+      profile: { ftp: 250, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+      getPower: () => ({ power: 900, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+    for (let i = 0; i < 25 * 1200 && race.state !== 'done'; i++) { race.catchup = true; race.update(0.04); } // catchup: de game stuurt, dan komt hij rond
+    assert.equal(race.state, 'done', 'race uitgereden');
+    assert.ok(Object.keys(st.store.pr.demo).some((k) => k.includes('lapghost')), 'er zijn spoken en tijden bijgehouden');
+    assert.equal(writes.length, 0, 'tijdens het rijden niets weggeschreven');
+    st.flushSave();
+    assert.equal(writes.length, 1, 'daarna in één keer');
+    st.flushSave();
+    assert.equal(writes.length, 1, 'niets nieuws: niet nog een keer');
+  } finally { globalThis.localStorage = orig; }
+});

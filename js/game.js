@@ -4,7 +4,7 @@ import { SURF, CX_TURN, CAMBER_PUSH, STAIRS_V, PLANK_V, JUMP_V, AIR, RUN_V, RUN_
 import { SEG, ROAD_W, GUTTER } from './track.js';
 import { stepSpeed, fxMask, REF_FTP, REF_KG, FX } from './physics.js';
 import { clamp, mod, lerp, mulberry, fmtTime, fmtDelta } from './util.js';
-import { submitTime, getTime, setGhost, getGhost, submitPower, store, save } from './storage.js';
+import { submitTime, getTime, setGhost, getGhost, submitPower, store, saveLater } from './storage.js';
 import { at as wkAt, targetW } from './workout.js';
 
 export const ITEMS = {
@@ -640,7 +640,7 @@ export class Race {
       if (me.rank === 1 && this.riders.length > 1) s.wins++;
       s.xp += Math.round(this.courseLen / 100 + (this.riders.length - me.rank) * 15 + this.prs.length * 10);
       this.savePower();
-      save();
+      saveLater();
       this.emit('finish');
     }
   }
@@ -671,7 +671,7 @@ export class Race {
     if (this.ns !== 'real') return;
     const b = this.stats.best;
     this.powerPRs = [5, 60, 300].filter((w) => b[w] > 0 && submitPower(w, b[w]));
-    save();
+    saveLater();
   }
 
   _time(key, t, label) {
@@ -688,7 +688,7 @@ export class Race {
     } else {
       this.emit('banner', { text: `${label}: ${fmtTime(t)}`, sub: fmtDelta(t - res.prev) + ' t.o.v. PR', color: '#f5f5ff' });
     }
-    save();
+    saveLater();
     return res;
   }
 
@@ -730,7 +730,7 @@ export class Race {
     s.push(Math.round(t * 100) / 100, r1(this.me.dist - base), Math.round(this.me.x * 100));
     s[2] = s[5];
     setGhost(this.ns, key, { t, s });
-    save();
+    saveLater();
   }
 
   // Beweegt de ronde- en segmentspoken en kiest welk tijdsverschil in beeld komt.

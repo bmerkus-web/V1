@@ -1,7 +1,7 @@
 // Klassement: beste ronde- en segmenttijden van jou en van iedereen met wie je in een kamer hebt gezeten.
 // Er is geen centrale server; spelers wisselen hun tijden uit zodra ze samen in een kamer zitten,
 // en geven ook door wat ze van anderen weten. Alleen ritten met een echte trainer tellen mee.
-import { store, save } from './storage.js';
+import { store, saveLater } from './storage.js';
 import { TRACK_DEFS, getTrack } from './track.js';
 
 store.pid ||= 'r' + Math.random().toString(36).slice(2, 12);
@@ -34,7 +34,7 @@ export function mergeEntry(e) {
     if (typeof t !== 'number' || !(t > 3) || !(t < 36000)) continue;
     if (!(cur.recs[key] <= t)) { cur.recs[key] = Math.round(t * 100) / 100; changed = true; }
   }
-  save();
+  saveLater(); // kan midden in een race binnenkomen (kamer): later wegschrijven
   return changed;
 }
 
