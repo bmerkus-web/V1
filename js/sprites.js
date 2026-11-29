@@ -265,14 +265,17 @@ const P = {
     c.fillStyle = '#222'; for (const x of [0.15, 0.3, 0.7, 0.85]) { c.beginPath(); c.arc(w * x, h * 0.92, h * 0.06, 0, 7); c.fill(); }
     c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.45, h * 0.17); c.lineTo(w * 0.5, 0); c.lineTo(w * 0.62, 0); c.stroke(); // stroomafnemer
   } },
-  pont: { w: 12, h: 4.4, draw(c, w, h) { // de pont naar Noord: symmetrisch, schuine uiteinden en een hoog smal middenstuk
-    c.fillStyle = '#1f4fa8'; c.beginPath(); c.moveTo(0, h * 0.68); c.lineTo(w, h * 0.68); c.lineTo(w * 0.86, h * 0.95); c.lineTo(w * 0.14, h * 0.95); c.fill(); // romp met schuine kanten
-    c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(w * 0.02, h * 0.56); c.lineTo(w * 0.98, h * 0.56); c.lineTo(w, h * 0.68); c.lineTo(0, h * 0.68); c.fill(); // dek met opgezette kleppen aan beide kanten
-    c.fillStyle = '#f5f5ff'; c.fillRect(w * 0.44, h * 0.14, w * 0.12, h * 0.44); // hoog middenstuk
-    c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(w * 0.36, h * 0.16); c.lineTo(w * 0.64, h * 0.16); c.lineTo(w * 0.61, h * 0.02); c.lineTo(w * 0.39, h * 0.02); c.fill(); // stuurhuis bovenop
-    c.fillStyle = '#25324a'; c.fillRect(w * 0.39, h * 0.05, w * 0.22, h * 0.07);
-    c.fillStyle = '#1f4fa8'; c.fillRect(w * 0.44, h * 0.38, w * 0.12, h * 0.05);
-    c.strokeStyle = '#c9ccd6'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.04, h * 0.5); c.lineTo(w * 0.42, h * 0.5); c.moveTo(w * 0.58, h * 0.5); c.lineTo(w * 0.96, h * 0.5); c.stroke(); // reling
+  pont: { w: 12, h: 4.6, draw(c, w, h) { // GVB-pont naar Noord: blauw dak, witte opbouw die vanaf het hoge midden schuin afloopt, trapeziumramen, blauwe band met GVB
+    const T = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(w * x, h * y) : c.moveTo(w * x, h * y))); c.closePath(); c.fill(); };
+    T([[0.02, 0.8], [0.98, 0.8], [0.93, 0.96], [0.07, 0.96]], '#1a2440'); // donkere romp
+    T([[0.02, 0.62], [0.98, 0.62], [1, 0.8], [0, 0.8]], '#1f4fa8'); // blauwe band
+    T([[0.04, 0.62], [0.28, 0.34], [0.72, 0.34], [0.96, 0.62]], '#f5f5ff'); // witte opbouw: schuin aflopend
+    T([[0.3, 0.34], [0.7, 0.34], [0.66, 0.2], [0.34, 0.2]], '#f5f5ff'); // hoge stuurhut
+    T([[0.28, 0.2], [0.72, 0.2], [0.8, 0.12], [0.2, 0.12]], '#1f4fa8'); // dak (met overstek)
+    for (let k = 0; k < 5; k++) T([[0.36 + k * 0.056, 0.31], [0.405 + k * 0.056, 0.31], [0.4 + k * 0.056, 0.23], [0.365 + k * 0.056, 0.23]], '#25324a'); // ramen stuurhut
+    for (let k = 0; k < 6; k++) { const x = 0.12 + k * 0.125, d = 0.04 * (1 - Math.abs(k - 2.5) / 3); T([[x, 0.6], [x + 0.095, 0.6], [x + 0.08 + d, 0.43 + d * 0.6], [x + 0.015 - d, 0.43 + d * 0.6]], '#25324a'); } // trapeziumramen onderin
+    c.fillStyle = '#f5f5ff'; c.font = `900 ${h * 0.11}px sans-serif`; c.textAlign = 'center'; c.fillText('GVB', w / 2, h * 0.745);
+    c.strokeStyle = '#f5f5ff'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.08, h * 0.7); c.quadraticCurveTo(w * 0.1, h * 0.66, w * 0.13, h * 0.7); c.moveTo(w * 0.08, h * 0.74); c.quadraticCurveTo(w * 0.1, h * 0.7, w * 0.13, h * 0.74); c.stroke(); // golfjes van het logo
   } },
   rondvaart: { w: 10, h: 1.6, draw(c, w, h) { // rondvaartboot: lang en heel plat, met een laag glazen dak
     c.fillStyle = '#1a2440'; c.beginPath(); c.moveTo(0, h * 0.62); c.lineTo(w * 0.97, h * 0.62); c.quadraticCurveTo(w, h * 0.7, w * 0.96, h * 0.95); c.lineTo(w * 0.03, h * 0.95); c.fill();
