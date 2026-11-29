@@ -4,6 +4,7 @@ import { JUMP_V } from './cx.js';
 import { Race, ITEMS, BOT_NAMES, juryWhat, raceKind } from './game.js';
 import { Renderer } from './render.js';
 import { Trainer, Sterzo, HeartRate, ZwiftPad, bleSupported, errText } from './ble.js';
+import { readPower } from './power.js';
 import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl } from './remote.js';
 import { input, bindTouch } from './input.js';
@@ -101,7 +102,7 @@ if (IOS && !bleSupported()) $('ios-note').classList.remove('hidden');
 $('b-ioslink').onclick = () => navigator.clipboard?.writeText(location.href.split('#')[0]).then(() => toast('Link gekopieerd – plak hem in Bluefy'), () => toast(location.href.split('#')[0]));
 function devStatus() {
   $('b-trainer').classList.toggle('on', trainer.connected);
-  $('st-trainer').textContent = trainer.connected ? `${trainer.name} ✓${trainer.canControl ? ' · weerstand aan' : ''}` : trainer.device ? 'Verbinding kwijt…' : 'Niet verbonden';
+  $('st-trainer').textContent = trainer.connected ? `${trainer.name} ✓${{ ok: ' · weerstand aan', denied: ' · weerstand geweigerd (andere app?)', error: ' · weerstand reageert niet' }[trainer.ctl] || ''}${trainer.dataFresh ? '' : ' · nog geen data'}` : trainer.device ? 'Verbinding kwijt…' : 'Niet verbonden';
   $('b-sterzo').classList.toggle('on', sterzo.connected);
   $('st-sterzo').textContent = sterzo.connected ? `${sterzo.name} ✓` : sterzo.device ? 'Verbinding kwijt…' : 'Niet verbonden';
   $('b-hr').classList.toggle('on', hrm.connected);
@@ -126,6 +127,18 @@ function devStatus() {
   }
 }
 trainer.onstatus = sterzo.onstatus = hrm.onstatus = devStatus;
+// Trainer: meld het als hij weerstand weigert of niet reageert (de rit gaat gewoon door), en als er tijdens een rit
+// geen vermogen meer binnenkomt terwijl hij wel verbonden is.
+trainer.onctl = (st) => {
+  if (st === 'denied') toast('Trainer: weerstand geweigerd – hangt hij nog aan een andere app (Wahoo, Zwift)?');
+  else if (st === 'error') toast('Trainer reageert niet op weerstand – ik blijf het proberen');
+};
+let trainerQuiet = false;
+setInterval(() => {
+  const quiet = trainer.connected && !trainer.dataFresh && race?.state === 'race';
+  if (quiet && !trainerQuiet) toast('Trainer: geen vermogen meer – trap je nog?');
+  if (quiet !== trainerQuiet) { trainerQuiet = quiet; devStatus(); }
+}, 1000);
 // Meldingen als een apparaat onverwacht wegvalt en weer terugkomt.
 function watchDevice(d) {
   d.onlost = () => toast(`${d.label}: verbinding kwijt – opnieuw verbinden…${d instanceof ZwiftPad ? ' (druk op een knop als hij slaapt)' : ''}`);
@@ -870,18 +883,18 @@ function popCount(v) {
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
 
-function getPower(dt) {
-  if (trainer.connected) {
-    const stale = performance.now() - trainer.lastData > 3000;
-    return { power: stale ? 0 : trainer.power, cadence: stale ? 0 : trainer.cadence, hr: hrm.value };
-  }
+// Vermogen: zie power.js (trainer, of alleen in een demo-rit het toetsenbord; na traineruitval 0 W).
+function demoPower(dt) {
   if (wk && race?.state === 'race') { // demo-workout: het vermogen volgt vanzelf het doel
     const tg = wkTarget() ?? P.ftp * 0.6, s = performance.now() / 1000;
     wk.demo = (wk.demo ?? tg) + (tg * (1 + 0.025 * Math.sin(s * 1.3) + 0.015 * Math.sin(s * 0.37)) - (wk.demo ?? tg)) * Math.min(1, dt * 1.5);
-    return { power: wk.demo, cadence: 88 + 4 * Math.sin(s / 3), hr: hrm.value };
+    return { power: wk.demo, cadence: 88 + 4 * Math.sin(s / 3) };
   }
   const p = input.demoPower(dt, P.ftp);
-  return { power: p, cadence: p > 20 ? 60 + (p / P.ftp) * 28 : 0, hr: hrm.value };
+  return { power: p, cadence: p > 20 ? 60 + (p / P.ftp) * 28 : 0 };
+}
+function getPower(dt) {
+  return readPower({ trainer, hr: hrm.value, realRide: race?.ns === 'real', demo: () => demoPower(dt) });
 }
 // Carrousel: naar het volgende nummer (wisselt op de volgende maat).
 function nextTrack() {
@@ -1103,7 +1116,7 @@ function endRace() {
   audio.stopMusic();
   $('hud').classList.add('hidden');
   $('ui').classList.remove('ingame');
-  trainer.setGrade(0);
+  trainer.release();
   wake?.release().catch(() => {}); wake = null;
 }
 
@@ -1164,6 +1177,7 @@ function togglePause() {
   if (!race || race.state === 'done') return;
   if (!$('overlay').classList.contains('hidden')) { paused = false; hideOverlay(); return; }
   paused = !room;
+  if (paused) trainer.release(); // pauze: de weerstand eraf (ook een ERG-doel)
   overlay(`<h2>${room ? 'Race verlaten?' : 'Pauze'}</h2><div class="menu">
     <button class="big" id="ov-resume">Verder rijden</button>
     ${room ? '' : '<button class="ghost" id="ov-restart">Opnieuw</button>'}

@@ -22,6 +22,7 @@ export const ITEMS = {
 export const raceKind = (c) => (c.ttt ? (c.teams?.length ? 'ttt' : 'tt') : 'race');
 export const BOT_NAMES = ['Turbo Tess', 'Watt Wout', 'Sprint Sanne', 'Klim Kees', 'Demarrage Daan', 'Bidon Bram', 'Kopman Koen'];
 // Ideale lijn: binnendoor is korter. Echte meetkunde (straal R = SEG²/bocht), iets aangedikt.
+const TRAINER_MIN = -8, TRAINER_MAX = 18; // grenzen voor de helling die we naar de trainer sturen (%)
 const wrapA = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 const LINE_K = (ROAD_W / (SEG * SEG)) * 1.3;
 // Na een kwak kunnen gever en ontvanger elkaar zo lang niet kwakken (een botsing kan wel).
@@ -307,6 +308,11 @@ export class Race {
     this.trainerGrade = seg.grade * (this.profile.trainerFeel / 100) + (me.fx.slow > 0 ? 3 : 0) + (me.fx.storm > 0 ? 1.5 : 0) + (me.fx.kwak > 0 ? 1.5 : 0) + (me.fx.bump > 0 ? 2 : 0) + (me.berm ? 4 : 0) * (me.fx.antilek > 0 ? ANTILEK_BERM : 1) + (me.bermKick > 0 ? BERM_KICK * (me.fx.antilek > 0 ? ANTILEK_BERM : 1) : 0) + (me.bumpKick > 0 ? 6 : 0) /* drempel */ + (me.surf ? SURF[me.surf].feel : 0) /* veldrit: zand, modder */ + (me.onCobble ? 3 + (Math.floor(this.clock * 2) % 2 ? 2 : -2) : 0) /* hobbelen op de kasseien */ + (me.fx.flat > 0 ? 3 : 0) - (me.towing ? 2 : 0) - (me.inScooter ? 1 : 0) - (me.fx.boost > 0 ? 1.5 : 0); // berm: voelbaar zwaarder
     if (me.hopT > 0) this.trainerGrade = Math.min(this.trainerGrade, -1); // in de lucht: even licht
     else if (me.run) this.trainerGrade += RUN_FEEL; // rennen is zwaar (de trap komt daar nog met zijn helling bovenop)
+    { // Trainergevoel schaalt álles: de baanhelling (0–100%) en de extra's (berm, kasseien, items, rennen; vol vanaf 50%).
+      // Op 0% blijft de trainer dus echt vlak. En nooit buiten -8…+18%, hoe de effecten zich ook opstapelen.
+      const feel = clamp(this.profile.trainerFeel / 100, 0, 1), base = seg.grade * feel, extra = this.trainerGrade - base;
+      this.trainerGrade = clamp(base + extra * Math.min(1, feel * 2), TRAINER_MIN, TRAINER_MAX);
+    }
     this._net(dt);
   }
 

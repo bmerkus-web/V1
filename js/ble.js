@@ -24,21 +24,24 @@ function stepError(step, e) {
 }
 
 // --- Parsers (los getest in tests/) ---
+// Leest alleen velden die echt in het pakket zitten: een te kort pakket geeft wat er is, geen crash.
 export function parseIndoorBikeData(dv) {
-  const flags = dv.getUint16(0, true);
-  let o = 2;
   const out = {};
-  if (!(flags & 1)) { out.speedKmh = dv.getUint16(o, true) / 100; o += 2; }
+  if (dv.byteLength < 2) return out;
+  const flags = dv.getUint16(0, true), fits = (n) => o + n <= dv.byteLength;
+  let o = 2;
+  if (!(flags & 1)) { if (!fits(2)) return out; out.speedKmh = dv.getUint16(o, true) / 100; o += 2; }
   if (flags & 2) o += 2;
-  if (flags & 4) { out.cadence = dv.getUint16(o, true) / 2; o += 2; }
+  if (flags & 4) { if (!fits(2)) return out; out.cadence = dv.getUint16(o, true) / 2; o += 2; }
   if (flags & 8) o += 2;
   if (flags & 16) o += 3;
   if (flags & 32) o += 2;
-  if (flags & 64) { out.power = dv.getInt16(o, true); o += 2; }
+  if (flags & 64) { if (!fits(2)) return out; out.power = dv.getInt16(o, true); o += 2; }
   return out;
 }
 
 export function parseCyclingPower(dv, prev) {
+  if (dv.byteLength < 4) return {};
   const flags = dv.getUint16(0, true);
   const out = { power: dv.getInt16(2, true) };
   let o = 4;
@@ -58,7 +61,14 @@ export function parseCyclingPower(dv, prev) {
 }
 
 export function parseHeartRate(dv) {
-  return dv.getUint8(0) & 1 ? dv.getUint16(1, true) : dv.getUint8(1);
+  if (dv.byteLength < 2) return 0;
+  return dv.getUint8(0) & 1 ? (dv.byteLength >= 3 ? dv.getUint16(1, true) : 0) : dv.getUint8(1);
+}
+// FTMS Control Point: de trainer antwoordt op elke opdracht met [0x80, opcode, resultaat]; 1 = gelukt.
+export const FTMS_RESULT = { 1: 'gelukt', 2: 'niet ondersteund', 3: 'ongeldige waarde', 4: 'mislukt', 5: 'geen toestemming' };
+export function parseControlResponse(dv) {
+  if (dv.byteLength < 3 || dv.getUint8(0) !== 0x80) return null;
+  return { op: dv.getUint8(1), code: dv.getUint8(2) };
 }
 
 export function simParamsCommand(gradePct, crr = 0.004, cw = 0.51) {
@@ -176,48 +186,63 @@ class Device {
   }
 }
 
+// Trainer (Wahoo KICKR e.d.). Data via FTMS of Cycling Power; weerstand via het FTMS Control Point.
+// Bediening als toestand (ctl): 'none' (geen FTMS-bediening), 'ok', 'denied' (geen toestemming: hangt hij aan een
+// andere app?) of 'error' (reageert niet). Een helling of ERG-doel geldt pas als "toegepast" als de trainer het
+// bevestigt; mislukt het, dan proberen we het met een oplopende pauze opnieuw (de nieuwste wens wint altijd).
 export class Trainer extends Device {
   constructor() {
     super('Trainer');
     this.power = 0;
     this.cadence = 0;
-    this.lastData = 0;
+    this.lastData = 0; // laatste pakket, wat er ook in zat (de verbinding leeft)
+    this.powerAt = 0; // laatste vermogen
+    this.cadenceAt = 0; // laatste cadans
     this.canControl = false;
+    this.ctl = 'none';
+    this.onctl = () => {};
     this._cp = null;
+    this._indicate = false;
+    this._wait = null;
     this._queue = Promise.resolve();
-    this._lastGrade = null;
-    this._lastGradeAt = 0;
+    this._want = null; // wat het spel wil: { kind: 'grade' | 'erg', v }
+    this._applied = null; // wat de trainer bevestigd heeft
+    this._busy = false;
+    this._fails = 0;
+    this._sentAt = 0;
+    this._pt = null;
     this._crank = null;
     this._crankStale = 0;
+    this._onCp = (e) => { const r = parseControlResponse(e.target.value); if (r && this._wait && this._wait.op === r.op) this._wait.res(r); };
   }
+  // Vermogen is "vers" als het minder dan 3 s oud is (verbonden betekent nog niet dat er data binnenkomt).
+  get dataFresh() { return this.connected && performance.now() - this.powerAt < 3000; }
   async connect() {
     await this._open({
       filters: [{ services: [FTMS] }, { services: [CPS] }, { namePrefix: 'KICKR' }],
       optionalServices: [FTMS, CPS],
     });
   }
+  _gotData(d) {
+    const now = performance.now();
+    if (d.power != null) { this.power = Math.max(0, d.power); this.powerAt = now; }
+    if (d.cadence != null) { this.cadence = d.cadence; this.cadenceAt = now; }
+    this.lastData = now;
+  }
   async _setup(server) {
     this._cp = null;
-    this.canControl = false;
+    this._setCtl('none');
     let got = false;
     try {
       const svc = await server.getPrimaryService(FTMS);
       const ch = await svc.getCharacteristic(INDOOR_BIKE_DATA);
-      ch.addEventListener('characteristicvaluechanged', (e) => {
-        const d = parseIndoorBikeData(e.target.value);
-        if (d.power != null) this.power = Math.max(0, d.power);
-        if (d.cadence != null) this.cadence = d.cadence;
-        this.lastData = performance.now();
-      });
+      ch.addEventListener('characteristicvaluechanged', (e) => this._gotData(parseIndoorBikeData(e.target.value)));
       await ch.startNotifications();
       got = true;
       try {
         this._cp = await svc.getCharacteristic(FTMS_CONTROL);
-        await this._cp.startNotifications().catch(() => {});
-        await this._write(new Uint8Array([0x00])); // request control
-        await this._write(new Uint8Array([0x07])); // start
-        this.canControl = true;
-        this._lastGrade = null; this._lastTarget = null; // na (opnieuw) verbinden alles opnieuw sturen
+        this._cp.addEventListener('characteristicvaluechanged', this._onCp);
+        this._indicate = await this._cp.startNotifications().then(() => true, () => false);
       } catch (e) { this._cp = null; }
     } catch (e) { /* geen FTMS: val terug op Cycling Power */ }
     try {
@@ -225,45 +250,94 @@ export class Trainer extends Device {
       const ch = await svc.getCharacteristic(CP_MEASUREMENT);
       ch.addEventListener('characteristicvaluechanged', (e) => {
         const d = parseCyclingPower(e.target.value, this._crank);
-        this.power = Math.max(0, d.power);
         if (d.crank) this._crank = d.crank;
-        if (d.cadence != null) { this.cadence = d.cadence; this._crankStale = 0; }
-        else if (d.cadenceStale && ++this._crankStale > 3) this.cadence = 0;
-        this.lastData = performance.now();
+        if (d.cadence == null && d.cadenceStale && ++this._crankStale > 3) d.cadence = 0;
+        else if (d.cadence != null) this._crankStale = 0;
+        this._gotData(d);
       });
       await ch.startNotifications();
       got = true;
     } catch (e) { /* geen CPS */ }
     if (!got) throw new Error('Geen vermogensdata gevonden op dit apparaat');
+    if (this._cp) { // bediening vragen; mislukt dat, dan blijft de data gewoon werken
+      this._applied = null; this._fails = 0; this._sentAt = 0; // na (opnieuw) verbinden alles opnieuw sturen
+      await this._takeControl();
+      this._pump();
+    }
   }
-  _write(data) {
+  _setCtl(s) {
+    if (s === this.ctl) return;
+    this.ctl = s; this.canControl = s === 'ok';
+    this._log('bediening: ' + s);
+    this.onctl(s);
+    this.onstatus();
+  }
+  async _takeControl() {
+    const r = await this._cmd(new Uint8Array([0x00])); // bediening aanvragen
+    if (!r.ok) { this._setCtl(r.code === 5 ? 'denied' : 'error'); return false; }
+    await this._cmd(new Uint8Array([0x07])); // start
+    this._setCtl('ok');
+    return true;
+  }
+  // Eén opdracht: schrijven en (als de trainer antwoorden stuurt) wachten op zijn antwoord. Nooit stil inslikken.
+  _cmd(data) {
     const cp = this._cp;
-    this._queue = this._queue.then(() => (cp.writeValueWithResponse ? cp.writeValueWithResponse(data) : cp.writeValue(data))).catch(() => {});
-    return this._queue;
+    if (!cp) return Promise.resolve({ ok: false, err: 'geen bediening' });
+    const op = (data instanceof DataView ? new Uint8Array(data.buffer) : data)[0];
+    const run = async () => {
+      try {
+        const resp = this._indicate ? new Promise((res) => { this._wait = { op, res }; }) : null;
+        await withTimeout(cp.writeValueWithResponse ? cp.writeValueWithResponse(data) : cp.writeValue(data), 2000, 'schrijven duurt te lang');
+        if (!resp) return { ok: true };
+        const r = await withTimeout(resp, 2000, 'geen antwoord van de trainer');
+        return { ok: r.code === 1, code: r.code };
+      } catch (e) { return { ok: false, err: errText(e) }; } finally { this._wait = null; }
+    };
+    const p = this._queue.then(run);
+    this._queue = p.catch(() => {});
+    return p;
   }
-  // Helling (%) naar de trainer; max 1x per seconde en alleen bij verandering.
+  // Stuurt de nieuwste wens als die nog niet bevestigd is. Helling hooguit 4x per seconde; een klein ERG-verschil
+  // hooguit eens per 2 s; na een fout een oplopende pauze (1, 2, … 5 s).
+  async _pump() {
+    clearTimeout(this._pt);
+    if (this._busy || !this._cp || !this.connected) return;
+    const w = this._want, a = this._applied;
+    if (!w || (a && a.kind === w.kind && a.v === w.v)) return;
+    const now = performance.now(), gap = now - this._sentAt;
+    const minGap = w.kind === 'erg' ? (a && a.kind === 'erg' && Math.abs(w.v - a.v) < 10 ? 2000 : 0) : 250;
+    const wait = Math.max(minGap, this._fails ? Math.min(5000, 1000 * this._fails) : 0);
+    if (gap < wait) { this._pt = setTimeout(() => this._pump(), wait - gap + 5); return; }
+    this._busy = true; this._sentAt = now;
+    let r = { ok: false, code: 5 };
+    if (this.ctl === 'ok' || (await this._takeControl())) r = await this._cmd(w.kind === 'erg' ? targetPowerCommand(w.v) : simParamsCommand(w.v));
+    this._busy = false;
+    if (r.ok) { this._applied = { ...w }; this._fails = 0; }
+    else {
+      this._fails++;
+      this._log(`opdracht mislukt: ${r.err || FTMS_RESULT[r.code] || 'code ' + r.code}`);
+      if (r.code === 5) this._setCtl('denied'); else if (this._fails >= 3) this._setCtl('error');
+    }
+    this._pump();
+  }
+  // Helling (%) naar de trainer (sim-modus).
   setGrade(pct) {
     if (!this._cp || !this.connected) return;
-    const now = performance.now();
-    const g = Math.round(pct * 10) / 10;
-    if (g === this._lastGrade || now - this._lastGradeAt < 250) return; // vaak genoeg om schakelen direct te voelen
-    this._lastGrade = g;
-    this._lastGradeAt = now;
-    this._lastTarget = null; // terug in hellingsmodus: een volgend ERG-doel moet opnieuw verstuurd worden
-    this._write(simParamsCommand(g));
+    this._want = { kind: 'grade', v: Math.round(pct * 10) / 10 };
+    this._pump();
   }
   // ERG: de trainer houdt zelf dit vermogen vast (FTMS 'Set Target Power').
-  // Bij verandering meteen (een nieuw blok), anders hooguit eens per 2 s (hellingen in een blok).
   setTargetPower(watts) {
     if (!this._cp || !this.connected) return;
-    const w = Math.max(0, Math.min(2000, Math.round(watts)));
-    const now = performance.now();
-    if (w === this._lastTarget) return;
-    if (this._lastTarget != null && Math.abs(w - this._lastTarget) < 10 && now - this._lastTargetAt < 2000) return;
-    this._lastTarget = w;
-    this._lastTargetAt = now;
-    this._lastGrade = null; // terug naar hellingsmodus stuurt dan meteen weer de helling
-    this._write(targetPowerCommand(w));
+    this._want = { kind: 'erg', v: Math.max(0, Math.min(2000, Math.round(watts))) };
+    this._pump();
+  }
+  // Weerstand vrijgeven (pauze, stoppen): meteen vlak, zonder te wachten op de hellingslimiet.
+  release() {
+    if (!this._cp || !this.connected) return;
+    this._want = { kind: 'grade', v: 0 };
+    this._sentAt = 0;
+    this._pump();
   }
 }
 export function targetPowerCommand(watts) {
