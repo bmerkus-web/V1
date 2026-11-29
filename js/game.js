@@ -920,8 +920,21 @@ export class Race {
     } else if (why !== 'punaises') this.say(`💥 ${r.name} rijdt lek`);
   }
 
+  // Solo tegen bots, ik ben binnen: de rest van de race in één keer (stil) uitrekenen, zodat de uitslag en de jury
+  // meteen echt zijn. Geeft true als iedereen binnen is. Niet in een kamer (daar rijden echte mensen).
+  finishBots(maxSecs = 3600) {
+    if (this.room || this.mode !== 'race' || !this.me.finished) return false;
+    const emit = this.emit, feed = this.feed.slice();
+    this.emit = () => {};
+    try {
+      for (let t = 0; t < maxSecs && this.riders.some((r) => !r.finished && !r.dnf); t += 0.04) this.update(0.04);
+    } finally { this.emit = emit; this.feed = feed; }
+    return this.riders.every((r) => r.finished || r.dnf);
+  }
+
   // Jury: tijdstraf die bij de eindtijd opgeteld wordt. why: 'bottle' | 'dirty' | 'kwak'
   _jury(r, why, vic = null) {
+    if (this.jury === false) return; // jury uitgezet: kwakken mag, maar kost niets
     const [chance, secs] = (this.track.m7 ? JURY_CX : JURY)[why];
     if (this.rng() >= chance) return;
     r.penalty = (r.penalty || 0) + secs;

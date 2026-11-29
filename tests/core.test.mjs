@@ -1616,3 +1616,35 @@ test('Veldrit: lichtere jurystraffen dan op de weg', async () => {
   assert.ok(JURY_CX.dirty[0] < JURY.dirty[0]);
   for (const k of Object.keys(JURY)) assert.ok(JURY_CX[k][1] > 0 && JURY_CX[k][1] <= 10);
 });
+
+const soloRace = async (extra = {}) => {
+  const { Race } = await import('../js/game.js');
+  const riders = [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }, ...[0, 1, 2].map((i) => ({ id: 'b' + i, name: 'Bot' + i, color: '#000', kind: 'bot', skill: 0.2 * i }))];
+  const ev = [];
+  const race = new Race({ track: getTrack('polder'), laps: 1, seed: 5, riders, room: null, isHost: true, ns: 'demo',
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 600, cadence: 90 }), getSteer: () => 0, emit: (t) => ev.push(t), ...extra });
+  for (let i = 0; i < 25 * 3600 && race.state !== 'done'; i++) race.update(0.04);
+  return { race, ev };
+};
+
+test('Solo tegen bots: "Uitslag nu" laat alle bots meteen echt uitrijden', async () => {
+  const { race, ev } = await soloRace();
+  assert.equal(race.state, 'done');
+  assert.ok(race.riders.some((r) => !r.finished), 'er rijden nog bots als ik binnen ben');
+  const myTime = race.me.finishTime, n = ev.length;
+  assert.equal(race.finishBots(), true);
+  assert.ok(race.riders.every((r) => r.finished || r.dnf), 'iedereen binnen');
+  assert.ok(race.riders.filter((r) => r !== race.me).every((r) => r.finishTime > 0 && r.finishTime < 3600));
+  assert.equal(race.me.finishTime, myTime, 'mijn tijd verandert niet');
+  assert.equal(ev.length, n, 'geen geluiden of meldingen tijdens het doorspoelen');
+});
+
+test('Jury uit: kwakken kost geen tijd', async () => {
+  const { race } = await soloRace({ jury: false });
+  for (let i = 0; i < 200; i++) race._jury(race.riders[1], 'dirty');
+  assert.equal(race.riders[1].penalty || 0, 0);
+  const { race: on } = await soloRace();
+  for (let i = 0; i < 200; i++) on._jury(on.riders[1], 'dirty');
+  assert.ok(on.riders[1].penalty > 0, 'met jury wel');
+});

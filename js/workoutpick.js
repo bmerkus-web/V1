@@ -96,6 +96,7 @@ export function initWorkoutPick(d, S) {
   $('o-botson').onchange = (e) => { sel.botsOn = e.target.checked; pushSettings(); };
   $('o-diff').onchange = (e) => { sel.diff = e.target.value; pushSettings(); };
   $('o-rubber').onchange = (e) => { sel.rubber = e.target.checked; pushSettings(); };
+  $('o-jury').onchange = (e) => { sel.jury = e.target.checked; if (!S.room) { store.jury = sel.jury; save(); } pushSettings(); };
   $('o-fair').onchange = (e) => { sel.fair = e.target.checked; if (!S.room) { P.fair = sel.fair; save(); } pushSettings(); };
   for (const [id, k] of [['o-ghost', 'ghostRace'], ['o-ghost-lap', 'ghostLap'], ['o-ghost-seg', 'ghostSeg']]) $(id).onchange = (e) => { P[k] = e.target.checked; save(); };
   $('b-solo').onclick = () => { audio.unlock(); show('setup'); renderSetup(); };
@@ -111,7 +112,7 @@ export function initWorkoutPick(d, S) {
       id: 'b' + i, name: BOT_NAMES[(off + i) % BOT_NAMES.length], color: free[i % Math.max(1, free.length)] || COLORS[i],
       skill: nb > 1 ? i / (nb - 1) : 0.6,
     }));
-    const cfg = { track: sel.track, laps: sel.laps, diff: sel.diff, fair: sel.fair, rubber: !!sel.rubber, seed: (Math.random() * 1e9) | 0, roster, bots };
+    const cfg = { track: sel.track, laps: sel.laps, diff: sel.diff, fair: sel.fair, rubber: !!sel.rubber, jury: sel.jury !== false, seed: (Math.random() * 1e9) | 0, roster, bots };
     const plan = teamPlan(humans());
     if (plan) { // ploegen: rugnummers (11, 12… 21, 22…) en bots tot iedereen even groot is
       cfg.bots = []; cfg.teams = plan.teams;
