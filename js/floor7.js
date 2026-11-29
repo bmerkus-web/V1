@@ -71,6 +71,10 @@ export const M7 = {
       for (let d = o.at; d < o.at + o.len; d += 0.5) { const k = Math.sin(((d - o.at) / o.len) * Math.PI); quad(d, d + 0.6, o.x - o.w * k, o.x + o.w * k, '#1d2234'); }
       quad(o.at + o.len * 0.3, o.at + o.len * 0.5, o.x - o.w * 0.3, o.x + o.w * 0.1, 'rgba(160,200,255,.35)');
     }
+    for (const o of tr.obstacles) if (o.type === 'rail') { // tramspoor: steenstrook met een stalen rail, schuin over het pad en door tot de tram
+      const line = (lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let l = -3.4; l <= 3.41; l += 0.2) { const [x, y] = at(o.at + o.skew * l, l); l > -3.4 ? c.lineTo(TX(x), TY(y)) : c.moveTo(TX(x), TY(y)); } c.stroke(); };
+      line(0.8 * PX, '#5e5a58'); line(0.3 * PX, '#2a2828'); line(0.16 * PX, '#d9dce4');
+    }
     for (let q = -6; q < 6; q++) for (let r = 0; r < 2; r++) quad(r * 0.6, r * 0.6 + 0.6, (q / 6) * tr.segs[0].wA, ((q + 1) / 6) * tr.segs[0].wA, (q + r) & 1 ? '#111' : '#f5f5ff'); // finishlijn
     // Twee resoluties: fijn dichtbij, grof in de verte (minder geflikker)
     const lo = document.createElement('canvas'); lo.width = Math.ceil(W / 4); lo.height = Math.ceil(H / 4);
