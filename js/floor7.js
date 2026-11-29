@@ -11,6 +11,20 @@ const PX = 5; // pixels per meter op de kaart
 const CAM_H = 3.4, NEAR = 0.3, FAR = 190;
 const wrap = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 
+// Hoe scherp het parcours hier is (rad/m): de scherpste knik van net achter tot 15 m voor je. Rechtdoor = 0.
+export function bend7(tr, dist) {
+  let k = 0;
+  for (let d = dist - 5; d <= dist + 15; d += SEG) { const s = tr.segAt(d), q = tr.segs[(s.i + 1) % tr.n]; k = Math.max(k, Math.abs(wrap(q.hd - s.hd)) / tr.step); }
+  return k;
+}
+// Camera bij zijwaarts bewegen: op rechte stukken en in flauwe bochten draait hij nauwelijks mee en volgt hij rustig
+// (anders zwiept het beeld bij elk klein stuurtje), in scherpe bochten volledig en snel (anders lijkt het of je glijdt).
+// lat = deel van de stuurhoek dat de camera meedraait, rate = hoe snel hij volgt (1/s).
+export function swing7(k) {
+  const b = clamp((k - 0.03) / 0.07, 0, 1);
+  return { lat: 0.25 + 0.75 * b, rate: 4 + 6 * b };
+}
+
 export const M7 = {
   // Kaart van de grond tekenen (één keer per baan): gras, parcours met ondergrond, plassen, turbostroken, finishlijn.
   _tex7(tr) {
@@ -70,8 +84,11 @@ export const M7 = {
     const rp = tr.world(me.dist, me.x), ahead = tr.world(me.dist + 4, me.x);
     const lv = (me.steer || 0) * 1.15 * clamp(me.v / 4, 0.25, 1) * ROAD_W; // zijwaartse snelheid door jouw sturen (niet het wiebelen op zand)
     this.lv7 = (this.lv7 || 0) + (lv - (this.lv7 || 0)) * Math.min(1, dt * 6);
-    const ty = rp.h + (me.cxd || 0) + wrap(ahead.h - rp.h) * 0.35 + Math.atan2(this.lv7, Math.max(2.5, me.v));
-    this.yaw7 = this.yaw7 == null ? ty : this.yaw7 + wrap(ty - this.yaw7) * Math.min(1, dt * 10); // snel volgen: anders lijkt het of je door de bocht glijdt
+    const sw = swing7(bend7(tr, me.dist));
+    this.sw7 = this.sw7 ? { lat: this.sw7.lat + (sw.lat - this.sw7.lat) * Math.min(1, dt * 4), rate: this.sw7.rate + (sw.rate - this.sw7.rate) * Math.min(1, dt * 4) } : sw;
+    const ty = rp.h + (me.cxd || 0) + wrap(ahead.h - rp.h) * 0.35 + Math.atan2(this.lv7, Math.max(2.5, me.v)) * this.sw7.lat;
+    // in een scherpe bocht snel volgen (anders lijkt het of je door de bocht glijdt), rechtdoor rustig
+    this.yaw7 = this.yaw7 == null ? ty : this.yaw7 + wrap(ty - this.yaw7) * Math.min(1, dt * this.sw7.rate);
     const yaw = this.yaw7, fx = Math.sin(yaw), fy = Math.cos(yaw);
     const zt = Math.max(rp.z, tr.yAt(me.dist - back) + 0.9 - CAM_H); // afdalen van de brug: net boven het dek blijven (niet erdoorheen), maar niet hoger dan nodig
     this.camZ7 = this.camZ7 == null ? zt : this.camZ7 + (zt - this.camZ7) * Math.min(1, dt * 6);

@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🎥 Veldritcamera rustiger (zelf): op rechte stukken en in flauwe bochten draait de camera nog maar een kwart mee met zijwaarts bewegen en volgt hij rustiger (een klein stuurtje gaf ~13° zwiep, nu ~2°). In scherpe bochten blijft hij volledig en snel meedraaien; de overgang begint al vlak voor de bocht
 - 👀 Zicht in Maanhoven (zelf): de Kuil werd over de grond ervóór getekend, waardoor de haarspeldbochten rond 530, 650 en 770 m laat of niet zichtbaar waren. Wat in de kuil ligt (bodem, wanden, trap, renners) is van buitenaf nu alleen door de opening aan het maaiveld te zien. Bogen worden doorzichtig als je er vlak voor zit
 - 🖥️ Interface na akkoord: HUD met snelheid boven het wattage en rpm/helling klein eronder; klein label "geen vermogen" pas na 10 s zonder vermogen (trainer verbonden, race bezig), geen melding meer; lobby met een rij per speler (trainer of demo, klaar of niet) en een "Ik ben klaar"-knop voor gasten (de host kan altijd starten); spoken, rubber banding en niveau bots achter "Meer instellingen"
 - 🧱 WB-64 Pakket 4, eerste stap – main.js opgedeeld zonder zichtbare wijziging: gedeelde hulpjes ($, esc, clock) in dom.js, de workoutkeuze en het importeren in workoutpick.js, het klassement en de records in records.js (via een kleine toestandsbrug naar race, room, wk en training). Gecontroleerd met alle schermen, een race, een workout en een kamer met twee vensters
