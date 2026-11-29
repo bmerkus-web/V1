@@ -93,7 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
-- 🛵 Scooter (zelf): geen scooter meer in de veldrit (ook tijdrit en ploegen); slipstream-vlag ook recht achter de scooter op de weg; slipstream-beeld als zachte windlijnen om de renner in plaats van vallende streepjes (wacht op akkoord, nog niet live)
+- 🛵 Scooter (zelf): geen scooter meer in de veldrit (ook tijdrit en ploegen); slipstream-vlag ook recht achter de scooter op de weg; slipstream-beeld als zachte windlijnen om de renner in plaats van vallende streepjes
 - 🎥 Veldritcamera rustiger (zelf): op rechte stukken en in flauwe bochten draait de camera nog maar een kwart mee met zijwaarts bewegen en volgt hij rustiger (een klein stuurtje gaf ~13° zwiep, nu ~2°). In scherpe bochten blijft hij volledig en snel meedraaien; de overgang begint al vlak voor de bocht
 - 👀 Zicht in Maanhoven (zelf): de Kuil werd over de grond ervóór getekend, waardoor de haarspeldbochten rond 530, 650 en 770 m laat of niet zichtbaar waren. Wat in de kuil ligt (bodem, wanden, trap, renners) is van buitenaf nu alleen door de opening aan het maaiveld te zien. Bogen worden doorzichtig als je er vlak voor zit
 - 🖥️ Interface na akkoord: HUD met snelheid boven het wattage en rpm/helling klein eronder; klein label "geen vermogen" pas na 10 s zonder vermogen (trainer verbonden, race bezig), geen melding meer; lobby met een rij per speler (trainer of demo, klaar of niet) en een "Ik ben klaar"-knop voor gasten (de host kan altijd starten); spoken, rubber banding en niveau bots achter "Meer instellingen"
