@@ -259,6 +259,7 @@ export const M7 = {
       if (seg.open && seg.i % 2 === 0) for (let q = 0; q < 5; q++) { const s0 = d0 + q, p = W(s0, -seg.wA), r = W(s0, seg.wA), p2 = W(s0 + 0.12, seg.wA), r2 = W(s0 + 0.12, -seg.wA); this._poly7([[p.x, p.y, p.z + 0.02], [r.x, r.y, r.z + 0.02], [p2.x, p2.y, p2.z + 0.02], [r2.x, r2.y, r2.z + 0.02]], 'rgba(0,0,0,.25)'); }
       }
     }
+    this._rails7(seg, d0, d1); // plat op de grond: vóór het lint, de paaltjes staan erbovenop
     // linten (op de finishstraat en de brug: hekken)
     if (z < 95) {
       const c = this.c, hek = seg.surf === 'asphalt' || seg.open, ht = hek ? 1.05 : 0.85;
@@ -273,7 +274,6 @@ export const M7 = {
         c.beginPath(); c.moveTo(B.X, B.Y + A.u * 0.08); c.lineTo(C2.X, C2.Y + C2.u * 0.08); c.stroke();
       }
     }
-    this._rails7(seg, d0, d1);
     for (const tm of tr.trams || []) if (Math.floor(((tm.d0 + tm.d1) / 2) / SEG) % tr.n === seg.i) this._tram7(tm);
     // obstakels die hier beginnen
     for (const o of this.t7.starts.get(seg.i) || []) {
