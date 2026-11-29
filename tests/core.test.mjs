@@ -1574,3 +1574,27 @@ test('Boxen: de host geeft een box die twee spelers bijna tegelijk pakken aan de
   c.me.roulette = 1.3; c.onNet({ t: 'nopick', to: 'p2', o: 4, st: 0 });
   assert.equal(c.me.roulette, 0);
 });
+
+test('Veldritcamera: op een recht stuk zwiept het beeld niet bij een klein stuurtje, in een haarspeld draait hij volledig mee', async () => {
+  const { buildCx, SNOW_DEF } = await import('../js/cx.js');
+  const { bend7, swing7 } = await import('../js/floor7.js');
+  const t = buildCx(SNOW_DEF);
+  const ks = Array.from({ length: Math.floor(t.length / 5) }, (_, i) => ({ d: i * 5, k: bend7(t, i * 5) }));
+  const straight = ks.find((e) => e.k === 0), hairpin = ks.find((e) => e.k > 0.15);
+  assert.ok(straight && hairpin, 'recht stuk en haarspeld gevonden');
+  // Zelfde rekensom als de camera: stuurtje van 0,5 gedurende 0,3 s bij 8 m/s, grootste uitslag van de camera.
+  const swing = (k) => {
+    const sw = swing7(k); let lv = 0, yaw = 0, max = 0;
+    for (let i = 0; i < 120; i++) {
+      const dt = 1 / 60, st = i < 18 ? 0.5 : 0;
+      lv += (st * 1.15 * 4.5 - lv) * Math.min(1, dt * 6);
+      yaw += (Math.atan2(lv, 8) * sw.lat - yaw) * Math.min(1, dt * sw.rate);
+      max = Math.max(max, Math.abs(yaw));
+    }
+    return (max * 180) / Math.PI;
+  };
+  assert.ok(swing(straight.k) < 2.5, `recht stuk: ${swing(straight.k).toFixed(1)}°`);
+  assert.equal(swing7(hairpin.k).lat, 1);
+  assert.equal(swing7(hairpin.k).rate, 10);
+  assert.ok(swing(hairpin.k) > 3 * swing(straight.k));
+});
