@@ -290,6 +290,32 @@ const P = {
     c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(w * 0.4, h * 0.38, w * 0.06, 0, 7); c.fill(); c.fillStyle = '#39ffb0'; c.fillRect(w * 0.35, h * 0.44, w * 0.1, h * 0.16);
     c.strokeStyle = '#ffd166'; c.lineWidth = 3; c.beginPath(); c.moveTo(w * 0.84, h * 0.7); c.lineTo(w * 0.7, h * 0.08); c.lineTo(w * 0.98, h * 0.08); c.stroke();
   } },
+  amfi: { w: 12, h: 6.5, draw(c, w, h) { // zitrijen van het Bostheater: oplopende stenen tribune met publiek, groen erachter
+    c.fillStyle = '#1b4a2a'; c.beginPath(); c.ellipse(w * 0.5, h * 0.2, w * 0.55, h * 0.3, 0, 0, 7); c.fill(); // bomen achter de tribune
+    const cols = ['#ff3fa4', '#7df9ff', '#ffd166', '#39ffb0', '#f5f5ff', '#ff8a1c', '#b28dff'];
+    for (let r = 0; r < 5; r++) {
+      const y = h * (0.28 + r * 0.14), x0 = w * (0.02 + (4 - r) * 0.012), x1 = w * (0.98 - (4 - r) * 0.012);
+      c.fillStyle = r % 2 ? '#8d8f9c' : '#a3a5b2'; c.fillRect(x0, y, x1 - x0, h * 0.14); // zitrij
+      c.fillStyle = '#5c5e6c'; c.fillRect(x0, y + h * 0.115, x1 - x0, h * 0.025); // schaduwrand onderaan
+      for (let k = 0; k < 11; k++) { // publiek op de rij
+        const x = x0 + (x1 - x0) * ((k + 0.5 + (r % 2) * 0.35) / 11.4);
+        c.fillStyle = cols[(k * 3 + r * 2) % cols.length]; c.fillRect(x - w * 0.012, y - h * 0.07, w * 0.024, h * 0.1);
+        c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(x, y - h * 0.09, w * 0.011, 0, 7); c.fill();
+      }
+    }
+    c.fillStyle = '#2a1a14'; c.fillRect(w * 0.47, h * 0.02, w * 0.06, h * 0.12);
+  } },
+  podium: { w: 10, h: 8, draw(c, w, h) { // het grote podium van het Bostheater: rode gordijnen, lampen en het bord
+    c.fillStyle = '#4a2a1a'; c.fillRect(w * 0.04, h * 0.84, w * 0.92, h * 0.16); // vloer
+    c.fillStyle = '#2a1a14'; c.fillRect(w * 0.06, h * 0.1, w * 0.88, h * 0.76); // lijst
+    c.fillStyle = '#c0161b'; c.fillRect(w * 0.1, h * 0.16, w * 0.8, h * 0.68); // gordijn
+    c.fillStyle = '#e83a3f'; for (let i = 0; i < 9; i++) c.fillRect(w * (0.12 + i * 0.09), h * 0.16, w * 0.025, h * 0.68); // plooien
+    c.fillStyle = '#f7d9a0'; c.beginPath(); c.moveTo(w * 0.34, h * 0.84); c.lineTo(w * 0.42, h * 0.3); c.lineTo(w * 0.58, h * 0.3); c.lineTo(w * 0.66, h * 0.84); c.fill(); // opening met licht
+    c.fillStyle = '#fff4cc'; c.beginPath(); c.arc(w * 0.5, h * 0.6, w * 0.06, 0, 7); c.fill();
+    c.fillStyle = '#e8b58f'; c.beginPath(); c.arc(w * 0.5, h * 0.5, w * 0.022, 0, 7); c.fill(); c.fillStyle = '#25324a'; c.fillRect(w * 0.485, h * 0.53, w * 0.03, h * 0.15); // artiest
+    c.fillStyle = '#ffd166'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(w * (0.14 + i * 0.12), h * 0.12, w * 0.018, 0, 7); c.fill(); } // lampen
+    c.fillStyle = '#1a2440'; c.fillRect(w * 0.22, h * 0.01, w * 0.56, h * 0.09); c.fillStyle = '#ffd166'; c.font = `900 ${h * 0.065}px sans-serif`; c.textAlign = 'center'; c.fillText('BOSTHEATER', w / 2, h * 0.075);
+  } },
   boat: { w: 8, h: 1.6, draw(c, w, h) { // roeiboot (vier) op de Bosbaan
     c.fillStyle = '#f5f5ff'; c.beginPath(); c.moveTo(0, h * 0.75); c.lineTo(w, h * 0.75); c.lineTo(w * 0.92, h * 0.9); c.lineTo(w * 0.06, h * 0.9); c.fill();
     c.strokeStyle = '#d8b26a'; c.lineWidth = 2;
