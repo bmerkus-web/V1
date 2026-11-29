@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🎭 Bostheater in Cross in het Bos (zelf): een trap omhoog (4,5 m, 10 m lang, eigen klassement) met oplopende zitrijen met publiek ernaast, een plateau bovenop en een groot podium met rode gordijnen aan het eind; trappen gaan altijd omhoog, dus het stuk erna loopt rustig weer naar beneden. De planken op dit stuk zijn vervangen door de trap
 - 🖥️ Interface na akkoord (zelf): HUD in de race: je eigen cijfers (tijd, snelheid, vermogen, hartslag, cadans, helling) midden boven; linksboven de pauze-, volledig-scherm- en muziekknop met daaronder plek, ronde en bliksemteller; rechts alleen de standen. Bij workout en zen staan de knoppen ook linksboven. Vinkjes in de instellingen staan links naast de tekst. Hazenheuvel een echte klim (45 m). Bij gelijke tijd "= PR" in plaats van "+0.0s"
 - 🐞 Haperingen tijdens de race (zelf): bij elk einde van een klassement en elke rondegrens werd de hele opslag (alle spoken, honderden kB) weggeschreven; op een telefoon zo'n 50 ms. Tijdens het rijden wordt nu niets meer weggeschreven, pas bij de uitslag, pauze, het verlaten van de race of als de app naar de achtergrond gaat
 - 🐞 Haperingen op de veldrit (zelf): na een hapering rekent de game de gemiste tijd in; omdat je dan niet stuurt, ging je in een bocht rechtdoor de berm in. Tijdens dat inhalen stuurt de game nu voor je (en geeft een balk, rail of het gat dan geen klap). Plaatjes worden bij de start al één keer getekend, zodat een telefoon niet midden in de eerste ronde hapert

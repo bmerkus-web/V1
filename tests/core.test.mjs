@@ -1770,3 +1770,18 @@ test('Cross in het Bos: de klassementen zijn lang genoeg om iets te betekenen; g
   const src = (await import('node:fs')).readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /'= PR'/);
 });
+
+test('Cross in het Bos: de tribune van het Bostheater is een trap omhoog met zitrijen ernaast', async () => {
+  const { buildCx, BOS_DEF } = await import('../js/cx.js');
+  const t = buildCx(BOS_DEF);
+  const trap = t.obstacles.find((o) => o.type === 'stairs');
+  assert.ok(trap, 'er zit een trap in de baan');
+  const st = t.segs.filter((s) => s.stairs);
+  assert.ok(st.length >= 2 && st.every((s) => s.y2 > s.y1), 'de trap gaat alleen omhoog');
+  const hoog = Math.max(...st.map((s) => s.y2));
+  assert.ok(hoog >= 4.4, `trap ${hoog} m hoog`);
+  const z = t.zones.find((q) => q.name === 'Bostheater');
+  assert.ok(z && z.end - z.start >= 9 && t.segAt(z.start + 1).stairs, 'klassement = de trap');
+  assert.ok(t.segs.some((s) => s.y1 > 4.4 && !s.stairs), 'bovenop een plateau (het podium)');
+  assert.ok(t.free.filter((f) => f.k === 'amfi').length >= 6 && t.free.some((f) => f.k === 'podium'), 'zitrijen en een groot podium');
+});

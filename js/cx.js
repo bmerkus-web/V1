@@ -258,12 +258,12 @@ export function buildCx(def) {
   const clear = (x, yy, m) => !wet(x, yy, m * 0.5) && tramAt.every(([tx, ty]) => Math.hypot(tx - x, ty - yy) > 9 + m) && segs.every((s) => Math.hypot(s.wx - x, s.wy - yy) > s.wA * ROAD_W + m);
   const free = [];
   // Plaatjes draaien altijd naar je toe: houd de hele breedte (plus wat ruimte) vrij van élk stuk parcours.
-  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, tram: 12, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
+  const SIZE = { crowd: 3, billboard: 9, frites: 6, snowman: 2, pine: 5, patat: 6, grachten: 12, tower: 4, goat: 1.2, kids: 3, goat2: 1.2, amfi: 12, podium: 10, molen: 9, struis: 1.7, ei: 0.7, wallen: 4, dam: 3.2, tram: 12, paal: 0.4, blossom: 6, bikes: 4, heron: 1.2 };
   const minX0 = Math.min(...segs.map((s) => s.wx)), maxX0 = Math.max(...segs.map((s) => s.wx)), minY0 = Math.min(...segs.map((s) => s.wy)), maxY0 = Math.max(...segs.map((s) => s.wy));
-  const near = (k, side, sp, extra = 0) => {
+  const near = (k, side, sp, extra = 0, high = false) => {
     if (!SIZE[sp]) SIZE[sp] = 3;
     const s = segs[k % n], half = SIZE[sp] / 2, o = side * (s.wA * ROAD_W + 0.9 + half + extra), x = s.wx + Math.cos(s.hd) * o, yy = s.wy - Math.sin(s.hd) * o;
-    if (s.y1 < 0.2 && clear(x, yy, half + 0.7)) free.push({ k: sp, x, y: yy });
+    if ((s.y1 < 0.2 || high) && clear(x, yy, half + 0.7)) free.push({ k: sp, x, y: yy });
   };
   const legK = (leg, m) => Math.floor(legD(leg, m) / SEG);
   const D = def.decor || {};
@@ -271,6 +271,7 @@ export function buildCx(def) {
   for (const [leg, a, b, side] of D.crowd || []) for (let m = a; m < b; m += 4) near(legK(leg, m), side ?? (leg % 2 ? 1 : -1), 'crowd');
   for (const [leg, m, side, k, extra] of D.props || []) near(legK(leg, m), side, k, extra);
   for (const [leg, a, b, every, k, extra] of D.rows || []) for (let m = a; m < b; m += every) for (const side of [-1, 1]) near(legK(leg, m), side, k, extra); // rijtjes aan beide kanten (paaltjes, geitjes)
+  for (const [leg, a, b, every, k, extra] of D.rowsHigh || []) for (let m = a; m < b; m += every) for (const side of [-1, 1]) near(legK(leg, m), side, k, extra, true); // naast een verhoogd stuk: op de grond ernaast, even hoog als het
   for (const [x, yy, k] of D.free || []) free.push({ k, x, y: yy }); // op een vaste plek (bootjes op het water)
   const trees = D.trees || ['oak'];
   for (let i = 0; i < (D.n ?? 260); i++) { // bomen en lichtmasten verspreid over het veld en eromheen
@@ -422,11 +423,12 @@ export const BOS_DEF = {
   heights: [
     { leg: 1, pts: [[0, 0], [10, 4.5], [56, 4.5], [66, 0]], open: [10, 56], name: "Sprong over 't Ij", gap: 30 }, // hoog genoeg om er met de pontons onderdoor te rijden; gap: hier zit een gat (met een schansje ervoor)
     { leg: 7, pts: [[4, 0], [24, 3.2], [48, 3.2], [64, 0]], name: 'Hazenheuvel' }, // een echte klim: ~44 m lang
+    { leg: 2, pts: [[2, 0], [12, 0], [22, 4.5], [34, 4.5], [46, 0]], name: 'Bostheater', zone: [12, 22] }, // de tribune: een trap omhoog (het klassement is de trap), bovenop het podium, rustig weer naar beneden
   ],
   cobbles: [{ leg: 13, from: 3, to: 45, name: 'Grachtenklinkers', stars: 2 }],
   camber: [{ leg: 18, from: 8, to: 54, s: 0.45 }], // de schuine oever langs het Bloesempark: je glijdt naar het noorden
   obs: [
-    { leg: 2, at: 18, type: 'plank' }, { leg: 2, at: 22, type: 'plank' },
+    { leg: 2, at: 12, len: 10, type: 'stairs' }, // de tribune van het Bostheater
     { leg: 3, at: 6, len: 5, type: 'puddle', x: 0.05, w: 0.22 },
     { leg: 5, at: 30, len: 4, type: 'puddle', x: -0.1, w: 0.2 }, { leg: 5, at: 104, len: 4, type: 'puddle', x: 0.1, w: 0.2 }, // golfjes over de pontons
     { leg: 9, at: 12, len: 6, type: 'puddle', x: 0.08, w: 0.22 }, { leg: 9, at: 32, len: 6, type: 'puddle', x: -0.08, w: 0.22 },
@@ -435,7 +437,7 @@ export const BOS_DEF = {
     { leg: 14, at: 3, len: 55, type: 'rails', from: 0.55, to: -1.35, tram: 14 }, // tramspoor bijna evenwijdig over het pad, de tram staat aan het eind erop
     { leg: 19, at: 20, type: 'plank' }, { leg: 19, at: 24, type: 'plank' },
     { leg: 0, at: 118, len: 1.6, type: 'toerist', x: -0.28, w: 0.2 }, { leg: 0, at: 140, len: 1.6, type: 'toerist', x: 0.3, w: 0.2 }, // toeristen op de boulevard
-    { leg: 2, at: 34, len: 1.6, type: 'toerist', x: 0.12, w: 0.2 },
+    { leg: 2, at: 6, len: 1.6, type: 'toerist', x: 0.12, w: 0.2 },
     { leg: 13, at: 30, len: 1.6, type: 'toerist', x: -0.2, w: 0.2 },
     { leg: 19, at: 46, len: 1.6, type: 'toerist', x: 0.2, w: 0.2 },
   ],
@@ -450,8 +452,9 @@ export const BOS_DEF = {
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
+    rowsHigh: [[2, 4, 50, 11, 'amfi', 6.5]], // zitrijen van het Bostheater langs de trap en het podium
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
-    free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
+    free: [[26, 104, 'podium'], [-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
       [128, 20, 'dam'], [126, 37, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
       [219, 42.5, 'pont'], [31, 58, 'rondvaart'], [112, 45, 'waterfiets'], [117, 46.5, 'waterfiets'], [121, 44.5, 'waterfiets']], // op het water: de pont net na de laatste pontonbocht (links), de rondvaartboot rechts op weg naar de pontons, waterfietsen onder de brug
   },
