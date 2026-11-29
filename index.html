@@ -229,14 +229,16 @@
 <div id="hud" class="hidden">
   <div id="t-zone" aria-hidden="true"></div><!-- telefoon met eigen stuur: de hele rechterhelft is de power-upknop -->
   <div id="h-low" class="hidden">⚠ geen vermogen</div>
-  <div class="h-tl"><div id="h-pos">1<small>/6</small></div><div id="h-lap"></div></div>
-  <div class="h-tc"><div id="h-time">0:00.0</div><div id="h-tot"></div><div id="h-delta"></div><div id="h-zone" class="hidden"></div></div>
+  <!-- links: plek en ronde, de knoppen, de bliksemteller; midden: tijd en je eigen cijfers; rechts: alleen de standen -->
+  <div class="h-tl"><div id="h-pos">1<small>/6</small></div><div id="h-lap"></div>
+    <div class="h-btns"><button id="h-menu" aria-label="Pauze">II</button><button id="h-fs" aria-label="Volledig scherm">⛶</button><button id="h-music" aria-label="Volgend nummer" title="Volgend nummer (T)">🎵 ⏭</button></div>
+    <div id="h-bolts">⚡ 0</div></div>
+  <div class="h-tc"><div class="h-tline"><div id="h-time">0:00.0</div><div id="h-tot"></div></div>
+    <div class="h-stats"><div id="h-spd-big"><span id="h-spd">0</span><small>km/u</small></div><div id="h-watt">0<small>W</small></div><div id="h-hr" class="hidden">❤ <span id="h-hr-v">0</span></div></div>
+    <div class="h-sub"><span id="h-cad">0</span> rpm · <span id="h-grade">0</span>%</div>
+    <div id="h-delta"></div><div id="h-zone" class="hidden"></div></div>
   <div class="h-tr"><div id="h-rank"></div><div id="h-teams" class="hidden"></div><div id="h-feed"></div></div>
   <div class="h-bl">
-    <div id="h-spd-big"><span id="h-spd">0</span><small>km/u</small></div>
-    <div id="h-watt">0<small>W</small></div>
-    <div class="h-sub"><span id="h-cad">0</span> rpm · <span id="h-grade">0</span>%</div>
-    <div id="h-hr" class="hidden">❤ <span id="h-hr-v">0</span></div>
     <div id="h-gear" class="hidden"></div>
     <div id="h-rubber" class="hidden"></div>
     <div id="h-green" class="hidden"></div>
@@ -246,7 +248,6 @@
     <div id="h-line" class="hidden"></div>
   </div>
   <div class="h-br">
-    <div id="h-bolts">⚡ 0</div>
     <div id="h-warn" class="hidden"></div>
     <div class="h-acts"><button id="h-hop" class="hidden" aria-label="Springen, afstappen of opstappen (J)">🐇</button><button id="h-elbow" aria-label="Elleboogje: overnemen (B)">💪</button></div>
     <button id="h-item"><span id="h-item-i"></span><small id="h-item-n">spatie</small></button>
@@ -271,10 +272,7 @@
   <button id="t-left" class="touch">◀</button>
   <button id="t-right" class="touch">▶</button>
   <button id="t-pedal" class="touch">TRAP</button>
-  <button id="h-menu" aria-label="Pauze">II</button>
   <div id="h-dev" class="hidden"></div>
-  <button id="h-fs" aria-label="Volledig scherm">⛶</button>
-  <button id="h-music" aria-label="Volgend nummer" title="Volgend nummer (T)">🎵 ⏭</button>
 </div>
 
 <!-- telefoon als afstandsbediening -->

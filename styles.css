@@ -404,3 +404,30 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: #120a30; border: 2px solid var(--line); margin-top: 8px; }
 .prow b { min-width: 110px; } .chip { font-size: 13px; padding: 2px 9px; border-radius: 999px; background: #1c2a52; color: #fff; font-weight: 700; } .chip.ok { background: #0f5a3a; } .chip.wait { background: #5a3a0f; } .chip.demo { background: #4a2a5a; }
 #more-opts { margin-top: 8px; } #more-opts summary { cursor: pointer; font-weight: 800; color: var(--cyan); padding: 6px 0; }
+
+/* ---------- HUD: je eigen cijfers midden boven, links knoppen en bliksemteller, rechts alleen de standen ---------- */
+.h-tline { display: flex; gap: 10px; align-items: baseline; justify-content: center; }
+.h-stats { display: flex; gap: clamp(14px, 3vh, 26px); align-items: baseline; justify-content: center; margin-top: 2px; }
+.h-tc #h-spd-big, .h-tc #h-watt { font-size: clamp(34px, 7.5vh, 66px); line-height: .95; }
+.h-tc #h-spd-big small { font-size: .38em; } .h-tc #h-watt small { font-size: .38em; }
+.h-tc #h-hr { font-size: clamp(20px, 4vh, 32px); }
+.h-tc .h-sub { margin-top: 1px; }
+#h-time { font-size: clamp(18px, 3.4vh, 28px); }
+.h-btns { display: flex; gap: 6px; margin-top: 8px; }
+.h-btns > button { position: static; margin: 0; display: block; pointer-events: auto; padding: 6px 10px; border-radius: 10px; font-size: 16px; }
+.h-tl #h-bolts { margin-top: 8px; }
+.h-tr { top: max(10px, env(safe-area-inset-top)); }
+#h-banner { top: 30%; }
+/* workout: de knoppen blijven waar ze waren (linksboven staat dan het blok) */
+#hud.workout .h-btns { position: fixed; top: 10px; left: 50%; margin: 0 0 0 clamp(90px, 16vh, 130px); }
+#hud.workout:not(.wkgame) #h-bolts { display: none; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .h-tc #h-spd-big, .h-tc #h-watt { font-size: 30px; } .h-tc #h-hr { font-size: 17px; }
+  #h-time { font-size: 17px; } .h-tc .h-sub { font-size: 12px; }
+  .h-btns { margin-top: 4px; gap: 5px; } .h-btns > button { padding: 3px 8px; font-size: 13px; border-radius: 8px; }
+  .h-tl #h-bolts { margin-top: 4px; font-size: 17px; }
+  .h-tr { top: 6px; }
+  #h-banner { top: 33%; }
+  #hud.workout .h-btns { left: auto; right: var(--sr); top: 6px; margin: 0; }
+}
+.h-btns > #h-menu, .h-btns > #h-fs, .h-btns > #h-music { position: static; margin: 0; left: auto; right: auto; top: auto; }
