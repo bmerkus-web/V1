@@ -1341,3 +1341,25 @@ test('Maanhoven: sneeuwnachtcross met de Kuil en een schuine kant waar je afglij
   let berm = 0, n = 0; while (bot.dist < c0 * SEG + 50 && n < 4000) { g._bot(bot, 0.02); if (bot.berm) berm++; n++; }
   assert.ok(berm < 20, `bot ${berm} keer in de berm op de schuine kant`);
 });
+
+test('Veldrit: zonder sturen ga je in een bocht rechtdoor (ook langzaam en rennend), met sturen houd je de bocht', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('modder'), S = tr.segs;
+  const wrapA = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  const kap = (s) => wrapA(S[(s.i + 1) % tr.n].hd - s.hd) / tr.step;
+  const k0 = S.findIndex((s, i) => i > 5 && kap(s) > 0.1); // begin van een krappe bocht rechtsaf
+  const mk = () => new Race({ track: tr, laps: 2, seed: 3, room: null, isHost: true, ns: 'demo', riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: false, trainerFeel: 50 }, difficulty: 'normaal', ghost: null, getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  const ride = (v, run, steerFn) => {
+    const g = mk(); g.countdown = 0; g.update(0.04); g.time = 10; const me = g.me;
+    me.dist = (k0 - 1) * SEG; me.x = 0; me.cxd = 0; me.run = run;
+    for (let i = 0; i < 400 && me.dist < (k0 + 3) * SEG; i++) { me.v = v; g._stepLocal(me, 200, steerFn(me), 0.02, false); me.v = v; }
+    return me.x;
+  };
+  for (const [v, run] of [[7, false], [3, false], [2.5, true]]) {
+    const x = ride(v, run, () => 0);
+    assert.ok(x < -0.3, `v ${v}${run ? ' rennend' : ''}: niet sturen in een bocht rechtsaf = naar links (buiten), x ${x.toFixed(2)}`);
+    const xs = ride(v, run, (me) => Math.max(-1, Math.min(1, (kap(tr.segAt(me.dist)) * me.v) / 1.6 - me.cxd * 2 - me.x * 2)));
+    assert.ok(Math.abs(xs) < 0.3, `v ${v}: met sturen blijf je op de baan, x ${xs.toFixed(2)}`);
+  }
+});

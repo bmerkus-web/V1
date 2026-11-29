@@ -1,5 +1,5 @@
 // Race-logica: renners, items, bots, zones/PR's, spook en netwerk-synchronisatie.
-import { SURF, CAMBER_PUSH, STAIRS_V, PLANK_V, JUMP_V, AIR, RUN_V, RUN_P, RUN_FEEL, CX_LOOK } from './cx.js';
+import { SURF, CX_TURN, CAMBER_PUSH, STAIRS_V, PLANK_V, JUMP_V, AIR, RUN_V, RUN_P, RUN_FEEL, CX_LOOK } from './cx.js';
 import { SEG, ROAD_W, GUTTER } from './track.js';
 import { stepSpeed, fxMask, REF_FTP, REF_KG, FX } from './physics.js';
 import { clamp, mod, lerp, mulberry, fmtTime, fmtDelta } from './util.js';
@@ -22,6 +22,7 @@ export const ITEMS = {
 export const raceKind = (c) => (c.ttt ? (c.teams?.length ? 'ttt' : 'tt') : 'race');
 export const BOT_NAMES = ['Turbo Tess', 'Watt Wout', 'Sprint Sanne', 'Klim Kees', 'Demarrage Daan', 'Bidon Bram', 'Kopman Koen'];
 // Ideale lijn: binnendoor is korter. Echte meetkunde (straal R = SEG²/bocht), iets aangedikt.
+const wrapA = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 const LINE_K = (ROAD_W / (SEG * SEG)) * 1.3;
 // Na een kwak kunnen gever en ontvanger elkaar zo lang niet kwakken (een botsing kan wel).
 const KWAK_CALM = 2;
@@ -322,15 +323,27 @@ export class Race {
     if (e.spin > 0) steer += Math.sin(this.clock * 22) * 0.9;
     r.steer = lerp(r.steer, steer, Math.min(1, dt * 10));
     const authority = clamp(r.v / 4, 0.25, 1);
-    r.x += steer * 1.15 * dt * authority;
+    // Veldrit: zonder sturen houd je je richting vast en draait de baan onder je weg, dus in een bocht ga je rechtdoor
+    // naar de buitenkant (bij elke snelheid, ook rennend). r.cxd = je richting t.o.v. de baan (rad). Sturen draait je
+    // eerst terug naar de baan; wat er overblijft, verplaatst je zijwaarts zoals op de wegbanen.
+    let sf7 = 1;
+    if (this.track.m7 && !auto && !this.profile.assist) {
+      const q = this.track.segs[(seg.i + 1) % this.track.n], kap = wrapA(q.hd - seg.hd) / this.track.step;
+      r.cxd = clamp((r.cxd || 0) - kap * r.v * dt, -0.9, 0.9);
+      const st = steer * CX_TURN * dt;
+      if (st && r.cxd * st < 0) { const take = Math.min(Math.abs(r.cxd), Math.abs(st)); r.cxd += Math.sign(st) * take; sf7 = 1 - take / Math.abs(st); }
+      r.x += (r.v * Math.sin(r.cxd) * dt) / ROAD_W;
+    } else r.cxd = 0;
+    r.x += steer * 1.15 * dt * authority * sf7;
     if (!auto) {
       // Zonder stuurhulp duwt de bocht je naar buiten; mét stuurhulp blijf je vanzelf op de weg.
-      if (!this.profile.assist) r.x -= seg.curve * r.v * r.v * 0.0055 * (this.track.m7 ? 0.15 : 1) * dt; // veldrit: de bochtwaarden zijn veel groter
+      if (!this.profile.assist && !this.track.m7) r.x -= seg.curve * r.v * r.v * 0.0055 * dt; // veldrit: zie hierboven (rechtdoor)
       else if (Math.abs(r.x) > this.track.wAt(r.dist) - 0.02 && Math.abs(steer) < 0.15 && !r.onCut) r.x -= Math.sign(r.x) * 0.5 * dt;
     }
     // Bij een short cut is er meer berm (ook aan de buitenkant van het pad).
     const lim = seg.cut ? 1.7 : 1.45;
     if (Math.abs(r.x) > lim) r.x -= Math.sign(r.x) * Math.min(Math.abs(r.x) - lim, 1.5 * dt);
+    if (Math.abs(r.x) > lim && r.cxd && Math.sign(Math.sin(r.cxd)) === Math.sign(r.x)) r.cxd *= 0.5; // tegen het publiek of de hekken: je richting wordt rechtgezet
     if (e.tow > 0 && r.towSide * r.x > 0.96) r.x = r.towSide * 0.96; // de ploegwagen houdt je uit de berm
     const cc = seg.cut ? seg.cut.a + (seg.cut.b - seg.cut.a) * (mod(r.dist, SEG) / SEG) : 0;
     const wasCut = r.onCut;
