@@ -764,7 +764,7 @@ $('b-host').onclick = async () => {
     wireRoom();
     room.setSettings({ ...sel });
     show('setup'); renderSetup();
-  } catch (e) { room = null; toast('Kamer maken mislukt: ' + e.message); }
+  } catch (e) { room?.close(); room = null; toast('Kamer maken mislukt: ' + e.message); }
   $('b-host').disabled = false;
 };
 $('b-join').onclick = () => { audio.unlock(); $('j-msg').textContent = ''; show('join'); $('j-code').focus(); };

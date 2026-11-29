@@ -103,6 +103,7 @@ export class Race {
     // Gedeelde klok (zie clock.js): tOff = wedstrijdtijd van de host min de mijne. Finishtijden en sprintmomenten
     // zijn in de tijd van de host, dus voor iedereen gelijk.
     this.tOff = 0; this.sync = new ClockSync(); this.syncAt = 0;
+    this.claims = new Map(); // host: wie een box het laatst pakte (zie 'pick')
     // Ploegen: [{ id, name, color }] of null. Ploeggenoten kwakken elkaar niet en hebben geen last van elkaars power-ups.
     this.teams = cfg.teams?.length ? cfg.teams : null;
     this.teamById = new Map(cfg.riders.map((r) => [r.id, r.team ?? null]));
@@ -495,6 +496,7 @@ export class Race {
   // anders blijft hij op hun scherm liggen en kunnen ze hem nog een keer pakken.
   _took(o, secs, r) {
     this.coolFor(r)[o.id] = this.time + secs;
+    if (this.isHost) this.claims.set((this.ttt ? r?.team ?? r?.id : '') + '|' + o.id, { by: r.id, at: this.time });
     this.room?.send({ t: 'pick', o: o.id, c: secs, st: this.stageIdx | 0, tm: this.ttt ? r?.team ?? r?.id : undefined });
   }
 
@@ -1233,6 +1235,7 @@ export class Race {
     const n = r.net;
     if (!n) return;
     n.age += dt;
+    r.stale = n.age > 2.5; // al een tijd niets van deze speler gehoord (verbinding of tab): tonen als vaag
     const target = n.d + n.v * Math.min(n.age, 1);
     if (Math.abs(target - r.dist) > 150) r.dist = target; // andere etappe of teleport: niet schuiven maar springen
     else r.dist = lerp(r.dist + n.v * dt, target, Math.min(1, dt * 6));
@@ -1296,7 +1299,17 @@ export class Race {
         const id = msg.o;
         if ((msg.st | 0) !== (this.stageIdx | 0) || !Number.isInteger(id) || id < 0 || id >= this.objCool.length) break;
         const cool = this.ttt ? (this.teams?.some((t) => t.id === msg.tm) ? this.coolFor({ team: msg.tm }) : this.teamById.has(msg.tm) ? this.coolFor({ id: msg.tm }) : null) : this.objCool;
-        if (cool) cool[id] = Math.max(cool[id], this.time + Math.min(20, Math.max(0, +msg.c || 0)));
+        if (!cool) break;
+        // De host wijst een box toe: pakken twee spelers hem bijna tegelijk (binnen 0,6 s), dan krijgt alleen de eerste hem.
+        const key = (this.ttt ? msg.tm : '') + '|' + id, now = this.time;
+        if (this.isHost && msg.from && this.claims.get(key)?.by !== msg.from && now - (this.claims.get(key)?.at ?? -9) < 0.6) { this.room?.send({ t: 'nopick', to: msg.from, o: id, st: msg.st }); break; }
+        if (this.isHost) this.claims.set(key, { by: msg.from || this.me.id, at: now });
+        cool[id] = Math.max(cool[id], this.time + Math.min(20, Math.max(0, +msg.c || 0)));
+        break;
+      }
+      case 'nopick': { // de host gaf de box aan iemand anders: mijn itemroulette vervalt (als ik nog niets had)
+        if (msg.to !== this.me.id || (msg.st | 0) !== (this.stageIdx | 0)) break;
+        if (this.me.roulette > 0 && !this.me.item) this.me.roulette = 0;
         break;
       }
       case 'kom':
