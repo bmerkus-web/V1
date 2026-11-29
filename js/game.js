@@ -45,6 +45,8 @@ const TEAM_DNF = 30; // ploegenklassement: wie uitvalt krijgt de tijd van de laa
 // Jury: [kans, tijdstraf in s]. Afgestemd zodat het gemiddeld ongeveer quitte speelt met wat het oplevert:
 // plakbidon ≈ 1,4 s winst, vuile kwak (de berm in) ≈ 0,9 s, gewone kwak ≈ 0,05 s plus een blitzje.
 export const JURY = { bottle: [0.2, 7], dirty: [0.2, 5], kwak: [1 / 15, 1] };
+// Veldrit: korte races met kleine tijdverschillen, dus lichtere straffen.
+export const JURY_CX = { bottle: [0.2, 7], dirty: [1 / 8, 2], kwak: [1 / 15, 0.5] };
 export const juryWhat = (why, vic) => why === 'bottle' ? 'plakbidon gezien' : why === 'dirty' ? `vuile kwak${vic ? `: ${vic} de berm in` : ''}` : why === 'kwak' ? `kwak${vic ? ` tegen ${vic}` : ''}` : 'overtreding';
 const TOW_BONUS = 0.35; // plakbidon: 35% sneller vooruit zolang je de bidon vasthoudt
 const WALL_W = 0.5, TACKS_W = 0.5; // halve breedte in halve wegbreedtes: samen de halve weg
@@ -920,7 +922,7 @@ export class Race {
 
   // Jury: tijdstraf die bij de eindtijd opgeteld wordt. why: 'bottle' | 'dirty' | 'kwak'
   _jury(r, why, vic = null) {
-    const [chance, secs] = JURY[why];
+    const [chance, secs] = (this.track.m7 ? JURY_CX : JURY)[why];
     if (this.rng() >= chance) return;
     r.penalty = (r.penalty || 0) + secs;
     this.room?.send({ t: 'jury', id: r.id, secs, why, vic });

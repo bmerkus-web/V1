@@ -1609,3 +1609,10 @@ test('Veldrit deelt nooit een scooter uit; de slipstream-vlag staat ook achter d
   assert.match(src, /scooter: cx \? 0/);
   assert.ok(Race);
 });
+
+test('Veldrit: lichtere jurystraffen dan op de weg', async () => {
+  const { JURY, JURY_CX } = await import('../js/game.js');
+  assert.ok(JURY_CX.dirty[1] < JURY.dirty[1] && JURY_CX.kwak[1] < JURY.kwak[1]);
+  assert.ok(JURY_CX.dirty[0] < JURY.dirty[0]);
+  for (const k of Object.keys(JURY)) assert.ok(JURY_CX[k][1] > 0 && JURY_CX[k][1] <= 10);
+});

@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- ⚖️ Jurystraffen veldrit (zelf): vuile kwak 2 s (kans 1 op 8) i.p.v. 5 s, gewone kwak 0,5 s; wegraces ongewijzigd
 - 🛵 Scooter (zelf): geen scooter meer in de veldrit (ook tijdrit en ploegen); slipstream-vlag ook recht achter de scooter op de weg; slipstream-beeld als zachte windlijnen om de renner in plaats van vallende streepjes
 - 🎥 Veldritcamera rustiger (zelf): op rechte stukken en in flauwe bochten draait de camera nog maar een kwart mee met zijwaarts bewegen en volgt hij rustiger (een klein stuurtje gaf ~13° zwiep, nu ~2°). In scherpe bochten blijft hij volledig en snel meedraaien; de overgang begint al vlak voor de bocht
 - 👀 Zicht in Maanhoven (zelf): de Kuil werd over de grond ervóór getekend, waardoor de haarspeldbochten rond 530, 650 en 770 m laat of niet zichtbaar waren. Wat in de kuil ligt (bodem, wanden, trap, renners) is van buitenaf nu alleen door de opening aan het maaiveld te zien. Bogen worden doorzichtig als je er vlak voor zit
