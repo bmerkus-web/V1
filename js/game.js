@@ -686,7 +686,7 @@ export class Race {
       this.emit('sfx', 'pr');
       this.emit('banner', { text: `🏆 PR ${label}: ${fmtTime(t)}`, sub: res.prev ? fmtDelta(t - res.prev) : 'Eerste tijd!', color: '#ffd166' });
     } else {
-      this.emit('banner', { text: `${label}: ${fmtTime(t)}`, sub: fmtDelta(t - res.prev) + ' t.o.v. PR', color: '#f5f5ff' });
+      this.emit('banner', { text: `${label}: ${fmtTime(t)}`, sub: Math.abs(t - res.prev) < 0.05 ? '= PR' : fmtDelta(t - res.prev) + ' t.o.v. PR', color: '#f5f5ff' }); // bijna gelijk: geen "+0.0s"
     }
     saveLater();
     return res;
