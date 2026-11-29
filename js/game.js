@@ -58,8 +58,8 @@ export const DIFFICULTY = { makkelijk: 0.7, normaal: 0.82, zwaar: 0.93, beul: 1.
 
 // Ploegentijdrit met power-ups: alleen wat iets voor jezelf of je ploeg doet.
 const TEAM_ITEMS = { turbo: 3, magnet: 2, scooter: 2, bottle: 1.5 };
-function pickTeamItem(rng, solo, cx) { // individuele tijdrit: geen magneet (niemand om naartoe te trekken); veldrit: geen plakbidon
-  const list = Object.entries(TEAM_ITEMS).filter(([k]) => !(solo && k === 'magnet') && !(cx && k === 'bottle'));
+function pickTeamItem(rng, solo, cx) { // individuele tijdrit: geen magneet (niemand om naartoe te trekken); veldrit: geen plakbidon en geen scooter
+  const list = Object.entries(TEAM_ITEMS).filter(([k]) => !(solo && k === 'magnet') && !(cx && (k === 'bottle' || k === 'scooter')));
   let r = rng() * list.reduce((a, [, w]) => a + w, 0);
   for (const [k, w] of list) { r -= w; if (r <= 0) return k; }
   return 'turbo';
@@ -71,7 +71,7 @@ function pickItem(rng, rank, total, cx) {
   const w = {
     turbo: 2 + 2 * f, shield: 3 - 1.5 * f, glue: 2 - 1.5 * f, tacks: 2 - 1.5 * f, wall: 1.5 - 0.5 * f,
     rocket: first ? 0 : 1 + 3 * f, magnet: first ? 0 : 0.5 + 2.5 * f, storm: f > 0.45 ? 2.2 * f : 0,
-    scooter: 0.5 + 2 * f, bottle: cx ? 0 : 0.5 + 1.5 * f, // veldrit: geen ploegwagen naast het lint
+    scooter: cx ? 0 : 0.5 + 2 * f, bottle: cx ? 0 : 0.5 + 1.5 * f, // veldrit: geen scooter of ploegwagen naast het lint
   };
   let sum = 0;
   for (const k in w) sum += w[k];

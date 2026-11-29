@@ -392,9 +392,15 @@ export class Renderer {
       c.stroke();
     }
     if (m & 64 && this.meScr) { // slipstream
-      c.strokeStyle = 'rgba(125,249,255,.5)'; c.lineWidth = 2; c.beginPath();
-      for (let i = 0; i < 6; i++) { const x = this.meScr.X + (Math.random() - 0.5) * W * 0.16, y = this.meScr.Y - Math.random() * H * 0.3; c.moveTo(x, y); c.lineTo(x, y + H * 0.06); }
-      c.stroke();
+      // Zachte windlijnen die vanaf de renner voor je naar beide kanten om je heen buigen (geen vallende streepjes).
+      const X = this.meScr.X, Y = this.meScr.Y; c.lineCap = 'round'; c.lineWidth = 2.5;
+      for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const ph = (t * 0.7 + i / 4 + (sd > 0 ? 0.13 : 0)) % 1, ox = sd * W * (0.035 + 0.025 * i);
+        const P = (u) => [X + ox * (1 + u * 1.8), Y - H * 0.3 + u * H * 0.32 - Math.sin(u * 3.14) * H * 0.03];
+        const u0 = ph * 0.7, [x0, y0] = P(u0), [x1, y1] = P(u0 + 0.3);
+        c.strokeStyle = `rgba(125,249,255,${(0.45 * Math.sin(ph * 3.14)).toFixed(2)})`; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      }
+      c.lineCap = 'butt';
     }
     if (m & 8 || race.stormFlash > 0) { // storm
       c.fillStyle = `rgba(20,25,50,${m & 8 ? 0.35 : 0.2})`; c.fillRect(0, 0, W, H);
