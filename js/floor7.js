@@ -281,6 +281,7 @@ export const M7 = {
         c.beginPath(); c.moveTo(B.X, B.Y + A.u * 0.08); c.lineTo(C2.X, C2.Y + C2.u * 0.08); c.stroke();
       }
     }
+    if (seg.stage) this._stage7(seg, d0);
     for (const tm of tr.trams || []) if (Math.floor(((tm.d0 + tm.d1) / 2) / SEG) % tr.n === seg.i) this._tram7(tm);
     // obstakels die hier beginnen
     for (const o of this.t7.starts.get(seg.i) || []) {
@@ -293,6 +294,27 @@ export const M7 = {
       }
       else if (o.type === 'tyres') this._box7(o.at, o.at + o.len, o.x - o.w, o.x + o.w, 0.75, '#1c1c22', '#3a3a44');
     }
+  },
+
+  // Toneelboog bovenaan de trap van het Bostheater: zwarte lijst, rode gordijnen die opzij gebonden zijn, een
+  // rode valletje met gouden rand en de naam erop. Je rijdt eronderdoor het podium op.
+  _stage7(seg, d) {
+    const tr = this.tr7, C = this.cam7, c = this.c, w = seg.wA + 0.12, H = 3.4, z0 = tr.world(d, 0).z, P = (l, h) => { const p = tr.world(d, l); return [p.x, p.y, z0 + h]; };
+    const p0 = tr.world(d, 0), zc = (p0.x - C.x) * C.fx + (p0.y - C.y) * C.fy;
+    if (zc < 3) return; // er vlak onder: niet tekenen (anders vult hij het hele beeld)
+    const a = clamp((zc - 3) / 4, 0, 1); c.save(); c.globalAlpha = a;
+    for (const sd of [-1, 1]) {
+      this._poly7([P(sd * w, 0), P(sd * (w + 0.22), 0), P(sd * (w + 0.22), H + 0.5), P(sd * w, H + 0.5)], '#1c1418'); // zijkant van de lijst
+      this._poly7([P(sd * w, H), P(sd * w * 0.42, H), P(sd * w * 0.86, 1.25), P(sd * w * 0.9, 0), P(sd * w, 0)], '#b5121a'); // gordijn, opzij gebonden
+      for (const f of [0.55, 0.7, 0.85]) this._poly7([P(sd * w * f, H), P(sd * w * (f + 0.04), H), P(sd * w * Math.max(f + 0.04, 0.9), 1.1), P(sd * w * Math.max(f, 0.88), 1.1)], '#e0333a'); // plooien
+      this._poly7([P(sd * w * 0.84, 1.35), P(sd * w * 0.95, 1.35), P(sd * w * 0.95, 1.15), P(sd * w * 0.84, 1.15)], '#ffd166'); // koord
+    }
+    this._poly7([P(-w - 0.22, H - 0.05), P(w + 0.22, H - 0.05), P(w + 0.22, H + 0.5), P(-w - 0.22, H + 0.5)], '#1c1418'); // bovenkant van de lijst
+    this._poly7([P(-w, H - 0.55), P(w, H - 0.55), P(w, H), P(-w, H)], '#c0161b'); // valletje
+    this._poly7([P(-w, H - 0.62), P(w, H - 0.62), P(w, H - 0.55), P(-w, H - 0.55)], '#ffd166'); // gouden rand
+    const T = this._p7(...P(0, H + 0.22));
+    if (T.u > 6) { c.fillStyle = '#ffd166'; c.font = `900 ${Math.min(60, T.u * 0.32)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(seg.stage.text, T.X, T.Y); c.textBaseline = 'alphabetic'; }
+    c.restore();
   },
 
   // Schansje voor het gat in de brug: een oranje wig over de laatste 2,5 m, 0,5 m hoog aan de rand.
