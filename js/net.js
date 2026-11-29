@@ -227,6 +227,11 @@ export class Room {
       }
       const id = this._ids.get(from);
       if (!id) return;
+      if (msg.t === 'ready') { // klaar-knop van een speler (lobby): alleen over jezelf
+        const p = this.players.find((x) => x.id === id);
+        if (p && this._limit.allow(from, 'ready', 6)) { p.ready = !!msg.v; p.src = msg.src === 'trainer' ? 'trainer' : 'demo'; this._roster(); }
+        return;
+      }
       // Doorsturen naar de andere spelers (bij mesh hoort iedereen elkaar al).
       if (!checkMsg(msg, id, this._limit)) return; // alleen namens jezelf, met nette getallen en niet te vaak
       if (!this.t.mesh) for (const [peer, pid] of this._ids) if (pid !== id) this.t.send(peer, msg);
@@ -263,6 +268,12 @@ export class Room {
   _roster() {
     this.t.send(null, { t: 'roster', players: this.players });
     this.onRoster(this.players);
+  }
+  // Ik ben klaar (of niet), en waar mijn vermogen vandaan komt. De host weet het van iedereen via het roster.
+  setReady(v) {
+    this.me.ready = !!v;
+    if (this.isHost) { const p = this.players.find((x) => x.id === this.me.id); if (p) { p.ready = true; } this._roster(); return; }
+    this.t?.send(null, { t: 'ready', v: !!v, src: this.me.src === 'trainer' ? 'trainer' : 'demo' });
   }
   // Host-acties
   setSettings(s) { this.settings = s; this.t.send(null, { t: 'settings', s }); }

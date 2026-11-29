@@ -292,7 +292,7 @@ body.zen #zen-bg { display: block; }
   #h-rank div { padding: 0 6px; } #h-feed { margin-top: 4px; }
   .h-bl { left: var(--sl); bottom: var(--sb); }
   body.touchy #hud:has(#t-pedal.on) .h-bl { bottom: calc(var(--sb) + 94px); }
-  #h-watt { font-size: 40px; } .h-sub { font-size: 12px; } #h-hr { font-size: 18px; } #h-gear { font-size: 15px; }
+  #h-watt { font-size: 40px; } #h-spd-big { font-size: 22px; } .h-sub { font-size: 12px; } #h-hr { font-size: 18px; } #h-gear { font-size: 15px; }
   #h-kom, #h-cass, #h-green, #h-rubber, #h-line, #h-draft { font-size: 12px; }
   .h-br { right: var(--sr); bottom: var(--sb); gap: 4px; }
   body.touchy #hud:has(#t-left.on) .h-br { bottom: calc(var(--sb) + 92px); }
@@ -394,3 +394,13 @@ body.zen #zen-bg { display: block; }
 body.touchy .h-br { position: absolute; }
 body.touchy .h-acts { position: absolute; right: calc(100% + 10px); bottom: 0; flex-direction: column-reverse; }
 body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px, 14vh, 96px); font-size: clamp(30px, 7vh, 44px); }
+
+/* HUD: snelheid boven het wattage; rpm en helling klein eronder */
+#h-spd-big { font-size: clamp(22px, 5vh, 40px); line-height: 1; } #h-spd-big small { font-size: .45em; color: var(--cyan); margin-left: 4px; }
+/* weinig vermogen (na 10 s): klein label, geen grote melding */
+#h-low { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 74px); left: 14px; font-size: clamp(11px, 2.2vh, 14px); font-style: normal; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); border: 1.5px solid #ffb74d; color: #ffb74d; }
+#hud.workout #h-spd-big { display: none; }
+/* lobby: een rij per speler met stempels */
+.prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: #120a30; border: 2px solid var(--line); margin-top: 8px; }
+.prow b { min-width: 110px; } .chip { font-size: 13px; padding: 2px 9px; border-radius: 999px; background: #1c2a52; color: #fff; font-weight: 700; } .chip.ok { background: #0f5a3a; } .chip.wait { background: #5a3a0f; } .chip.demo { background: #4a2a5a; }
+#more-opts { margin-top: 8px; } #more-opts summary { cursor: pointer; font-weight: 800; color: var(--cyan); padding: 6px 0; }
