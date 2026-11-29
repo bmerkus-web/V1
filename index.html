@@ -66,6 +66,7 @@
       <div class="row"><span>Kamercode</span><b id="room-code" class="code"></b><button id="b-copy" class="ghost">Link kopiëren</button></div>
       <div id="players" class="players"></div>
       <p class="small" id="lobby-note"></p>
+      <button id="b-ready" class="big hidden">Ik ben klaar</button>
     </div>
     <div class="menu" id="mode-row">
       <button id="m-race" class="ghost">🏁 Race</button>
@@ -108,16 +109,18 @@
       <label id="o-laps-l">Rondes <select id="o-laps"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></label>
       <label class="check"><input id="o-botson" type="checkbox"> Bots toevoegen</label>
       <label id="o-bots-l">Aantal <select id="o-bots"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
-      <label id="o-diff-l">Niveau bots <select id="o-diff"><option>makkelijk</option><option selected>normaal</option><option>zwaar</option><option>beul</option></select></label>
       <label class="check"><input id="o-fair" type="checkbox"> Eerlijk (vermogen t.o.v. FTP)</label>
       <p class="small" id="o-fair-note"></p>
       <p class="small" id="o-steer-note"></p>
-      <label class="check"><input id="o-rubber" type="checkbox"> Rubber banding (achterblijvers tot 10% sneller; tijden tellen niet voor records)</label>
-      <div class="row ghosts"><span>👻 Spook van mijn PR</span>
-        <label class="check" id="o-ghost-l"><input id="o-ghost" type="checkbox"> Race</label>
-        <label class="check"><input id="o-ghost-lap" type="checkbox"> Ronde</label>
-        <label class="check"><input id="o-ghost-seg" type="checkbox"> Segment</label>
-      </div>
+      <details id="more-opts"><summary>Meer instellingen</summary>
+        <label id="o-diff-l">Niveau bots <select id="o-diff"><option>makkelijk</option><option selected>normaal</option><option>zwaar</option><option>beul</option></select></label>
+        <label class="check"><input id="o-rubber" type="checkbox"> Rubber banding (achterblijvers tot 10% sneller; tijden tellen niet voor records)</label>
+        <div class="row ghosts"><span>👻 Spook van mijn PR</span>
+          <label class="check" id="o-ghost-l"><input id="o-ghost" type="checkbox"> Race</label>
+          <label class="check"><input id="o-ghost-lap" type="checkbox"> Ronde</label>
+          <label class="check"><input id="o-ghost-seg" type="checkbox"> Segment</label>
+        </div>
+      </details>
     </div>
     <div class="menu">
       <button id="b-back" class="ghost">← Terug</button>
@@ -224,12 +227,14 @@
 <!-- ============ HUD ============ -->
 <div id="hud" class="hidden">
   <div id="t-zone" aria-hidden="true"></div><!-- telefoon met eigen stuur: de hele rechterhelft is de power-upknop -->
+  <div id="h-low" class="hidden">⚠ geen vermogen</div>
   <div class="h-tl"><div id="h-pos">1<small>/6</small></div><div id="h-lap"></div></div>
   <div class="h-tc"><div id="h-time">0:00.0</div><div id="h-tot"></div><div id="h-delta"></div><div id="h-zone" class="hidden"></div></div>
   <div class="h-tr"><div id="h-rank"></div><div id="h-teams" class="hidden"></div><div id="h-feed"></div></div>
   <div class="h-bl">
+    <div id="h-spd-big"><span id="h-spd">0</span><small>km/u</small></div>
     <div id="h-watt">0<small>W</small></div>
-    <div class="h-sub"><span id="h-spd">0</span> km/u · <span id="h-cad">0</span> rpm · <span id="h-grade">0</span>%</div>
+    <div class="h-sub"><span id="h-cad">0</span> rpm · <span id="h-grade">0</span>%</div>
     <div id="h-hr" class="hidden">❤ <span id="h-hr-v">0</span></div>
     <div id="h-gear" class="hidden"></div>
     <div id="h-rubber" class="hidden"></div>

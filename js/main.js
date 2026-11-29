@@ -138,12 +138,9 @@ trainer.onctl = (st) => {
   if (st === 'denied') toast('Trainer: weerstand geweigerd – hangt hij nog aan een andere app (Wahoo, Zwift)?');
   else if (st === 'error') toast('Trainer reageert niet op weerstand – ik blijf het proberen');
 };
-let trainerQuiet = false;
-setInterval(() => {
-  const quiet = trainer.connected && !trainer.dataFresh && race?.state === 'race';
-  if (quiet && !trainerQuiet) toast('Trainer: geen vermogen meer – trap je nog?');
-  if (quiet !== trainerQuiet) { trainerQuiet = quiet; devStatus(); }
-}, 1000);
+// Geen vermogen: pas na 10 s (en niet in een demo-rit); een klein label, geen melding. Zie hud().
+const LOW_POWER_SECS = 10;
+let lowSince = null, lowShown = false;
 // Meldingen als een apparaat onverwacht wegvalt en weer terugkomt.
 function watchDevice(d) {
   d.onlost = () => toast(`${d.label}: verbinding kwijt – opnieuw verbinden…${d instanceof ZwiftPad ? ' (druk op een knop als hij slaapt)' : ''}`);
@@ -423,8 +420,15 @@ function renderSetup() {
   $('lobby-box').classList.toggle('hidden', !lobby);
   if (lobby) {
     $('room-code').textContent = room.code;
-    $('players').innerHTML = room.players.map((p) => `<span style="border-color:${esc(p.color)}">${esc(p.name)}${p.id === room.me.id ? ' (jij)' : ''}</span>`).join('');
-    $('lobby-note').textContent = room.isHost ? 'Deel de code met je vrienden. Lege plekken kun je vullen met bots.' : 'Wacht tot de host start…';
+    // Een rij per speler: trainer of demo, en klaar of nog niet. De host start altijd zelf; klaar blokkeert niets.
+    const src = trainer.connected ? 'trainer' : 'demo';
+    if (room.isHost) { const me0 = room.players[0]; if (me0) { me0.ready = true; me0.src = src; } }
+    else if (room.me.src !== src) { room.me.src = src; room.setReady(!!room.me.ready); }
+    $('players').innerHTML = room.players.map((p) => `<div class="prow" style="border-color:${esc(p.color)}"><b>${esc(p.name)}${p.id === room.me.id ? (room.isHost ? ' (host)' : ' (jij)') : p.id === 'p0' ? ' (host)' : ''}</b><span class="chip${p.src === 'trainer' ? '' : ' demo'}">${p.src === 'trainer' ? '🚴 trainer' : '⌨️ demo'}</span><span class="chip ${p.ready ? 'ok' : 'wait'}">${p.ready ? '✅ klaar' : '⏳ nog niet klaar'}</span></div>`).join('');
+    const nReady = room.players.filter((p) => p.ready).length;
+    $('lobby-note').textContent = `${nReady} van ${room.players.length} klaar · ${room.isHost ? 'je kunt altijd starten. Lege plekken kun je vullen met bots.' : 'wacht tot de host start…'}`;
+    $('b-ready').classList.toggle('hidden', room.isHost);
+    $('b-ready').textContent = room.me.ready ? '✅ Klaar (tik om te wachten)' : 'Ik ben klaar';
   }
   $('tracks').innerHTML = '';
   for (const d of TRACK_DEFS) {
@@ -633,6 +637,7 @@ function wireRoom() {
     endRace(); show('home'); toast(why || 'Verbinding verbroken');
   };
 }
+$('b-ready').onclick = () => { if (!room || room.isHost) return; room.setReady(!room.me.ready); renderSetup(); };
 $('b-host').onclick = async () => {
   audio.unlock();
   $('b-host').disabled = true;
@@ -1229,6 +1234,10 @@ function hud(dt) {
   setText($('h-lap'), r.mode === 'warm' ? `WARMING-UP · nog ${left}` : r.mode === 'cool' ? `COOLING-DOWN · nog ${left}`
     : `${r.training ? `Etappe ${r.stageN}/${r.stageCount} · ` : ''}Ronde ${clamp(Math.floor(Math.max(0, me.dist) / r.L) + 1, 1, r.laps)}/${r.laps} · ${(Math.max(0, r.total - me.dist) / 1000).toFixed(2)} km`);
   setText($('h-cad'), Math.round(me.cadence));
+  // weinig vermogen: pas na LOW_POWER_SECS aan één stuk, terwijl de race loopt en de trainer verbonden is
+  if (trainer.connected && r.state === 'race' && !me.finished && me.power < 5) lowSince ??= performance.now(); else lowSince = null;
+  const low = lowSince != null && performance.now() - lowSince > LOW_POWER_SECS * 1000;
+  if (low !== lowShown) { lowShown = low; $('h-low').classList.toggle('hidden', !low); }
   setText($('h-grade'), r.track.segAt(me.dist).grade.toFixed(1));
   setText($('h-bolts'), `⚡ ${me.bolts}/10${me.bolts >= 10 ? ' FULL BLITZ' : ''}`);
   const lost = [trainer, sterzo, hrm, ...pads].filter((d) => d._wantConnected && !d.connected);

@@ -27,7 +27,7 @@ Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-64 | **Pakket 4, vervolg.** Verder opdelen van main.js (nu nog ~1400 regels): apparaten, lobby, wedstrijdscherm, workout tijdens de rit, nabespreking, HUD; daarna onNet en items/treffers/statistieken uit game.js. De eerste stap staat er (dom.js, workoutpick.js, records.js). **Interfacewijzigingen eerst aan de eigenaar voorleggen** (zie voorstel): snelheid groot op de telefoon, meldingen met voorrang, lobby per speler "trainerdata ontvangen / klaar" met uitgebreide opties achter "Meer instellingen", power-up met korte uitleg. | audit | M |
+| WB-64 | **Pakket 4, vervolg.** Verder opdelen van main.js (nu nog ~1400 regels): apparaten, lobby, wedstrijdscherm, workout tijdens de rit, nabespreking, HUD; daarna onNet en items/treffers/statistieken uit game.js. De eerste stap staat er (dom.js, workoutpick.js, records.js). | audit | M |
 | WB-65 | Kleine bugs uit de audit: afstand in statistieken/export houdt geen rekening met alle modifiers (lekke band); stats.km. | audit | S |
 
 ## Volgende
@@ -73,6 +73,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
+| WB-72 | Blitz-trainingsavontuur als onboarding: een korte speelse route die uitlegt wat de power-ups, de knoppen en de baanonderdelen doen (in plaats van uitleg in het spel zelf). | zelf | L |
 | WB-66 | Toegankelijke racemodus: automatische lijnvoering (stuurhulp) in races en multiplayer voor wie alleen een trainer heeft, eventueel als aparte klasse; handmatig sturen blijft een vaardigheid. Keuze nog maken. | audit | M |
 | WB-67 | Kort beschermd na een zware treffer (Muur, Vuurpijl), zodat aanvallen niet vlak na elkaar landen; eventueel de klap iets milder. | audit | S |
 | WB-68 | Veldrit: aanwijzing "scherpe bocht over 30 m" (in plaats van alleen het hoogteprofiel onderin). | audit | S |
@@ -92,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🖥️ Interface na akkoord: HUD met snelheid boven het wattage en rpm/helling klein eronder; klein label "geen vermogen" pas na 10 s zonder vermogen (trainer verbonden, race bezig), geen melding meer; lobby met een rij per speler (trainer of demo, klaar of niet) en een "Ik ben klaar"-knop voor gasten (de host kan altijd starten); spoken, rubber banding en niveau bots achter "Meer instellingen"
 - 🧱 WB-64 Pakket 4, eerste stap – main.js opgedeeld zonder zichtbare wijziging: gedeelde hulpjes ($, esc, clock) in dom.js, de workoutkeuze en het importeren in workoutpick.js, het klassement en de records in records.js (via een kleine toestandsbrug naar race, room, wk en training). Gecontroleerd met alle schermen, een race, een workout en een kamer met twee vensters
 - 🛡️ WB-63 Pakket 3 – multiplayer opruimen: de host laat alleen berichten door waarvan de afzender klopt (geen finish of stand namens een ander), met eindige getallen binnen grenzen en een maximum per seconde (netmsg.js); dubbele aanmelding vanaf dezelfde verbinding geweigerd; pagehide-luisteraar van het lokale kanaal opgeruimd en een mislukte kamer gesloten; spelers van wie 2,5 s niets komt worden vaag getoond; de host wijst een box die twee spelers bijna tegelijk pakken toe aan de eerste
 - ⏱️ WB-62 Pakket 2 – wedstrijdklok en finish: in een kamer wordt een hapering ingehaald in kleine stappen (geen tijd meer weggooien; solo is een gat van >2 s een pauze); gedeelde klok met de host (klokmeting met de kortste rondreis), aftellen gelijkgezet zodat iedereen tegelijk start; finishtijden en sprintmomenten in de tijd van de host. Test: een haperende browser verandert de winnaar niet. Klokregels in clock.js
