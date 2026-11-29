@@ -73,6 +73,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
+| WB-72 | Blitz-trainingsavontuur als onboarding: een korte speelse route die uitlegt wat de power-ups, de knoppen en de baanonderdelen doen (in plaats van uitleg in het spel zelf). | zelf | L |
 | WB-66 | Toegankelijke racemodus: automatische lijnvoering (stuurhulp) in races en multiplayer voor wie alleen een trainer heeft, eventueel als aparte klasse; handmatig sturen blijft een vaardigheid. Keuze nog maken. | audit | M |
 | WB-67 | Kort beschermd na een zware treffer (Muur, Vuurpijl), zodat aanvallen niet vlak na elkaar landen; eventueel de klap iets milder. | audit | S |
 | WB-68 | Veldrit: aanwijzing "scherpe bocht over 30 m" (in plaats van alleen het hoogteprofiel onderin). | audit | S |
