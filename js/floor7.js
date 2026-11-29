@@ -90,6 +90,7 @@ export const M7 = {
       c.drawImage(cv, -off, hz - cv.height + 2); c.drawImage(cv, cv.width - off, hz - cv.height + 2);
     });
     // in de kuil: de camera zit onder het maaiveld, dus je ziet geen vloer maar de wanden rondom
+    this.pit7 = null; // in de kuil zelf: niet knippen (je ziet de wanden van binnen)
     if (cam.h < 0.6) { c.fillStyle = (th.bank || th.grass)[1]; c.fillRect(0, Math.max(0, hz), W, H); for (const s of tr.segs) { const z = (s.wx - cam.x) * fx + (s.wy - cam.y) * fy; s.scr.z1 = s.scr.z2 = z; s.scr.clip = H; s.scr.frame = frame; s.scr.n = 0; } return; }
     // vloer op halve resolutie
     const y0 = Math.max(0, Math.ceil(hz)), w2 = W >> 1, h2 = Math.max(1, (H - y0) >> 1);
@@ -116,6 +117,7 @@ export const M7 = {
     c.imageSmoothingEnabled = true; c.drawImage(this.f7, 0, 0, w2, h2, 0, y0, W, H - y0 + 1);
     // diepte per segment (voor de volgorde van tekenen)
     for (const s of tr.segs) { const z = (s.wx - cam.x) * fx + (s.wy - cam.y) * fy; s.scr.z1 = s.scr.z2 = z; s.scr.clip = H; s.scr.frame = frame; s.scr.n = 0; }
+    this.pit7 = this._pitPath7(tr);
   },
 
   // Hoe schuin een renner in de bocht hangt (eenheden zoals sturen: 1 = 0,2 rad): eigen sturen plus de bocht zelf.
@@ -150,7 +152,8 @@ export const M7 = {
   },
   _pt7(seg, t, lat, lift = 0) { const p = this.tr7.world(seg.i * SEG + t * SEG, lat); return this._p7(p.x, p.y, p.z + lift / 2.3); },
   // Vlak in de wereld (punten [x, y, h]), geknipt aan de voorkant van de camera.
-  _poly7(pts, col) {
+  // Vlak in de wereld → schermpunten, geknipt aan de voorkant van de camera (null als er niets overblijft).
+  _proj7(pts) {
     const C = this.cam7, cs = pts.map(([x, y, h]) => { const dx = x - C.x, dy = y - C.y; return [dx * C.rx + dy * C.ry, dx * C.fx + dy * C.fy, h]; });
     const out = [];
     for (let i = 0; i < cs.length; i++) {
@@ -158,10 +161,28 @@ export const M7 = {
       if (a[1] >= NEAR) out.push(a);
       if ((a[1] >= NEAR) !== (b[1] >= NEAR)) { const k = (NEAR - a[1]) / (b[1] - a[1]); out.push([a[0] + (b[0] - a[0]) * k, NEAR, a[2] + (b[2] - a[2]) * k]); }
     }
-    if (out.length < 3) return;
+    return out.length < 3 ? null : out.map(([l, z, h]) => [C.W / 2 + (l / z) * C.f, C.hz + ((C.h - h) / z) * C.f]);
+  },
+  _poly7(pts, col) {
+    const sp = this._proj7(pts);
+    if (!sp) return;
     const c = this.c; c.fillStyle = col; c.beginPath();
-    out.forEach(([l, z, h], i) => { const X = C.W / 2 + (l / z) * C.f, Y = C.hz + ((C.h - h) / z) * C.f; i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+    sp.forEach(([X, Y], i) => (i ? c.lineTo(X, Y) : c.moveTo(X, Y)));
     c.closePath(); c.fill();
+  },
+  // Kuil: alles onder het maaiveld zie je van buitenaf alleen door de opening (anders bedekt de kuil de grond ervóór).
+  // Het knippad is de omtrek van die opening: per segment de buitenrand van de wanden, op hoogte 0.
+  _pitPath7(tr) {
+    const path = new Path2D(); let any = false;
+    for (const s of tr.segs) {
+      if (Math.min(s.y1, s.y2) > -0.05 || s.scr.z1 > FAR + 20 || s.scr.z1 < -SEG * 3) continue;
+      const d0 = s.i * SEG, d1 = d0 + SEG + 0.3, l0 = s.wA + 0.1 + (Math.abs(s.y1) * 1.1) / ROAD_W, l1 = s.wB + 0.1 + (Math.abs(s.y2) * 1.1) / ROAD_W;
+      const a = tr.world(d0, -l0), b = tr.world(d0, l0), c2 = tr.world(d1, l1), d = tr.world(d1, -l1);
+      const sp = this._proj7([[a.x, a.y, 0], [b.x, b.y, 0], [c2.x, c2.y, 0], [d.x, d.y, 0]]);
+      if (!sp) continue;
+      sp.forEach(([X, Y], i) => (i ? path.lineTo(X, Y) : path.moveTo(X, Y))); path.closePath(); any = true;
+    }
+    return any ? path : null;
   },
   // Blok op het parcours: van afstand d0 tot d1, van lat0 tot lat1 (halve wegbreedtes), hoogte hh.
   _box7(d0, d1, l0, l1, hh, side, top) {
@@ -264,7 +285,13 @@ export const M7 = {
     for (const fr of tr.free) { const z = (fr.x - C.x) * C.fx + (fr.y - C.y) * C.fy; if (z > NEAR && z < FAR) items.push({ z, fr }); }
     items.sort((a, b) => b.z - a.z);
     for (const it of items) {
-      if (it.s) { drawSeg(it.s); continue; }
+      if (it.s) {
+        const pit = this.pit7 && Math.min(it.s.y1, it.s.y2) < -0.05; // in de kuil: alleen door de opening te zien
+        if (pit) { c.save(); c.clip(this.pit7); }
+        drawSeg(it.s);
+        if (pit) c.restore();
+        continue;
+      }
       const def = SCENERY[it.fr.k]; if (!def) continue;
       const p = this._p7(it.fr.x, it.fr.y, 0), w = def.w * p.u, h = def.h * p.u;
       if (h < 2 || it.z < 4 || p.X + w < 0 || p.X - w > this.W) continue; // vlak voor de camera: weglaten, anders zie je niks
