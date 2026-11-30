@@ -79,8 +79,7 @@ const ns = () => (trainer.connected ? 'real' : 'demo');
 function renderHome() {
   $('p-name').value = P.name;
   $('p-ftp').value = P.ftp;
-  { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}${improved(e, P.ftp) ? ' <button class="ghost" id="p-eftp-take">Overnemen</button>' : ''}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.';
-    if ($('p-eftp-take')) $('p-eftp-take').onclick = () => { P.ftp = e.ftp; save(); $('p-ftp').value = P.ftp; $('p-eftp').innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
+  { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.'; }
   $('p-weight').value = P.weight;
   const s = store.stats;
   $('p-level').textContent = `Level ${levelOf(s.xp)} · ${s.km.toFixed(1)} km · ${s.races} races · ${s.wins} gewonnen`;
@@ -472,6 +471,7 @@ function renderSetup() {
   $('o-steer-note').textContent = steers && !hasWheel ? '🎮 Geen stuur gekoppeld: je stuurt met ← → of met de knoppen op het scherm. In bochten word je naar buiten geduwd als je niet stuurt.' : '';
   const rampSel = wk_ && !!allWorkouts().find((x) => x.id === sel.wk)?.ramp; // ramptest: zen of ride (met je schaduw), geen Game
   if (rampSel && sel.wkMode === 'game') sel.wkMode = 'ride';
+  $('o-assist-wk').disabled = rampSel; if (rampSel) $('o-assist-wk').checked = true; // ramptest: stuurhulp staat altijd aan
   for (const b of $('wk-modes').children) { b.classList.toggle('sel', b.dataset.m === sel.wkMode); b.setAttribute('aria-checked', b.dataset.m === sel.wkMode); b.disabled = !canEdit || (lobby && b.dataset.m !== 'game') || (rampSel && b.dataset.m === 'game'); }
   $('wk-mode-note').textContent = { zen: 'Zen: geen wereld, alleen je klok, wattages en grafiek.', ride: 'Ride: alleen op de baan, zonder bots en power-ups.',
     game: 'Game: samen (of met bots) dezelfde workout, ieder op zijn eigen FTP, met power-ups. Alles in het spel raakt alleen je snelheid; je trainer doet gewoon de workout. Je snelheid volgt hoe goed je je doel haalt. De race eindigt na het laatste zware blok (🏁).' }[sel.wkMode];
@@ -934,7 +934,7 @@ function launch(cfg, carry) {
     teams: training || cfg.workout ? null : cfg.teams || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
-    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: !!P.assist && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
+    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (!!P.assist || !!cfg.workout?.ramp) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest altijd */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
   });
   race.multi = !!room;
   audio.setScene(wk?.zen ? 'zen' : track.music || track.id); // elke baan zijn eigen muziek
@@ -1074,8 +1074,7 @@ function noteEfforts(r, secs, ramp = null) {
   store.efforts = addRide(store.efforts, bestEfforts(secs), Date.now(), ramp && ramp.ftp ? { ftp: ramp.ftp } : null);
 }
 // Lijkt je FTP gestegen? Een regel met een knop om hem over te nemen (in de uitslag en de nabespreking).
-const ftpTipHtml = () => { const e = estimate(store.efforts); return improved(e, P.ftp) ? `<p class="ftp-tip">📈 Je FTP lijkt gestegen: <b>${e.ftp} W</b> (was ${P.ftp} W, uit ${esc(e.src)}). <button class="ghost" id="ov-ftp" data-ftp="${e.ftp}">Overnemen</button></p>` : ''; };
-function wireFtpTip() { const b = $('ov-ftp'); if (b) b.onclick = () => { P.ftp = +b.dataset.ftp; save(); $('p-ftp').value = P.ftp; b.parentElement.innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
+const ftpTipHtml = () => { const e = estimate(store.efforts); return improved(e, P.ftp) ? `<p class="ftp-tip">📈 Je FTP lijkt gestegen: <b>${e.ftp} W</b> (nu ${P.ftp} W, uit ${esc(e.src)}).</p>` : ''; };
 // Nabespreking van de workout (ook bereikbaar vanaf de uitslag in de Game-modus).
 function showWkSummary() {
   const r = race, w = wk.w, log = wk.log, partial = wk.partial;
@@ -1118,7 +1117,6 @@ function showWkSummary() {
   }
   if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
   $('ov-quit').onclick = quitToMenu;
-  wireFtpTip();
   if ($('ov-rampftp')) $('ov-rampftp').onclick = (e) => { P.ftp = +e.target.dataset.ftp; save(); $('p-ftp').value = P.ftp; e.target.outerHTML = `<b>✓ Je FTP is nu ${P.ftp} W</b>`; };
   wireSave(r);
 }
@@ -1238,7 +1236,6 @@ function showResults(jump) {
     if ($('ov-room')) $('ov-room').onclick = () => { endRace(); show('setup'); renderSetup(); };
     if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
     if ($('ov-quit')) $('ov-quit').onclick = quitToMenu;
-    wireFtpTip();
     wireSave(r);
   };
   rerenderResults = render;
