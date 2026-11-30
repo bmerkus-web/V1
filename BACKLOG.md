@@ -73,7 +73,9 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-72 | Blitz-trainingsavontuur als onboarding: een korte speelse route die uitlegt wat de power-ups, de knoppen en de baanonderdelen doen (in plaats van uitleg in het spel zelf). | zelf | L |
+| WB-72 | Tour de Blitz (onboarding-quest, solo): kaart met gebieden (Polder, Vulkaan, Kosmodroom, Veldrit I en II, Pain Cave) en korte etappes van 1-2 min met 3 sterren; per gebied een baas; beloningen alleen voor jezelf (truienkast, titels), banen blijven vrij voor races. Garage met zijpaden (trainer, telefoon als stuur, Zwift Click, hartslag, demo op telefoon; telt niet mee voor unlocks). Pain Cave begint in zen, met een uitstapje op de Neon Polder met power-ups, en eindigt met de ramptest tegen je schaduw. Proef van de kaart: in de maak | zelf | L |
+| WB-73 | FTP-ramptest in de workouts: elke minuut zwaarder, met een schaduwbot die op je huidige FTP rijdt (ingevuld of geschat) en afhaakt waar iemand met die FTP stopt; rij je langer door, dan verslaat je hem. Nieuwe FTP = 75% van je beste minuut | zelf | M |
+| WB-74 | eFTP: automatische schatting van je FTP uit eerdere ritten en workouts (beste 20 min x 0,95, of het CP-model uit inspanningen van 3-20 min), en melding als je FTP verbeterd lijkt (zoals Zwift). Ook als startwaarde voor wie zijn FTP niet weet | zelf | M |
 | WB-66 | Toegankelijke racemodus: automatische lijnvoering (stuurhulp) in races en multiplayer voor wie alleen een trainer heeft, eventueel als aparte klasse; handmatig sturen blijft een vaardigheid. Keuze nog maken. | audit | M |
 | WB-67 | Kort beschermd na een zware treffer (Muur, Vuurpijl), zodat aanvallen niet vlak na elkaar landen; eventueel de klap iets milder. | audit | S |
 | WB-68 | Veldrit: aanwijzing "scherpe bocht over 30 m" (in plaats van alleen het hoogteprofiel onderin). | audit | S |
