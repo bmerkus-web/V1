@@ -29,6 +29,7 @@
         <label>Naam <input id="p-name" maxlength="14" autocomplete="off"></label>
         <div class="row"><span>Kleur</span><div id="p-colors" class="chips"></div></div>
         <label>FTP (watt) <input id="p-ftp" type="number" min="80" max="500" step="5"></label>
+        <p class="small" id="p-eftp"></p>
         <label>Gewicht (kg) <input id="p-weight" type="number" min="40" max="150" step="1"></label>
         <p class="small" id="p-level"></p>
       </div>
@@ -79,6 +80,10 @@
       <div class="row"><button id="wk-import" class="ghost">📂 Workout importeren</button><span class="small">.zwo (Zwift), .erg of .mrc – of sleep het bestand hierheen</span>
         <input id="wk-file" type="file" accept=".zwo,.erg,.mrc,.xml,.txt" multiple hidden></div>
       <p class="small" id="wk-msg"></p>
+      <div id="ramp-box" class="hidden">
+        <div class="row"><label>👤 Je schaduw rijdt op <select id="o-shadow" aria-label="Schaduw"></select></label><input id="o-shadow-w" type="number" min="80" max="600" step="5" class="hidden" aria-label="Eigen FTP voor je schaduw"></div>
+        <p class="small" id="ramp-note"></p>
+      </div>
       <label class="check"><input id="o-erg" type="checkbox"> ERG: de trainer houdt zelf het doelvermogen vast</label>
       <label class="check" id="o-assist-wk-l"><input id="o-assist-wk" type="checkbox"> Stuurhulp: je blijft vanzelf op de weg</label>
       <div class="seg" id="wk-modes" role="radiogroup" aria-label="Soort workout">

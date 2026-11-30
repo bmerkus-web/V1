@@ -3,6 +3,7 @@ import { audio } from './audio.js';
 import { $, clock, esc } from './dom.js';
 import { BOT_NAMES } from './game.js';
 import { COLORS, save, store } from './storage.js';
+import { estimate, shadowLimit } from './ftp.js';
 import { BUILTIN, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts, zoneColor } from './workout.js';
 
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
@@ -42,7 +43,25 @@ export function initWorkoutPick(d, S) {
     }
     if (o.now != null) { c.fillStyle = '#fff'; c.fillRect(x(o.now) - 2, top - 6, 4, base - top + 6); c.beginPath(); c.moveTo(x(o.now) - 9, top - 12); c.lineTo(x(o.now) + 9, top - 12); c.lineTo(x(o.now), top - 1); c.fill(); }
   }
+  // Ramptest: tegen wie rij je? Standaard je huidige FTP; ook je geschatte FTP, iets hoger, of een eigen doel.
+  const shadowFtp = () => { const est = estimate(store.efforts); const v = sel.shadow || '0';
+    return Math.round(v === 'own' ? (+sel.shadowW || P.ftp) : v === 'e' && est ? est.ftp : P.ftp * (1 + (+v || 0) / 100)); };
+  function renderRamp() {
+    const w = allWorkouts().find((x) => x.id === sel.wk), on = sel.mode === 'workout' && !!w?.ramp;
+    $('ramp-box').classList.toggle('hidden', !on);
+    if (!on) return;
+    const est = estimate(store.efforts), dt = (d) => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+    const opts = [['0', `je huidige FTP (${P.ftp} W)`], ...(est ? [['e', `je geschatte FTP (${est.ftp} W)`]] : []), ['3', `+3% (${Math.round(P.ftp * 1.03)} W)`], ['5', `+5% (${Math.round(P.ftp * 1.05)} W)`], ['own', 'een eigen doel']];
+    if (!opts.some(([v]) => v === (sel.shadow || '0'))) sel.shadow = '0';
+    $('o-shadow').innerHTML = opts.map(([v, t]) => `<option value="${v}"${v === (sel.shadow || '0') ? ' selected' : ''}>${esc(t)}</option>`).join('');
+    $('o-shadow-w').classList.toggle('hidden', sel.shadow !== 'own'); $('o-shadow-w').value = sel.shadowW || P.ftp;
+    const s = shadowFtp();
+    $('ramp-note').textContent = `Je schaduw (${s} W) haakt af bij ${shadowLimit(s)} W. Rij je langer door, dan versla je hem.${est ? ` Geschat uit je ritten: ${est.ftp} W (${est.src}, ${dt(est.date)}).` : ''}${sel.wkMode === 'zen' ? '' : ' Op de baan rijdt hij naast je.'}`;
+  }
+  $('o-shadow').onchange = (e) => { sel.shadow = e.target.value; renderRamp(); };
+  $('o-shadow-w').onchange = (e) => { sel.shadowW = Math.max(80, Math.min(600, Math.round(+e.target.value) || P.ftp)); renderRamp(); };
   function renderWorkouts() {
+    renderRamp();
     const guest = S.room && !S.room.isHost;
     const list = guest ? (sel.wkObj ? [sel.wkObj] : []) : allWorkouts();
     if (!guest && !list.some((w) => w.id === sel.wk)) sel.wk = list[0].id;
@@ -132,6 +151,11 @@ export function initWorkoutPick(d, S) {
       const w = allWorkouts().find((x) => x.id === sel.wk) || BUILTIN[0], mode = S.room ? 'game' : sel.wkMode;
       Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: mode, wgame: mode === 'game', zen: mode === 'zen', fair: true, laps: 999,
         rubber: mode === 'game' && !!sel.rubber, track: mode === 'zen' ? 'polder' : sel.track, wkFinish: mode === 'game' ? raceEnd(w, P.ftp).t : 0 });
+      if (w.ramp) { // ramptest: met je schaduw (op de baan rijdt hij als bot naast je), geen Game-modus
+        const s = shadowFtp();
+        Object.assign(cfg, { wkMode: mode === 'zen' ? 'zen' : 'ride', wgame: false, wkFinish: 0, rubber: false, shadowFtp: s, shadowW: shadowLimit(s) });
+        cfg.bots = mode === 'zen' ? [] : [{ id: 'shadow', name: `Schaduw ${s} W`, color: '#c9ccd6', skill: 0.5, shadow: true }];
+      }
     }
     S.room?.start(cfg);
     startRace(cfg);

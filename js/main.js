@@ -20,6 +20,7 @@ import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
 import { GEARS, getGear, shift, gearOffset } from './gears.js';
 import { boardKeys, boardRows, mergeEntry, entriesToShare } from './board.js';
+import { bestEfforts, addRide, estimate, improved, rampGaveUp, rampResult, RAMP_WARM } from './ftp.js';
 import { BUILTIN, parseWorkout, loadWorkouts, saveWorkouts, at as wkAt, targetW, blockName, blockFrac, zoneColor, cueAt, metrics, plannedTss, raceEnd } from './workout.js';
 
 // Alleen naar de pagina schrijven als er echt iets verandert: elke schrijfactie kost de browser
@@ -78,6 +79,8 @@ const ns = () => (trainer.connected ? 'real' : 'demo');
 function renderHome() {
   $('p-name').value = P.name;
   $('p-ftp').value = P.ftp;
+  { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}${improved(e, P.ftp) ? ' <button class="ghost" id="p-eftp-take">Overnemen</button>' : ''}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.';
+    if ($('p-eftp-take')) $('p-eftp-take').onclick = () => { P.ftp = e.ftp; save(); $('p-ftp').value = P.ftp; $('p-eftp').innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
   $('p-weight').value = P.weight;
   const s = store.stats;
   $('p-level').textContent = `Level ${levelOf(s.xp)} · ${s.km.toFixed(1)} km · ${s.races} races · ${s.wins} gewonnen`;
@@ -467,7 +470,9 @@ function renderSetup() {
   const steers = !(wk_ && sel.wkMode === 'zen') && !(assistOk && P.assist);
   const hasWheel = sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((d) => d.connected);
   $('o-steer-note').textContent = steers && !hasWheel ? '🎮 Geen stuur gekoppeld: je stuurt met ← → of met de knoppen op het scherm. In bochten word je naar buiten geduwd als je niet stuurt.' : '';
-  for (const b of $('wk-modes').children) { b.classList.toggle('sel', b.dataset.m === sel.wkMode); b.setAttribute('aria-checked', b.dataset.m === sel.wkMode); b.disabled = !canEdit || (lobby && b.dataset.m !== 'game'); }
+  const rampSel = wk_ && !!allWorkouts().find((x) => x.id === sel.wk)?.ramp; // ramptest: zen of ride (met je schaduw), geen Game
+  if (rampSel && sel.wkMode === 'game') sel.wkMode = 'ride';
+  for (const b of $('wk-modes').children) { b.classList.toggle('sel', b.dataset.m === sel.wkMode); b.setAttribute('aria-checked', b.dataset.m === sel.wkMode); b.disabled = !canEdit || (lobby && b.dataset.m !== 'game') || (rampSel && b.dataset.m === 'game'); }
   $('wk-mode-note').textContent = { zen: 'Zen: geen wereld, alleen je klok, wattages en grafiek.', ride: 'Ride: alleen op de baan, zonder bots en power-ups.',
     game: 'Game: samen (of met bots) dezelfde workout, ieder op zijn eigen FTP, met power-ups. Alles in het spel raakt alleen je snelheid; je trainer doet gewoon de workout. Je snelheid volgt hoe goed je je doel haalt. De race eindigt na het laatste zware blok (🏁).' }[sel.wkMode];
   $('tracks').classList.toggle('hidden', tr_ || (wk_ && sel.wkMode === 'zen')); // zen: geen baan te kiezen
@@ -689,6 +694,7 @@ function emit(type, data) {
     case 'finish': {
       audio.sfx('finish'); renderer.party();
       const r = race;
+      if (!wk) noteEfforts(r, r.stats.secs); // eFTP: ook een race telt
       if (wk?.game) { // workout-game: finish na het laatste zware blok; de uitslag volgt na de cooling-down
         banners.push({ text: `🏁 FINISH! ${r.me.rank}e plaats`, sub: 'nu rustig uitrijden · de uitslag volgt na je workout', color: '#ffd166' });
         break;
@@ -712,6 +718,7 @@ function popCount(v) {
 function demoPower(dt) {
   if (wk && race?.state === 'race') { // demo-workout: het vermogen volgt vanzelf het doel
     const tg = wkTarget() ?? P.ftp * 0.6, s = performance.now() / 1000;
+    if (wk.ramp && !wk.rampDone && tg > P.ftp * 1.3) return { power: tg * 0.45, cadence: 30 }; // demo: ergens moet je opgeven
     wk.demo = (wk.demo ?? tg) + (tg * (1 + 0.025 * Math.sin(s * 1.3) + 0.015 * Math.sin(s * 0.37)) - (wk.demo ?? tg)) * Math.min(1, dt * 1.5);
     return { power: wk.demo, cadence: 88 + 4 * Math.sin(s / 3) };
   }
@@ -768,8 +775,22 @@ function wkTick(dt) {
   }
   const l = Math.ceil(p.left);
   if (l <= 3 && l >= 1 && l < wk.beep && p.i < wk.w.blocks.length - 1) { wk.beep = l; audio.sfx('count'); }
+  if (wk.ramp && !wk.rampDone) { // ramptest: de schaduw haakt af, en wie opgeeft gaat naar de cooling-down
+    const tg = targetW(wk.w, p.b, p.tIn, P.ftp, wk.bias);
+    if (!wk.shadowGone && wk.shadowW && t > RAMP_WARM && tg >= wk.shadowW) { wk.shadowGone = true; audio.sfx('pr'); banners.push({ text: '👤 SCHADUW AFGEHAAKT!', sub: 'nu ben je beter dan je FTP · hou vol', color: '#39ffb0' }); }
+    if (rampGaveUp(wk.log) || p.b.kind === 'cool') rampEnd();
+  }
   const sec = Math.floor(t);
   if (sec > wk.sec) { wk.sec = sec; wk.log.push({ t: sec, p: Math.round(me.power), tgt: targetW(wk.w, p.b, p.tIn, P.ftp, wk.bias), hr: me.hr || 0, cad: Math.round(me.cadence), bi: p.i }); }
+}
+// Ramptest voorbij (opgegeven, of alle treden gehad): uitslag uitrekenen en door naar de cooling-down.
+function rampEnd() {
+  if (!wk?.ramp || wk.rampDone) return;
+  wk.rampDone = true; wk.rampRes = rampResult(wk.log);
+  const cool = wk.w.blocks[wk.w.blocks.length - 1], left = cool.t0 - wkTime();
+  if (left > 0) race.wkOffset += left;
+  audio.sfx('lap');
+  banners.push({ text: `🏁 ${wk.rampRes.best1} W`, sub: `beste minuut · FTP ${wk.rampRes.ftp} W${wk.shadowGone ? ' · schaduw verslagen' : ''} · rustig uitrijden`, color: '#ffd166' });
 }
 function wkBias(d) {
   wk.bias = clamp(Math.round((wk.bias + d) * 100) / 100, -0.3, 0.3);
@@ -796,6 +817,7 @@ function wkSkip() {
   if (room) { toast('In een kamer rijdt iedereen tegelijk: overslaan kan niet'); return; }
   const p = wkAt(wk.w, wkTime());
   if (p.done) return;
+  if (wk.ramp && !wk.rampDone && wkTime() > RAMP_WARM) { rampEnd(); return; } // ramptest: overslaan = stoppen
   race.wkOffset += p.left + 0.01;
   toast(`${blockName(p.b)} overgeslagen`);
 }
@@ -805,7 +827,8 @@ function wkHud() {
   const bias = wk.bias ? ` (${wk.bias > 0 ? '+' : ''}${Math.round(wk.bias * 100)}%)` : '';
   setText($('wk-blk'), `${blockName(b).toUpperCase()}${f != null ? ` · ${w.unit === 'w' ? Math.round((b.a + b.b) / 2) + ' W' : Math.round(f * 100) + '% FTP'}` : ''}${bias}${wk.erg && tg != null && trainer.connected ? '' : tg != null && trainer.connected ? ' · ERG uit' : ''}`);
   const cue = cueAt(w, t);
-  setText($('wk-cue'), cue ? cue.text : b.a == null ? 'Vrij rijden: trap wat je wilt' : b.cad ? `Cadans rond de ${b.cad}` : '');
+  const shadowTxt = wk.ramp && !wk.rampDone && wk.shadowW ? (wk.shadowGone ? '👤 Schaduw afgehaakt: elke trede is winst' : `👤 Schaduw haakt af bij ${wk.shadowW} W`) : '';
+  setText($('wk-cue'), cue ? cue.text : shadowTxt || (b.a == null ? 'Vrij rijden: trap wat je wilt' : b.cad ? `Cadans rond de ${b.cad}` : ''));
   setText($('wk-cd'), clock(p.left));
   $('wk-bar').style.width = `${(p.tIn / b.dur) * 100}%`;
   const pw = Math.round(wk.p3), now = $('wk-now');
@@ -842,7 +865,8 @@ function startRace(cfg) {
   audio.clearUserTrack(); // elke race begint met het nummer van de baan
   if (gyro.on) gyro.calibrate(); // telefoonstuur: zoals je hem nu houdt is rechtdoor
   wk = cfg.workout ? { w: cfg.workout, mode: cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'), bias: 0, erg: store.wkErg ?? true, zen: !!cfg.zen, game: !!cfg.wgame,
-    finish: cfg.wkFinish || 0, finalIdx: cfg.wkFinish ? cfg.workout.blocks.findIndex((b) => Math.abs(b.t0 + b.dur - cfg.wkFinish) < 0.5) : -1, log: [], sec: -1, bi: -1, p3: 0, beep: 4 } : null;
+    finish: cfg.wkFinish || 0, finalIdx: cfg.wkFinish ? cfg.workout.blocks.findIndex((b) => Math.abs(b.t0 + b.dur - cfg.wkFinish) < 0.5) : -1, log: [], sec: -1, bi: -1, p3: 0, beep: 4,
+    ramp: !!cfg.workout.ramp, shadowFtp: cfg.shadowFtp || 0, shadowW: cfg.shadowW || 0, shadowGone: false, rampDone: false, rampRes: null } : null;
   $('hud').classList.toggle('zen', !!wk?.zen); document.body.classList.toggle('zen', !!wk?.zen);
   $('hud').classList.toggle('workout', !!wk); $('hud').classList.toggle('wkgame', !!wk && !!cfg.wgame);
   $('wk').classList.toggle('hidden', !wk);
@@ -885,7 +909,7 @@ function launch(cfg, carry) {
   const gk = raceKind(cfg); // tijdrit en ploegentijdrit hebben hun eigen PR-spook
   const ghost = !training && !cfg.workout && P.ghostRace ? getGhost(n, `${track.id}|${gk === 'race' ? 'ghost' : gk + 'ghost'}|${cfg.laps}`) : null;
   let extra = {};
-  if (cfg.workout) extra = { mode: 'workout', timed: cfg.workout.total, wgame: !!cfg.wgame, wk: cfg.workout, wkFinish: cfg.wkFinish || 0 };
+  if (cfg.workout) extra = { mode: 'workout', timed: cfg.workout.total, wgame: !!cfg.wgame, wk: cfg.workout, wkFinish: cfg.wkFinish || 0, shadowW: cfg.shadowW || 0 };
   if (training) {
     const all = training.stages, i = training.idx;
     const next = all.slice(i + 1).find((s) => s.kind === 'stage');
@@ -1036,11 +1060,22 @@ function finishWorkout(partial = false) {
   const st = store.stats;
   st.km += Math.max(0, r.stats.km || 0); st.xp += Math.round((log.length / 60) * 3);
   if (wk.game && r.me.finished && r.riders.length > 1) { st.races++; if (r.me.rank === 1) st.wins++; }
+  if (wk.ramp && !wk.rampDone && log.length > RAMP_WARM + 60) rampEnd(); // gestopt via het menu: toch een uitslag
+  noteEfforts(r, log.map((e) => e.p), wk.rampRes);
   r.savePower(); save();
   if (wk.game && r.me.finished) { audio.sfx('lap'); showResults(); return; } // game: eerst de uitslag (met jury), de nabespreking zit eronder
   audio.sfx('finish'); if (!partial) renderer.party();
   showWkSummary();
 }
+// eFTP: na elke echte rit (met trainer) de beste inspanningen bewaren; een ramptest telt apart mee.
+function noteEfforts(r, secs, ramp = null) {
+  if (r.ns !== 'real' || r.effortsNoted) return;
+  r.effortsNoted = true;
+  store.efforts = addRide(store.efforts, bestEfforts(secs), Date.now(), ramp && ramp.ftp ? { ftp: ramp.ftp } : null);
+}
+// Lijkt je FTP gestegen? Een regel met een knop om hem over te nemen (in de uitslag en de nabespreking).
+const ftpTipHtml = () => { const e = estimate(store.efforts); return improved(e, P.ftp) ? `<p class="ftp-tip">📈 Je FTP lijkt gestegen: <b>${e.ftp} W</b> (was ${P.ftp} W, uit ${esc(e.src)}). <button class="ghost" id="ov-ftp" data-ftp="${e.ftp}">Overnemen</button></p>` : ''; };
+function wireFtpTip() { const b = $('ov-ftp'); if (b) b.onclick = () => { P.ftp = +b.dataset.ftp; save(); $('p-ftp').value = P.ftp; b.parentElement.innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
 // Nabespreking van de workout (ook bereikbaar vanaf de uitslag in de Game-modus).
 function showWkSummary() {
   const r = race, w = wk.w, log = wk.log, partial = wk.partial;
@@ -1061,6 +1096,7 @@ function showWkSummary() {
   });
   const zone = nAll ? Math.round((inAll / nAll) * 100) : null;
   overlay(`<h2>${partial ? '⏹ Workout gestopt' : '✅ Workout klaar!'}</h2><p class="rv-sub">${esc(w.name)} · ${clock(log.length)}${partial ? ` van ${clock(w.total)}` : ''}${zone != null ? ` · ${zone}% in de zone` : ''}</p>
+    ${wk.ramp && wk.rampRes ? rampHtml(wk) : ''}${ftpTipHtml()}
     <canvas id="wk-sum-chart" width="1200" height="220" style="width:100%;height:auto;border-radius:12px;background:#0d0626"></canvas>
     <div class="statgrid">
       <div><b>${Math.round(m.avg)} W</b>gemiddeld</div><div><b>${Math.round(m.np)} W</b>NP</div><div><b>${m.if.toFixed(2)}</b>IF</div><div><b>${Math.round(m.tss)}</b>TSS</div>
@@ -1082,7 +1118,16 @@ function showWkSummary() {
   }
   if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
   $('ov-quit').onclick = quitToMenu;
+  wireFtpTip();
+  if ($('ov-rampftp')) $('ov-rampftp').onclick = (e) => { P.ftp = +e.target.dataset.ftp; save(); $('p-ftp').value = P.ftp; e.target.outerHTML = `<b>✓ Je FTP is nu ${P.ftp} W</b>`; };
   wireSave(r);
+}
+// Uitslag van de ramptest: beste minuut, nieuwe FTP, en of je je schaduw versloeg.
+function rampHtml(w) {
+  const res = w.rampRes, demo = race.ns === 'demo', up = res.ftp - P.ftp;
+  return `<div class="ramp-res"><div><b>${res.best1} W</b>beste minuut</div><div><b>${res.ftp} W</b>FTP (75%)</div><div><b>${up >= 0 ? '+' : ''}${up} W</b>t.o.v. nu</div></div>
+    <p class="rv-sub">${w.shadowGone ? `👤 Schaduw (${w.shadowFtp} W) verslagen!` : `👤 Je schaduw (${w.shadowFtp} W) hield het langer vol: hij haakte af bij ${w.shadowW} W.`}</p>
+    ${demo ? '<p class="small">Demo: je FTP wordt niet aangepast.</p>' : res.ftp && res.ftp !== P.ftp ? `<div class="menu"><button class="big" id="ov-rampftp" data-ftp="${res.ftp}">Opslaan als mijn FTP (${res.ftp} W)</button></div>` : ''}`;
 }
 
 // Uitslag in stappen: eerst de voorlopige uitslag (zonder jury), dan de jurybeslissing per renner,
@@ -1177,6 +1222,7 @@ function showResults(jump) {
         ${r.rubber ? '<p class="small">Rubber banding stond aan: tijden uit deze race tellen niet voor records.</p>' : ''}
         ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
         <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
+        ${ftpTipHtml()}
         <div class="menu">${buttons()}</div>`;
     }
     const card = $('overlay-card');
@@ -1192,6 +1238,7 @@ function showResults(jump) {
     if ($('ov-room')) $('ov-room').onclick = () => { endRace(); show('setup'); renderSetup(); };
     if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
     if ($('ov-quit')) $('ov-quit').onclick = quitToMenu;
+    wireFtpTip();
     wireSave(r);
   };
   rerenderResults = render;
@@ -1433,4 +1480,4 @@ if (rcCode) { $('rc-code').value = rcCode.toUpperCase(); show('remote'); }
 if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); show('join'); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (HOSTED) $('b-copy').textContent = 'Code kopiëren';
-window.__wb = { get race() { return race; }, sel, trainer, sterzo, hrm, gyro, remote, rc, renderer, store }; // voor testen/debuggen
+window.__wb = { get race() { return race; }, get wk() { return wk; }, sel, trainer, sterzo, hrm, gyro, remote, rc, renderer, store }; // voor testen/debuggen

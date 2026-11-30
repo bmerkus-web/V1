@@ -171,6 +171,7 @@ export function plannedTss(w, ftp) {
 }
 
 // ---------- ingebouwde workouts ----------
+import { rampWorkout } from './ftp.js';
 const S = (dur, f, extra = {}) => ({ dur, a: f, b: f, kind: 'steady', ...extra });
 const R = (dur, a, b, kind) => ({ dur, a, b, kind });
 const reps = (n, ...bs) => Array.from({ length: n }, () => bs.map((b) => ({ ...b }))).flat();
@@ -193,6 +194,7 @@ export const BUILTIN = [
   { id: 'b-ou', name: 'Over-unders 3×12', desc: 'Afwisselend net boven en net onder je drempel.', unit: 'ftp',
     blocks: [R(600, 0.5, 0.75, 'warm'), ...[0, 1, 2].flatMap((k) => [...reps(4, S(90, 1.05), S(90, 0.9)), ...(k < 2 ? [S(300, 0.55, { kind: 'off' })] : [])]), R(480, 0.6, 0.4, 'cool')],
     cues: [{ t: 600, text: 'Over: even door de pijn. Under: herstellen op tempo', dur: 8 }] },
+  rampWorkout(), // FTP-ramptest (zie ftp.js)
 ].map(finish);
 
 // ---------- opslag van eigen workouts ----------
