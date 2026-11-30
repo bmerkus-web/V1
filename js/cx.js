@@ -449,7 +449,6 @@ export const BOS_DEF = {
     { leg: 14, at: 3, len: 55, type: 'rails', from: 0.55, to: -1.35, tram: 14 }, // tramspoor bijna evenwijdig over het pad, de tram staat aan het eind erop
     { leg: 19, at: 20, type: 'plank' }, { leg: 19, at: 24, type: 'plank' },
     { leg: 0, at: 118, len: 1.6, type: 'toerist', x: -0.28, w: 0.2 }, { leg: 0, at: 140, len: 1.6, type: 'toerist', x: 0.3, w: 0.2 }, // toeristen op de boulevard
-    { leg: 2, at: 6, len: 1.6, type: 'toerist', x: 0.12, w: 0.2 },
     { leg: 13, at: 30, len: 1.6, type: 'toerist', x: -0.2, w: 0.2 },
     { leg: 19, at: 46, len: 1.6, type: 'toerist', x: 0.2, w: 0.2 },
   ],
@@ -464,8 +463,8 @@ export const BOS_DEF = {
       [12, 10, -1, 'kids', 1], [12, 34, 1, 'kids', 1], [12, 62, -1, 'kids', 1], [12, 90, 1, 'kids', 1],
       [15, 10, -1, 'blossom', 2], [15, 22, -1, 'blossom', 4], [17, 6, 1, 'blossom', 3], [18, 8, -1, 'blossom', 2], [18, 30, 1, 'blossom', 3], [18, 52, -1, 'blossom', 2],
     ],
-    onDeck: [[2, 12.4, 16.4, 1, 'fans']], // publiek op de treden
-    rowsHigh: [[2, 26, 34, 7, 'amfi', 1.2]], // zitrijen langs het podium, op dezelfde hoogte // zitrijen van het Bostheater langs de trap en het podium
+    onDeck: [[2, 12.4, 16.4, 1, 'fans'], [2, 22, 38, 2.2, 'fans']], // publiek op de treden en voor de tribunes op het podium
+    rowsHigh: [[2, 29, 30, 7, 'amfi', 1.2]], // één tribune aan elke kant van het podium, op dezelfde hoogte // zitrijen van het Bostheater langs de trap en het podium
     rows: [[13, 4, 46, 5, 'paal', 0.2], [12, 6, 130, 9, 'goat', 1.5], [12, 10, 130, 13, 'goat2', 5]], // Amsterdammertjes langs de klinkers, geitjes in de wei
     free: [[-120, 52, 'boat'], [-40, 46, 'boat'], [-15, 58, 'boat'], [150, 45, 'boat'], [250, 57, 'boat'], // roeiers op de Bosbaan
       [128, 20, 'dam'], [126, 37, 'wallen'], // aan het eind van de finishstraat, recht voor je neus voor de bocht
