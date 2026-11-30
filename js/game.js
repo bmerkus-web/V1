@@ -365,7 +365,10 @@ export class Race {
     if (!auto) {
       // Zonder stuurhulp duwt de bocht je naar buiten; mét stuurhulp blijf je vanzelf op de weg.
       if (!this.profile.assist && !this.track.m7) r.x -= seg.curve * r.v * r.v * 0.0055 * dt; // veldrit: zie hierboven (rechtdoor)
-      else if (Math.abs(r.x) > this.track.wAt(r.dist) - 0.02 && Math.abs(steer) < 0.15 && !r.onCut) r.x -= Math.sign(r.x) * 0.5 * dt;
+      else if (!r.onCut) { // stuurhulp: een vangrail langs de rand van de weg, ook als je blijft sturen
+        const edge = this.track.wAt(r.dist) - 0.02;
+        if (Math.abs(r.x) > edge) r.x = Math.abs(steer) < 0.15 || !this.profile.assist ? r.x - Math.sign(r.x) * Math.min(Math.abs(r.x) - edge, 0.5 * dt) : Math.sign(r.x) * edge; // vangrail alleen met stuurhulp
+      }
     }
     // Bij een short cut is er meer berm (ook aan de buitenkant van het pad).
     const lim = seg.cut ? 1.7 : 1.45;
