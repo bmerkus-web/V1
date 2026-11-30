@@ -470,8 +470,14 @@ export class Race {
     }
     const prev = r.dist;
     r.v = stepSpeed(r, power, seg.grade, dt, pull);
-    if (this.track.m7) this._cxStep(r, seg, dt, power); // veldrit: springen, rennen, klap tegen balk of trap
-    else if (seg.stairs) r.v = Math.min(r.v, STAIRS_V);
+    // veldrit: springen, rennen, klap tegen balk of trap
+    if (this.track.m7) this._cxStep(r, seg, dt, power);
+    else {
+      // op de weg alleen de sprong zelf
+      if (r.hopCd > 0) r.hopCd -= dt;
+      if (r.hopT > 0) { r.hopT -= dt; r.hopAge = (r.hopAge || 0) + dt; }
+      if (seg.stairs) r.v = Math.min(r.v, STAIRS_V);
+    }
     // Voortgang t.o.v. je snelheid: lijn in de bocht, short cut, berm en groene trui.
     const viaCut = r.onCut && r.cutValid;
     r.line = 1 / (1 - (viaCut ? r.x : clamp(r.x, -w, w)) * seg.curve * LINE_K) - 1;
@@ -560,6 +566,7 @@ export class Race {
       const dd = mod(r.dist - h.d + this.L / 2, this.L) - this.L / 2;
       const hw = type === 'glue' ? 0.2 : (type === 'wall' ? WALL_W : TACKS_W) + 0.05;
       if (Math.abs(dd) >= 1.8 || Math.abs(h.x - r.x) >= hw) continue;
+      if (type === 'tacks' && r.hopT > 0) continue; // eroverheen gesprongen
       if (type === 'glue') {
         h.gone = true;
         this.room?.send({ t: 'hazgone', hid: h.id });
@@ -614,7 +621,7 @@ export class Race {
         this._startGhost('seg', `${id}|segghost|${z.id}`, 'PR ' + z.name, this.zoneGhost[z.id].base);
         this.activeZone = { zone: z, t0: this.time, pr: getTime(this.ns, `${id}|seg|${z.id}`) };
         this.emit('sfx', 'zone');
-        this.emit('banner', { text: ({ sprint: '⚡ SPRINT: ', climb: '⛰️ KLIM: ', cobble: '🪨 KASSEIEN: ' }[z.type]) + z.name, sub: this.activeZone.pr ? 'PR ' + fmtTime(this.activeZone.pr) : 'Zet een eerste tijd!', color: { sprint: '#39ffb0', climb: '#ff7b1c', cobble: '#d9d2e6' }[z.type] });
+        this.emit('banner', { text: ({ sprint: '⚡ SPRINT: ', climb: '⛰️ KLIM: ', cobble: '🪨 KASSEIEN: ' }[z.type]) + z.name, sub: this.activeZone.pr ? 'PR ' + fmtTime(this.activeZone.pr) : 'Zet een eerste tijd!', color: { sprint: this.track.theme?.sprint || '#39ffb0', climb: '#ff7b1c', cobble: '#d9d2e6' }[z.type] });
       }
       if (m0 < z.end && m1 >= z.end && this.zoneStart[z.id] != null) {
         const t = this.time - this.zoneStart[z.id];
@@ -1107,7 +1114,9 @@ export class Race {
   }
   // Overal: snel genoeg = springen, langzamer = afstappen (je kunt dus ook het hele parcours rennen). Bij een trap: afstappen. Al aan het rennen: weer opstappen.
   hop(r = this.me) {
-    if (!this.track.m7 || !r || r.finished || this.state !== 'race' || r.hopT > 0 || r.hopCd > 0) return;
+    if (!r || r.finished || this.state !== 'race' || r.hopT > 0 || r.hopCd > 0) return;
+    // Op de weg: een korte sprong, zonder afstappen. Alleen over punaises doet hij iets.
+    if (!this.track.m7) { r.hopT = AIR; r.hopAge = 0; r.hopCd = AIR + 0.05; if (r === this.me) this.emit('sfx', 'hop'); return; }
     const a = this._cxAhead(r), me = r === this.me;
     if (r.run) { r.run = false; r.remountT = 0.3; r.hopCd = 0.3; if (me) this.emit('sfx', 'tick'); return; } // opstappen kan altijd; vlak voor een balk of de trap volgt dan gewoon de klap
     if (a.stairs != null || r.v < JUMP_V) { r.run = true; r.hopCd = 0.3; r.v = Math.min(r.v, RUN_V + 1.2); if (me) this.emit('sfx', 'tick'); return; }

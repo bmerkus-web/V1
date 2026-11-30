@@ -469,7 +469,7 @@ export function parseZwiftPad(bytes) {
       out.item = on(4) || on(3) || on(6); // A, Z, aan/uit-knop
       out.up = on(7); // zijknop rechts = zwaarder
       out.elbow = on(2); // Y
-      out.hop = on(5); // B: springen (veldrit); elders het elleboogje
+      out.hop = on(5); // B: springen
       out.right = paddle;
     } else {
       out.left = on(3) ? 1 : paddle; // pijl links of flipper
@@ -486,7 +486,7 @@ export function parseZwiftPad(bytes) {
   } else { // Zwift Ride / Click v2: bitmasker, 0 = ingedrukt
     if (!m.has(1)) return null;
     // Elk knopje werkt ook los: links ←/→ sturen, ↑ power-up, ↓ elleboogje;
-    // rechts Z/A sturen, Y power-up, B springen (veldrit; elders het elleboogje). De schakelknoppen: links = lichter, rechts = zwaarder.
+    // rechts Z/A sturen, Y power-up, B springen. De schakelknoppen: links = lichter, rechts = zwaarder.
     const map = m.get(1), p = (k) => (map & RIDE_BITS[k]) === 0;
     out.left = p('left') || p('z') ? 1 : 0;
     out.la = p('left');

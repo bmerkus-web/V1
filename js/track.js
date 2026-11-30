@@ -90,6 +90,7 @@ export const TRACK_DEFS = [
       grass: ['#101a3d', '#0c1533'],
       road: ['#1d2333', '#191f2d'],
       rumble: ['#39ffb0', '#101a3d'],
+      sprint: '#ff3fa4', // de berm is hier groen, dus sprints krijgen een andere kleur
       lane: '#ff5fd2',
       fog: '#39d0c8',
       scenery: ['antenna', 'dome', 'rocketpad', 'lamp', 'crystal', 'billboard'],
@@ -166,7 +167,7 @@ function build(def) {
   }
   for (const z of zones) {
     for (let k = z.start / SEG; k < z.end / SEG; k++) segs[k].zone = z.type;
-    segs[z.start / SEG].arch = { text: z.name.toUpperCase(), color: z.type === 'sprint' ? '#39ffb0' : '#ff7b1c' };
+    segs[z.start / SEG].arch = { text: z.name.toUpperCase(), color: z.type === 'sprint' ? def.theme.sprint || '#39ffb0' : '#ff7b1c' };
     segs[z.end / SEG - 1].arch = { text: 'EINDE ' + (z.type === 'sprint' ? 'SPRINT' : 'KLIM'), color: '#f5f5ff' };
   }
   // Kasseienstroken: smallere weg (met een overgang van COBBLE_TAPER m), eigen segment en bogen.

@@ -1956,3 +1956,27 @@ test('Zwift-knoppen: welke knop is ingedrukt en aan welke kant (voor het koppels
   assert.deepEqual(padKeys(u(0x37, 0x08, 0, 0x10, 1)), [{ k: '+', side: 'R' }]);
   assert.deepEqual(padKeys(u(0x19, 0x10, 80)), []);
 });
+
+test('Springen op de weg: alleen over punaises doet het iets', async () => {
+  const { Race } = await import('../js/game.js');
+  const mk = () => { const r = new Race({ track: getTrack('polder'), laps: 2, seed: 1, room: null, isHost: true, ns: 'demo',
+    riders: [{ id: 'p0', name: 'A', color: '#fff', kind: 'me' }, { id: 'b0', name: 'B', color: '#000', kind: 'bot', skill: 0.5 }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+    r.countdown = 0; r.update(0.04); r.me.dist = 300; r.me.v = 10; r.me.x = 0; r.me.fx.antilek = 0; r.me.fx.flat = 0; return r; };
+  const tacks = (r) => r.hazards.push({ type: 'tacks', id: 'h1', d: r.me.dist + 0.5, x: 0, owner: 'b0', age: 5, life: 20, hitBy: [] });
+  // niet springen: lek
+  const a = mk(); tacks(a); a._stepLocal(a.me, 200, 0, 0.05, false);
+  assert.ok(a.me.fx.flat > 0, 'zonder sprong een lek');
+  // wel springen: je vliegt eroverheen
+  const b = mk(); b.hop(); assert.ok(b.me.hopT > 0, 'springen kan ook op de weg'); assert.ok(!b.me.run, 'op de weg niet afstappen');
+  tacks(b); b._stepLocal(b.me, 200, 0, 0.05, false);
+  assert.ok(!(b.me.fx.flat > 0), 'in de lucht geen lek');
+  // een muur blijf je raken
+  const c = mk(); c.hop(); c.hazards.push({ type: 'wall', id: 'w1', d: c.me.dist + 0.5, x: 0, owner: 'b0', age: 5, life: 20, hitBy: [], front: true }); const v0 = c.me.v; c._stepLocal(c.me, 200, 0, 0.05, false);
+  assert.ok(c.me.v < v0 * 0.9, 'springen helpt niet tegen een muur');
+  // de sprong duurt even en kan niet meteen opnieuw
+  const d = mk(); d.hop(); const t0 = d.me.hopT; d.hop(); assert.equal(d.me.hopT, t0);
+  for (let i = 0; i < 20; i++) d.update(0.04);
+  assert.ok(!(d.me.hopT > 0), 'weer geland');
+});

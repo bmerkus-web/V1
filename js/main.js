@@ -221,7 +221,6 @@ $('b-pads').onclick = async () => {
       a.item = a.item || a.up || a.down; // geen virtueel schakelen: schakelknoppen = power-up
       a.up = a.down = false;
     } else a.up = a.down = false;
-    if (!race?.track?.m7) { a.elbow = a.elbow || a.hop; a.hop = false; } // B = springen op de veldrit, elders het elleboogje
     if (a.la && steerKind() !== 'buttons') { a.elbow = true; a.left = 0; } // stuur je met de Sterzo of telefoon, dan is ◀ links het elleboogje (de arm gaat naar links)
     input.setPad(pad, a.left, a.right);
     if (a.hop && !was.hop) input.trigger('hop');
@@ -231,8 +230,8 @@ $('b-pads').onclick = async () => {
     if (a.down && !was.down) input.trigger('gearDown');
     // Koppelscherm: laat zien welke knop het was en wat hij doet.
     if (keys.length && !race) {
-      const k = keys[0].k, b = raw.hop;
-      const act = a.hop ? 'springen' : a.item ? 'power-up' : a.elbow ? (b ? 'elleboogje (veldrit: springen)' : 'elleboogje') : a.up ? 'zwaarder' : a.down ? 'lichter' : a.left > 0 ? 'sturen links' : a.right > 0 ? 'sturen rechts' : '';
+      const k = keys[0].k;
+      const act = a.hop ? 'springen' : a.item ? 'power-up' : a.elbow ? 'elleboogje' : a.up ? 'zwaarder' : a.down ? 'lichter' : a.left > 0 ? 'sturen links' : a.right > 0 ? 'sturen rechts' : '';
       if (act) { padHint = { text: `${k} = ${act}`, at: performance.now() }; devStatus(); setTimeout(devStatus, 5100); }
     }
     was = a;
@@ -309,7 +308,7 @@ async function showRemoteInfo() {
 setInterval(() => {
   if (!remote.connected) return;
   const me = race?.me, it = me?.item ? ITEMS[me.item] : null;
-  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift });
+  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, hp: race && me ? hopIcon(race, me) : '🐇' });
 }, 200);
 
 // ---------- remote stuur: op de telefoon ----------
@@ -331,6 +330,10 @@ $('rc-go').onclick = async () => {
   rcRender(); rcSteerLoop();
   toast('📲 Remote stuur verbonden! Zet je telefoon vast op je stuur; rechtdoor is het midden.' + note);
 };
+function hopIcon(r, me) {
+  if (!r.track.m7 || !me) return '🐇';
+  return me.run ? '🚲' : r._cxAhead(me).stairs != null || me.v < JUMP_V ? '🏃' : '🐇';
+}
 function rcRender() {
   const st = rc.state || {}, ok = rc.connected;
   $('rc-status').textContent = ok ? `✓ Remote stuur · ${rc.code}` : 'Verbinding kwijt – opnieuw verbinden…';
@@ -341,10 +344,11 @@ function rcRender() {
   b.classList.toggle('has', !!st.it && !st.spin); b.classList.toggle('spin', !!st.spin);
   const gear = !!(st.wk || st.vs);
   for (const g of document.querySelectorAll('#rc .rc-gear')) g.classList.toggle('hidden', !gear);
-  document.querySelector('#rc [data-a=gearDown]').textContent = st.wk ? '−5%' : 'lichter';
-  document.querySelector('#rc [data-a=gearUp]').textContent = st.wk ? '+5%' : 'zwaarder';
+  document.querySelector('#rc [data-a=gearDown]').textContent = st.wk ? '−5%' : '−';
+  document.querySelector('#rc [data-a=gearUp]').textContent = st.wk ? '+5%' : '+';
+  // Grote knop links: springen (zoals op de tablet de 🐇/🏃/🚲).
+  $('rc-act-i').textContent = st.hp || '🐇';
   $('rc-gyro').classList.toggle('off', !(rc.useGyro && gyro.on));
-  $('rc-gyro').textContent = rc.useGyro && gyro.on ? '🧭 sturen' : '🧭 uit';
 }
 rc.onstate = rc.onstatus = () => { if (!$('rc').classList.contains('hidden')) rcRender(); };
 function rcSteerLoop() {
@@ -362,6 +366,7 @@ function rcButton(el, fn) {
 }
 rcButton($('rc-item'), () => rc.press('item'));
 for (const el of document.querySelectorAll('#rc [data-a]')) rcButton(el, () => rc.press(el.dataset.a));
+rcButton($('rc-fs'), () => toggleFullscreen());
 rcButton($('rc-center'), () => { gyro.calibrate(); toast('Stuur staat nu recht'); });
 rcButton($('rc-gyro'), async () => {
   if (rc.useGyro && gyro.on) rc.useGyro = false;
@@ -418,7 +423,7 @@ function drawProfile(cv, track, dots) {
   const Y = (y) => h - 5 - ((y - lo) / span) * (h - 14);
   for (let i = 0; i < track.n; i++) {
     const s = track.segs[i], x = (i / track.n) * w;
-    c.fillStyle = s.zone === 'sprint' ? '#39ffb0' : s.zone === 'climb' ? (s.cobble ? '#c9631a' : '#ff7b1c') : s.cobble ? '#b8b0c8' : '#7a5cff';
+    c.fillStyle = s.zone === 'sprint' ? track.theme?.sprint || '#39ffb0' : s.zone === 'climb' ? (s.cobble ? '#c9631a' : '#ff7b1c') : s.cobble ? '#b8b0c8' : '#7a5cff';
     c.fillRect(x, Y(s.y1), w / track.n + 1, h);
   }
   if (dots) dots.Y = Y;
@@ -885,7 +890,7 @@ const getSteer = (dt) => (wk?.zen && race ? clamp(-race.me.x * 2.5, -1, 1) : cla
 let profDots = {};
 const PHONE = matchMedia('(max-height: 500px) and (orientation: landscape)'); // zelfde grens als in styles.css
 function startRace(cfg) {
-  rideShot = null; lobbyReady = false; rerenderResults = null;
+  rideShots = []; lobbyReady = false; rerenderResults = null;
   audio.clearUserTrack(); // elke race begint met het nummer van de baan
   if (gyro.on) gyro.calibrate(); // telefoonstuur: zoals je hem nu houdt is rechtdoor
   wk = cfg.workout ? { w: cfg.workout, mode: cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'), bias: 0, erg: store.wkErg ?? true, zen: !!cfg.zen, game: !!cfg.wgame,
@@ -1006,8 +1011,8 @@ function hideOverlay() { $('overlay').classList.add('hidden'); clearInterval(res
 
 // Rit als .tcx-bestand opslaan; dat bestand kun je bij Strava uploaden.
 const SAVE_BTN = '<button class="ghost" id="ov-save">💾 Rit opslaan voor Strava</button>';
-const SHOT_BTN = '<button class="ghost" id="ov-shot">📸 Ritfoto opslaan</button>';
-let rideShot = null; // momentopname net na de start
+const SHOT_BTN = '<button class="ghost" id="ov-shot">📸 Ritfoto\'s</button>';
+let rideShots = []; // momentopnames: kort na de start, halverwege en bij de finish
 
 function download(blob, name) {
   const a = document.createElement('a');
@@ -1016,22 +1021,37 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-function rideImage(r) {
+function rideImages(r) {
   const st = r.stats, me = r.me, secs = st.secs.length;
   const avgP = secs ? st.secs.reduce((a, w) => a + w, 0) / secs : 0;
   const when = new Date(r.startedAt || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
   const where = r.wkName ? `Workout · ${r.wkName}` : r.training ? `Training · ${training ? training.count : ''} etappes` : r.track.name;
   const stats = [[`${(st.km || 0).toFixed(1)} km`, 'afstand'], [fmtTime(secs, 0), 'tijd'], [`${Math.round(avgP)} W`, 'gemiddeld'], [`${Math.round(st.hm || 0)} m`, 'hoogtemeters']];
   if (me.finished && r.riders.length > 1) stats.push([`${me.rank}/${r.riders.length}`, 'plaats']);
-  return compose(rideShot || (r.zenShot ? r.zenShot : grab($('game'))), `${where} · ${when}`, stats); // te vroeg gestopt: het beeld van nu
+  const shots = r.zenShot ? [r.zenShot] : rideShots.slice(0, 3);
+  if (!r.zenShot && shots.length < 3) shots.push(grab($('game'))); // ontbreekt er nog een: het beeld van nu
+  if (!shots.length) shots.push(grab($('game')));
+  return shots.map((s) => compose(s, `${where} · ${when}`, stats));
 }
 const canSave = (r) => r.ns === 'real' && r.stats.log.length > 5;
 function wireSave(r) {
   const sb = $('ov-shot');
-  if (sb) sb.onclick = () => rideImage(r).toBlob((blob) => {
-    download(blob, tcxFilename(r.startedAt || Date.now()).replace('.tcx', '.jpg'));
-    sb.textContent = '📸 Ritfoto opgeslagen ✓';
-  }, 'image/jpeg', 0.92);
+  // Eerst een voorbeeld van de foto's; per foto kies je of je hem downloadt.
+  if (sb) sb.onclick = () => {
+    const box = document.createElement('div');
+    box.className = 'shots';
+    rideImages(r).forEach((c, i, all) => {
+      const f = document.createElement('figure'), b = document.createElement('button');
+      b.className = 'ghost'; b.textContent = '⬇ Download';
+      b.onclick = () => c.toBlob((blob) => {
+        download(blob, tcxFilename(r.startedAt || Date.now()).replace('.tcx', all.length > 1 ? `-${i + 1}.jpg` : '.jpg'));
+        b.textContent = '✓ Gedownload';
+      }, 'image/jpeg', 0.92);
+      f.append(c, b);
+      box.append(f);
+    });
+    sb.replaceWith(box);
+  };
   const b = $('ov-save');
   if (!b) return;
   b.onclick = () => {
@@ -1380,8 +1400,8 @@ function hud(dt) {
     : gain > 0 ? `↪ BINNENBOCHT +${(gain * 100).toFixed(0)}%` : `BUITENBOCHT −${(-gain * 100).toFixed(0)}%`);
   setText($('h-tot'), `${(r.stats.km || 0).toFixed(2)} km · ${Math.round(r.stats.hm || 0)} hm`);
   setText($('h-item-n'), me.item ? ITEMS[me.item].name : 'spatie');
-  $('h-hop').classList.toggle('hidden', !r.track.m7); // veldrit: de knop laat zien wat hij nu doet
-  if (r.track.m7) { const a = r._cxAhead(me); setText($('h-hop'), me.run ? '🚲' : a.stairs != null || me.v < JUMP_V ? '🏃' : '🐇'); }
+  // De springknop zit overal; op de veldrit laat hij zien wat hij nu doet (springen, afstappen of opstappen).
+  setText($('h-hop'), hopIcon(r, me));
   const d = $('h-delta');
   if (r.ghostDelta != null) {
     setText(d, `${fmtDelta(r.ghostDelta)} vs PR ${r.ghostLabel}`);
@@ -1392,7 +1412,7 @@ function hud(dt) {
   if (r.activeZone) {
     const a = r.activeZone;
     setText(z, `${a.zone.name} ${fmtTime(r.time - a.t0)}${a.pr ? ' · PR ' + fmtTime(a.pr) : ''}`);
-    z.style.borderColor = a.zone.type === 'sprint' ? '#39ffb0' : '#ff7b1c';
+    z.style.borderColor = a.zone.type === 'sprint' ? r.track.theme?.sprint || '#39ffb0' : '#ff7b1c';
   }
   // Op een telefoon: alleen de koploper en wie vlak voor en achter je rijdt.
   // Ploegentijdrit: alleen je eigen ploeg, met het verschil tot jullie voorste renner.
@@ -1477,10 +1497,13 @@ function frame(now) {
   boxTick(frameDt);
   // Ritfoto: kort na de start (bij een training: na de start van de eerste etappe), op een moment
   // dat er iemand vlak voor je rijdt; lukt dat niet binnen 12 seconden, dan alsnog.
-  if (!rideShot && race.state === 'race' && !race.free && !wk?.zen) {
+  // Daarna nog twee: halverwege en vlak na de finish.
+  if (rideShots.length < 3 && (race.state === 'race' || race.state === 'done') && !race.free && !wk?.zen) {
     const t = race.time - race.t0, me = race.me;
     const ahead = race.riders.some((o) => o !== me && o.dist - me.dist > 3 && o.dist - me.dist < 40);
-    if ((t >= 3 && ahead) || t >= 12) rideShot = grab($('game'));
+    if (!rideShots.length) { if ((t >= 3 && ahead) || t >= 12) rideShots.push(grab($('game'))); }
+    else if (rideShots.length === 1) { if (me.dist >= 0.5 * race.total && (ahead || me.dist >= 0.6 * race.total)) rideShots.push(grab($('game'))); }
+    else if (me.finished && race.time - me.finishTime >= 0.8) rideShots.push(grab($('game')));
   }
   hud(frameDt);
 }

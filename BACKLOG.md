@@ -35,9 +35,8 @@ Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
 | WB-59 | Moddermolen (veldrit): af en toe nog een hapering op de iPhone (demo-modus). Uitzoeken met een profiel op het toestel; mogelijke oorzaken: geheugen opruimen door tijdelijke objecten per beeld (lijsten, punten), of de vloer op de grafische chip laten tekenen. | zelf | S |
-| WB-60 | Veldrit vervolg: vallen bij een klap tegen een balk; extreme modder waar je beter rent (fietsen = grote kans op vallen naast een dun spoor); springen ook op de wegbanen (drempels, lijm, punaises, short cut). | zelf | M |
+| WB-60 | Veldrit vervolg: vallen bij een klap tegen een balk; extreme modder waar je beter rent (fietsen = grote kans op vallen naast een dun spoor); springen ook op de wegbanen (drempels, lijm, short cut; over punaises kan al). | zelf | M |
 | WB-58 | Bochten met decor: kruispunt met 90-gradenbocht (zijweg, afgesloten weg rechtdoor met dranghekken), rotonde (eiland, zijwegen met hekken), haarspeld met parallelle weg en tegenliggers; horizon die meedraait met de bocht, decor aan de buitenkant snel en binnenkant langzaam; snelheid omlaag in scherpe bochten. Eerst proefanimatie van het kruispunt. | zelf | M |
-| WB-73 | Na testrit (zelf): remote stuur op de telefoon met dezelfde pictogrammen als de tablet, grote spring-/afstapknop links (even groot als de power-upknop), de rest ertussen of erboven, knop voor volledig scherm; sprintzone in de Kosmodroom een eigen kleur (nu gelijk aan de berm); "Foto downloaden" eerst een voorbeeld met 3 foto's, per foto kiezen. Eerst als proef. | zelf | M |
 | WB-57 | Veldritbaan (testbaan Moddermolen staat er; nog te doen): korte rondes op tijd met bel voor de laatste ronde, lint als baanrand, gras/modder (met snel spoor)/zand, balken springen op het goede moment, trap met afstappen en lopen, vliegbrug, materiaalpost met modder op je fiets, Zandkoning-trui; later Modderspat en een kermis-hardstyle Clubsound. In stappen bouwen. | zelf | L |
 | WB-10 | Lichte weergave voor oude tablets: minder decor en minder ver vooruit tekenen. | zelf (zorg over oude tablet) | S |
 | WB-11 | Bluetooth-presentatieklikker als power-up-knop (PageUp/PageDown en pijltjes koppelen). | idee | S |
@@ -94,6 +93,10 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 📲 Remote stuur op de telefoon (zelf): dezelfde pictogrammen als de tablet; grote springknop links, even groot als de power-upknop; II, ⛶ (nieuw), 🎵 ⏭, elleboogje, −/+, 🎯 en 🧭 ertussen
+- 🐇 Springen op wegparcours (zelf): de springknop zit overal (tablet, telefoon, Zwift B, J); op de weg een korte sprong zonder afstappen die alleen over punaises iets doet. B is nu overal springen
+- 🟣 Sprintkleur Kosmodroom (zelf): sprints roze, de berm blijft groen; de kleur staat per baan in het thema
+- 📸 Ritfoto's (zelf): eerst een voorbeeld van drie foto's (start, halverwege, finish), per foto een eigen downloadknop
 - 🪢 Rubber banding (zelf): een record telt per ronde, segment en race wel als de rubber band je in dat stuk niet hielp (bijv. omdat je vooraan reed), ook voor het spook en de klassementen
 - 👕 Truien (zelf): heb je groen én bolletjes, dan draagt je renner de laatst gewonnen trui (groen ging altijd voor, waardoor groen nooit weg leek en bolletjes niet aanging)
 - 🎛️ Zwift-knoppen (zelf): bij het koppelen zie je welke kant werkt (links/rechts) en wat de laatst ingedrukte knop doet, bijv. "B = springen". Een Click v2 heeft één verbinding voor beide knopjes; "tik voor nog één" verdwijnt dan
