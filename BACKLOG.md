@@ -73,7 +73,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-72 | Blitz-trainingsavontuur als onboarding: een korte speelse route die uitlegt wat de power-ups, de knoppen en de baanonderdelen doen (in plaats van uitleg in het spel zelf). | zelf | L |
+| WB-72 | Tour de Blitz (onboarding-quest, solo): kaart met gebieden (Polder, Vulkaan, Kosmodroom, Veldrit I en II, Pain Cave) en korte etappes van 1-2 min met 3 sterren; per gebied een baas; beloningen alleen voor jezelf (truienkast, titels), banen blijven vrij voor races. Garage met zijpaden (trainer, telefoon als stuur, Zwift Click, hartslag, demo op telefoon; telt niet mee voor unlocks). Pain Cave begint in zen, met een uitstapje op de Neon Polder met power-ups, en eindigt met de ramptest tegen je schaduw. Proef van de kaart: in de maak | zelf | L |
 | WB-66 | Toegankelijke racemodus: automatische lijnvoering (stuurhulp) in races en multiplayer voor wie alleen een trainer heeft, eventueel als aparte klasse; handmatig sturen blijft een vaardigheid. Keuze nog maken. | audit | M |
 | WB-67 | Kort beschermd na een zware treffer (Muur, Vuurpijl), zodat aanvallen niet vlak na elkaar landen; eventueel de klap iets milder. | audit | S |
 | WB-68 | Veldrit: aanwijzing "scherpe bocht over 30 m" (in plaats van alleen het hoogteprofiel onderin). | audit | S |
@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 📈 eFTP en FTP-ramptest (zelf): na elke echte rit en workout bewaart de game je beste minuut, 3, 5, 8, 12 en 20 minuten; eFTP = hoogste van 95% beste 20 min, het CP-model (3-20 min) en een ramptest, over 90 dagen. Bij je profiel staat je eFTP, en na een rit een melding als je FTP gestegen lijkt. Ramptest als workout (elke minuut 8% FTP zwaarder), in zen of op de baan met een schaduw op je huidige FTP, je eFTP, +3%, +5% of een eigen doel; de schaduw haakt af op FTP/0,75. Opgeven wordt herkend; uitslag met beste minuut, nieuwe FTP (75%) en een knop om op te slaan. Stuurhulp staat bij de ramptest altijd aan
 - 🌬️ Waaier in de Kosmodroom (zelf): Ruimtewind, 450 m in de laatste kilometer, wind van links (op de Neon Polder van rechts)
 - 🌬️ Waaiers op de wegbaan (zelf): een waaierstrook werkt als ondergrond (eerst op de Neon Polder: Polderwind, 450 m). De zijwind duwt je naar de luwe kant; de beste slipstream zit schuin achter een ander aan de kant uit de wind (recht erachter levert maar 30% op) en zonder dekking is het 8% zwaarder. Windstrepen dwars over het beeld, een windvlaag bij de start en bogen. Bots waaieren schuin uit: de kop aan de windkant
 - 🎭 Bostheater in Cross in het Bos (zelf): een korte, brede stenen trap (2,25 m, eigen klassement) met publiek op de treden; bovenaan rijd je door een hoge toneelboog (6,8 m) met rode gordijnen het podium op, met één tribune per kant op dezelfde hoogte en publiek ervoor; daarna rustig weer naar beneden. De toeristen voor de trap zijn weg

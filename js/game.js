@@ -177,7 +177,7 @@ export class Race {
   _mkRider(r, i) {
     const row = Math.floor(i / 3), col = i % 3;
     const rider = {
-      id: r.id, name: r.name, color: r.color, kind: r.kind, team: r.team ?? null, bib: r.bib ?? null,
+      id: r.id, name: r.name, color: r.color, kind: r.kind, team: r.team ?? null, bib: r.bib ?? null, shadow: !!r.shadow, // shadow: de schaduw in de ramptest
       dist: -3 - row * 4, x: [-0.5, 0, 0.5][col], v: 0, power: 0, cadence: 0, steer: 0,
       item: null, roulette: 0, bolts: 0, draft: false, mask: 0,
       fx: { boost: 0, slow: 0, shield: 0, storm: 0, magnet: 0, spin: 0, kwak: 0, bump: 0, sprint: 0, kom: 0, scooter: 0, tow: 0, flat: 0, wheel: 0, antilek: 0 },
@@ -1188,8 +1188,14 @@ export class Race {
       const L = this.byId(ai.takeoverOf);
       if (L && !L.finished && r.dist < L.dist + 6) p *= r.dist < L.dist ? 1.4 : 1.15; else ai.takeover = 0;
     }
+    if (r.shadow && this.wk) { // ramptest: de schaduw rijdt precies het doel (zoals jij op dat vermogen), tot hij afhaakt
+      const tg = this._wkTarget() ?? this.profile.ftp * 0.4, ftp = Math.max(80, this.profile.ftp);
+      if (!r.popped && this.shadowW && tg >= this.shadowW && this.time - this.t0 + this.wkOffset > 300) { r.popped = true; this.emit('shadow', r); }
+      const w = r.popped ? tg * 0.4 : tg;
+      p = this.profile.fair ? (w * REF_FTP) / ftp : (w * REF_KG) / clamp(this.profile.weight || REF_KG, 40, 150);
+    }
     r.power = p;
-    r.cadence = 85 + 10 * Math.sin(this.time * 0.2 + ai.ph);
+    r.cadence = r.popped ? 40 : 85 + 10 * Math.sin(this.time * 0.2 + ai.ph);
 
     ai.think -= dt;
     if (ai.think <= 0) {

@@ -438,3 +438,9 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 /* workout: knoppen en bliksemteller op één regel linksboven */
 #hud.workout .h-tl { display: flex; align-items: center; gap: 10px; }
 #hud.workout .h-btns, #hud.workout .h-tl #h-bolts { margin: 0; }
+/* ramptest-uitslag en FTP-tip */
+.ramp-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
+.ramp-res div { background: rgba(255, 209, 102, .1); border: 1px solid var(--gold); border-radius: 12px; padding: 10px; text-align: center; font-size: 13px; color: var(--dim); }
+.ramp-res b { display: block; font: italic 900 clamp(22px, 4vh, 32px) system-ui, sans-serif; color: var(--gold); }
+.ftp-tip { background: rgba(57, 255, 176, .1); border: 1px solid var(--green); border-radius: 12px; padding: 8px 12px; }
+.ftp-tip button { margin-left: 8px; padding: 4px 12px; }

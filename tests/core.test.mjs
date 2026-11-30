@@ -1823,3 +1823,45 @@ test('Waaiers: op de Neon Polder (wind van rechts) en in de Kosmodroom (wind van
     assert.ok(w.end < t.length - 50 && w.start > 100, `${id}: niet bij de start of finish`);
   }
 });
+
+test('eFTP: beste inspanningen per rit, schatting uit 20 min, CP-model of ramptest; oude ritten tellen niet', async () => {
+  const f = await import('../js/ftp.js');
+  // 25 min op 250 W met 5 min op 300 W erin
+  const secs = [...Array(600).fill(250), ...Array(300).fill(300), ...Array(600).fill(250)];
+  const b = f.bestEfforts(secs);
+  assert.equal(b[300], 300); assert.ok(b[1200] > 250 && b[1200] < 300); assert.equal(b[60], 300);
+  const now = Date.UTC(2026, 10, 30);
+  let list = f.addRide([], b, now - 5 * 864e5);
+  let e = f.estimate(list, now);
+  assert.ok(e && Math.abs(e.ftp - Math.round(0.95 * b[1200])) <= 1 + 0 || e.src === 'CP-model', `schatting ${JSON.stringify(e)}`);
+  // een korte rit zonder 20 minuten levert alleen iets op met genoeg duren voor het CP-model
+  assert.equal(f.estimate(f.addRide([], { 60: 400 }, now), now), null);
+  // CP-model: 3, 5, 8 en 12 minuten van iemand met CP 260 en W' 15 kJ
+  const cpb = Object.fromEntries([180, 300, 480, 720].map((d) => [d, Math.round(260 + 15000 / d)]));
+  e = f.estimate(f.addRide([], cpb, now), now);
+  assert.equal(e.src, 'CP-model'); assert.ok(Math.abs(e.ftp - Math.round(0.97 * 260)) <= 3, `CP ${e.ftp}`);
+  // ramptest telt mee; ritten van meer dan 90 dagen geleden niet
+  list = f.addRide(list, {}, now - 2 * 864e5, { ftp: 290 });
+  assert.equal(f.estimate(list, now).ftp, 290);
+  assert.equal(f.estimate(f.addRide([], b, now - 120 * 864e5), now), null);
+  assert.ok(f.improved({ ftp: 260 }, 250) && !f.improved({ ftp: 252 }, 250));
+});
+
+test('Ramptest: elke minuut 8% zwaarder, schaduw haakt af op FTP/0,75, opgeven herkennen, nieuwe FTP = 75% van de beste minuut', async () => {
+  const f = await import('../js/ftp.js');
+  const { finish, targetW, at } = await import('../js/workout.js');
+  const w = finish(f.rampWorkout()), ftp = 250;
+  assert.ok(w.ramp && w.blocks.length > 20);
+  assert.equal(targetW(w, at(w, 300 + 30).b, 30, ftp), Math.round((0.5 + 0.08) * ftp));
+  assert.equal(targetW(w, at(w, 300 + 60 + 30).b, 30, ftp), Math.round((0.5 + 0.16) * ftp), '20 W per minuut bij 250 W');
+  assert.equal(f.shadowLimit(240), 320);
+  const t = f.shadowTime(240, ftp), p = at(w, t + 1);
+  assert.ok(targetW(w, p.b, 1, ftp) >= 320 && targetW(w, at(w, t - 1).b, 59, ftp) < 320, 'schaduw haakt af op de eerste trede boven 320 W');
+  // rit: volgt het doel tot 340 W, dan stort hij in
+  const log = [];
+  for (let s = 0; s < 1200; s++) { const pp = at(w, s), tg = targetW(w, pp.b, pp.tIn, ftp); const gave = tg > 340 && s > 300; log.push({ t: s, p: gave ? tg * 0.5 : tg, tgt: tg, cad: gave ? 30 : 90 }); if (f.rampGaveUp(log)) break; }
+  const last = log[log.length - 1];
+  assert.ok(last.t < 1200 && last.tgt > 340, 'opgeven herkend');
+  const res = f.rampResult(log);
+  assert.ok(res.best1 >= 320 && res.best1 <= 340 && res.ftp === Math.round(res.best1 * 0.75), JSON.stringify(res));
+});
