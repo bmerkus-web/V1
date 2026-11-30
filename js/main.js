@@ -460,6 +460,7 @@ function renderSetup() {
   $('o-jury').parentElement.classList.toggle('hidden', wk_ || !!sel.ttt); // tijdrit en workout: er is geen jury
   $('o-fair-note').classList.toggle('hidden', wk_);
   document.querySelector('.ghosts').classList.toggle('hidden', wk_);
+  { const mo = $('more-opts'); mo.classList.toggle('hidden', ![...mo.children].some((el) => el.tagName !== 'SUMMARY' && !el.classList.contains('hidden'))); } // niets te kiezen: dan ook geen uitklapper
   $('o-erg').checked = store.wkErg ?? true; // ERG is een eigen keuze, ook in een kamer
   // Stuurhulp alleen bij rustig rijden (workout Ride, solo training). In races en multiplayer stuurt iedereen zelf.
   const assistOk = (wk_ && sel.wkMode === 'ride') || (tr_ && !lobby);
@@ -471,7 +472,7 @@ function renderSetup() {
   $('o-steer-note').textContent = steers && !hasWheel ? '🎮 Geen stuur gekoppeld: je stuurt met ← → of met de knoppen op het scherm. In bochten word je naar buiten geduwd als je niet stuurt.' : '';
   const rampSel = wk_ && !!allWorkouts().find((x) => x.id === sel.wk)?.ramp; // ramptest: zen of ride (met je schaduw), geen Game
   if (rampSel && sel.wkMode === 'game') sel.wkMode = 'ride';
-  $('o-assist-wk').disabled = rampSel; if (rampSel) $('o-assist-wk').checked = true; // ramptest: stuurhulp staat altijd aan
+  if (rampSel) $('o-assist-wk').checked = store.rampAssist !== false; // ramptest: stuurhulp staat standaard aan (uit te zetten)
   for (const b of $('wk-modes').children) { b.classList.toggle('sel', b.dataset.m === sel.wkMode); b.setAttribute('aria-checked', b.dataset.m === sel.wkMode); b.disabled = !canEdit || (lobby && b.dataset.m !== 'game') || (rampSel && b.dataset.m === 'game'); }
   $('wk-mode-note').textContent = { zen: 'Zen: geen wereld, alleen je klok, wattages en grafiek.', ride: 'Ride: alleen op de baan, zonder bots en power-ups.',
     game: 'Game: samen (of met bots) dezelfde workout, ieder op zijn eigen FTP, met power-ups. Alles in het spel raakt alleen je snelheid; je trainer doet gewoon de workout. Je snelheid volgt hoe goed je je doel haalt. De race eindigt na het laatste zware blok (🏁).' }[sel.wkMode];
@@ -609,7 +610,11 @@ $('m-race').onclick = () => { sel.mode = 'race'; pushSettings(); };
 $('m-training').onclick = () => { sel.mode = 'training'; pushSettings(); };
 $('m-workout').onclick = () => { sel.mode = 'workout'; pushSettings(); };
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
-for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => { P.assist = e.target.checked; save(); renderSetup(); };
+for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
+  if (id === 'o-assist-wk' && allWorkouts().find((x) => x.id === sel.wk)?.ramp) store.rampAssist = e.target.checked; // ramptest: eigen keuze, standaard aan
+  else P.assist = e.target.checked;
+  save(); renderSetup();
+};
 $('wk-modes').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; sel.wkMode = store.wkMode = b.dataset.m; save(); pushSettings(); };
 
 // ---------- multiplayer ----------
@@ -934,7 +939,7 @@ function launch(cfg, carry) {
     teams: training || cfg.workout ? null : cfg.teams || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
-    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (!!P.assist || !!cfg.workout?.ramp) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest altijd */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
+    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (cfg.workout?.ramp ? store.rampAssist !== false : !!P.assist) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest standaard aan */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
   });
   race.multi = !!room;
   audio.setScene(wk?.zen ? 'zen' : track.music || track.id); // elke baan zijn eigen muziek

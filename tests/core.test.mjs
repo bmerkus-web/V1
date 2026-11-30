@@ -1865,3 +1865,17 @@ test('Ramptest: elke minuut 8% zwaarder, schaduw haakt af op FTP/0,75, opgeven h
   const res = f.rampResult(log);
   assert.ok(res.best1 >= 320 && res.best1 <= 340 && res.ftp === Math.round(res.best1 * 0.75), JSON.stringify(res));
 });
+
+test('Stuurhulp: je blijft echt op de weg, ook als je blijft sturen; zonder stuurhulp kun je de berm in', async () => {
+  const { Race } = await import('../js/game.js');
+  const run = (assist, steer) => {
+    const race = new Race({ track: getTrack('polder'), laps: 1, seed: 1, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }], room: null, isHost: true, ns: 'demo',
+      profile: { ftp: 250, fair: true, weight: 75, assist, trainerFeel: 50 }, difficulty: 'normaal', ghost: null, getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => steer, emit: () => {} });
+    race.state = 'race'; race.time = 10; const me = race.me; me.dist = 100; me.v = 8;
+    let max = 0; for (let i = 0; i < 100; i++) { race.update(0.04); me.v = 8; max = Math.max(max, Math.abs(me.x)); }
+    return { max, w: race.track.wAt(me.dist) };
+  };
+  const a = run(true, 1), z = run(false, 1);
+  assert.ok(a.max <= a.w + 0.001, `met stuurhulp op de weg (${a.max.toFixed(2)} <= ${a.w.toFixed(2)})`);
+  assert.ok(z.max > z.w + 0.1, `zonder stuurhulp de berm in (${z.max.toFixed(2)})`);
+});
