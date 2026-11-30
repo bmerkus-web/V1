@@ -18,7 +18,7 @@ Gebouwd, maar nog niet met echte hardware getest. Eerst terugkoppeling, dan bijs
 | WB-05 | Multiplayer met 5–6 spelers en via mobiel internet. Werkt het vinden van elkaar en blijft het soepel? | zelf | S |
 | WB-06 | Kasseien op de fiets: voelt het hobbelen van de trainer goed, is het gootje te vinden en niet te breed, en hoe vaak rijd je lek? Ook kijken of de tablet niet hapert op de stenen. | zelf | S |
 | WB-49 | Workouts uit JOIN en Fondo: beide exporteren .zwo, dat lezen we al. Een echt bestand importeren en kijken of blokken, wattages en namen goed overkomen. | zelf | S |
-| WB-71 | Pakket 1 op de KICKR: zie je "weerstand aan", voel je hellingen en ERG, gaat de weerstand eraf bij pauze? Met de Wahoo-app open op je telefoon: verschijnt "weerstand geweigerd"? Trainergevoel op 0%: blijft hij vlak in de berm? | zelf | S |
+| WB-71 | Pakket 1 op de KICKR: zie je "weerstand aan", voel je hellingen en ERG, gaat de weerstand eraf bij pauze? Met de Wahoo-app open op je telefoon: verschijnt "weerstand geweigerd"? Trainergevoel op 0%: blijft hij vlak in de berm? Spindown: zie je in de pauze (solo) de knop Kalibreren, en lukt de spindown via de game? | zelf | S |
 | WB-07 | iPhone: in Bluefy verbinden met KICKR, Sterzo, Click en hartslagmeter; voelt de helling, werkt ERG, blijft het scherm aan, speelt de muziek? En de telefoonindeling op een echte iPhone (notch, duimknoppen), en sturen met de telefoon vast op het stuur: voelt het goed, welke gevoeligheid, verloopt het midden? En de telefoon als stuur voor de tablet (WB-53): QR scannen, vertraging bij het sturen, blijft de verbinding staan? | zelf | S |
 
 ## Betrouwbaarheid en technical debt (uit de audit, eigen volgorde)
@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🔧 Kalibreren (spindown) vanuit de pauze (zelf): alleen solo en alleen als de trainer het via de game kan (FTMS); optrappen tot de doelsnelheid, stoppen met trappen, gelukt of mislukt met de reden; inrijden alleen als tip. Moet nog op de KICKR getest worden (WB-71)
 - 🛣️ Stuurhulp (zelf): met stuurhulp blijf je echt op de weg, ook als je blijft sturen (een vangrail langs de rand). Bij de ramptest staat het vinkje standaard aan, gewoon aan te passen. "Meer instellingen" verdwijnt als er niets te kiezen is (bij workouts in zen of Ride en bij de ramptest)
 - 📈 eFTP en FTP-ramptest (zelf): na elke echte rit en workout bewaart de game je beste minuut, 3, 5, 8, 12 en 20 minuten; eFTP = hoogste van 95% beste 20 min, het CP-model (3-20 min) en een ramptest, over 90 dagen. Bij je profiel staat je eFTP (zonder knop), en na een rit een melding met een knop om hem over te nemen als je FTP gestegen lijkt. Ramptest als workout (elke minuut 8% FTP zwaarder), in zen of op de baan met een schaduw op je huidige FTP, je eFTP, +3%, +5% of een eigen doel; de schaduw haakt af op FTP/0,75. Opgeven wordt herkend; uitslag met beste minuut, nieuwe FTP (75%) en een knop om op te slaan. Stuurhulp staat bij de ramptest altijd aan
 - 🌬️ Waaier in de Kosmodroom (zelf): Ruimtewind, 450 m in de laatste kilometer, wind van links (op de Neon Polder van rechts)

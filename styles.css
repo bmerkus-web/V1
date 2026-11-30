@@ -444,3 +444,8 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .ramp-res b { display: block; font: italic 900 clamp(22px, 4vh, 32px) system-ui, sans-serif; color: var(--gold); }
 .ftp-tip { background: rgba(57, 255, 176, .1); border: 1px solid var(--green); border-radius: 12px; padding: 8px 12px; }
 .ftp-tip button { margin-left: 8px; padding: 4px 12px; }
+/* kalibratie (spindown) */
+.spin-do { font: italic 900 clamp(22px, 4.5vh, 34px) system-ui, sans-serif; text-align: center; margin: 8px 0; }
+.spin-v { font: italic 900 clamp(48px, 12vh, 96px) system-ui, sans-serif; text-align: center; color: var(--gold); line-height: 1; }
+.spin-v small { font-size: .3em; color: var(--dim); }
+.spin-v.ok { color: var(--green); }

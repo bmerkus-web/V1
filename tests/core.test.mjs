@@ -1879,3 +1879,31 @@ test('Stuurhulp: je blijft echt op de weg, ook als je blijft sturen; zonder stuu
   assert.ok(a.max <= a.w + 0.001, `met stuurhulp op de weg (${a.max.toFixed(2)} <= ${a.w.toFixed(2)})`);
   assert.ok(z.max > z.w + 0.1, `zonder stuurhulp de berm in (${z.max.toFixed(2)})`);
 });
+
+test('Spindown (FTMS): alleen als de trainer het kan; doelsnelheid uit het antwoord; stappen tot gelukt of mislukt', async () => {
+  const ble = await import('../js/ble.js');
+  const dv = (bytes) => new DataView(new Uint8Array(bytes).buffer);
+  assert.equal(ble.parseFtmsFeature(dv([0, 0, 0, 0, 0, 0x80, 0, 0])).spinDown, true);
+  assert.equal(ble.parseFtmsFeature(dv([0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0])).spinDown, false);
+  // nep-trainer: antwoordt op 0x13 met doelsnelheid 30,00-32,50 km/u en meldt daarna de stappen
+  const t = new ble.Trainer();
+  t.connected = true; t.canSpinDown = true; t.ctl = 'ok'; t._indicate = true;
+  const status = (b) => t._onStatus({ target: { value: dv(b) } });
+  t._cp = { writeValueWithResponse: async (data) => {
+    const op = data[0];
+    setTimeout(() => {
+      t._onCp({ target: { value: dv(op === 0x13 ? [0x80, 0x13, 1, 0xb8, 0x0b, 0xb2, 0x0c] : [0x80, op, 1]) } });
+      if (op === 0x13 && data[1] === 1) { setTimeout(() => status([0x14, 1]), 5); setTimeout(() => status([0x14, 4]), 10); setTimeout(() => status([0x14, 2]), 15); }
+    }, 1);
+  } };
+  const steps = [];
+  const r = await t.spinDown((s) => steps.push(s));
+  assert.deepEqual(steps.map((s) => s.step), ['speed', 'speed', 'stop', 'ok']);
+  assert.equal(steps[0].low, 30); assert.equal(steps[0].high, 32.5);
+  assert.equal(r.ok, true);
+  assert.equal(t._spin, null, 'daarna weer gewoon helling en ERG');
+  // trainer zonder spindown: meteen een nette melding
+  const t2 = new ble.Trainer(); t2.connected = true; t2._cp = {}; t2.canSpinDown = false;
+  const r2 = await t2.spinDown();
+  assert.equal(r2.ok, false); assert.match(r2.reason, /ondersteunt/);
+});
