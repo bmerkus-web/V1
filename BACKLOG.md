@@ -93,6 +93,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🌬️ Waaier in de Kosmodroom (zelf): Ruimtewind, 450 m in de laatste kilometer, wind van links (op de Neon Polder van rechts)
 - 🌬️ Waaiers op de wegbaan (zelf): een waaierstrook werkt als ondergrond (eerst op de Neon Polder: Polderwind, 450 m). De zijwind duwt je naar de luwe kant; de beste slipstream zit schuin achter een ander aan de kant uit de wind (recht erachter levert maar 30% op) en zonder dekking is het 8% zwaarder. Windstrepen dwars over het beeld, een windvlaag bij de start en bogen. Bots waaieren schuin uit: de kop aan de windkant
 - 🎭 Bostheater in Cross in het Bos (zelf): een korte, brede stenen trap (2,25 m, eigen klassement) met publiek op de treden; bovenaan rijd je door een hoge toneelboog (6,8 m) met rode gordijnen het podium op, met één tribune per kant op dezelfde hoogte en publiek ervoor; daarna rustig weer naar beneden. De toeristen voor de trap zijn weg
 - 🖥️ Interface na akkoord (zelf): HUD in de race: je eigen cijfers (tijd, snelheid, vermogen, hartslag, cadans, helling) midden boven; linksboven de pauze-, volledig-scherm- en muziekknop met daaronder plek, ronde en bliksemteller; rechts alleen de standen. Bij workout en zen staan de knoppen ook linksboven. Vinkjes in de instellingen staan links naast de tekst. Hazenheuvel een echte klim (45 m). Bij gelijke tijd "= PR" in plaats van "+0.0s"

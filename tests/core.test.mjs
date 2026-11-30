@@ -1813,3 +1813,13 @@ test('Waaier (wegbaan): zijwind duwt je opzij; beste slipstream schuin achter aa
   assert.ok(echelon < behind - 0.1, `schuin achter (${echelon.toFixed(2)}) beter dan recht erachter (${behind.toFixed(2)})`);
   assert.ok(exposed > 1, `in de wind zonder dekking zwaarder dan normaal (${exposed.toFixed(2)})`);
 });
+
+test('Waaiers: op de Neon Polder (wind van rechts) en in de Kosmodroom (wind van links), nergens op de kasseien of bij de finish', async () => {
+  for (const [id, dir] of [['polder', 1], ['kosmo', -1]]) {
+    const t = getTrack(id), w = t.winds[0];
+    assert.equal(w.dir, dir);
+    assert.ok(t.segs.filter((s) => s.wind === dir).length >= 80, `${id}: waaierstrook`);
+    assert.ok(!t.segs.some((s) => s.wind && (s.cobble || s.cut)), `${id}: niet op kasseien of short cut`);
+    assert.ok(w.end < t.length - 50 && w.start > 100, `${id}: niet bij de start of finish`);
+  }
+});
