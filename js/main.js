@@ -107,6 +107,19 @@ const BLUEFY = 'https://apps.apple.com/app/id1492822055';
 const noBle = () => toast(IOS ? '📱 Op een iPhone of iPad werkt Bluetooth alleen in de app Bluefy. Open Watt Blitz daarin.' : 'Bluetooth werkt alleen in Chrome (Android / Mac) via https.');
 if (IOS && !bleSupported()) $('ios-note').classList.remove('hidden');
 $('b-ioslink').onclick = () => navigator.clipboard?.writeText(location.href.split('#')[0]).then(() => toast('Link gekopieerd – plak hem in Bluefy'), () => toast(location.href.split('#')[0]));
+// Zwift-knoppen: welke kanten werken er en wat deed de laatste knop? Een Click v2 of Ride heeft één verbinding
+// voor beide knopjes (het linker meldt zich via het rechter); een tweede koppelen kan dan niet en hoeft niet.
+function padStatus() {
+  const on = pads.filter((p) => p.connected), both = on.some((p) => p.kind === 'ride' || p.needsRefresh);
+  const seen = { L: on.some((p) => p.sides.L), R: on.some((p) => p.sides.R) };
+  let t = on.length > 1 ? `${on.length} verbonden ✓` : `${on[0].name} ✓`;
+  if (seen.L || seen.R) t += ` · links ${seen.L ? '✓' : '–'} rechts ${seen.R ? '✓' : '–'}`;
+  else t += ' · druk op een knop';
+  if (padHint && performance.now() - padHint.at < 5000) t += ` · ${padHint.text}`;
+  else if (!both) t += ' · tik voor nog één';
+  return t;
+}
+let padHint = null;
 function devStatus() {
   $('b-trainer').classList.toggle('on', trainer.connected);
   $('st-trainer').textContent = trainer.connected ? `${trainer.name} ✓${{ ok: ' · weerstand aan', denied: ' · weerstand geweigerd (andere app?)', error: ' · weerstand reageert niet' }[trainer.ctl] || ''}${trainer.dataFresh ? '' : ' · nog geen data'}` : trainer.device ? 'Verbinding kwijt…' : 'Niet verbonden';
@@ -116,7 +129,7 @@ function devStatus() {
   $('st-hr').textContent = hrm.connected ? `${hrm.name} ✓` : hrm.device ? 'Verbinding kwijt…' : 'Niet verbonden';
   const np = pads.filter((p) => p.connected).length;
   $('b-pads').classList.toggle('on', np > 0);
-  $('st-pads').textContent = np ? `${np} verbonden ✓ · tik voor nog één` : pads.length ? 'Verbinding kwijt…' : 'Niet verbonden';
+  $('st-pads').textContent = np ? padStatus() : pads.length ? 'Verbinding kwijt…' : 'Niet verbonden';
   $('b-gyro').classList.toggle('on', gyro.on);
   $('st-gyro').textContent = gyro.on ? (gyro.active ? 'Aan ✓ · rechtdoor = midden' : 'Aan · wacht op de sensor…') : 'Uit · tik om aan te zetten';
   $('b-center').classList.toggle('hidden', !sterzo.connected && !gyro.on);
@@ -200,7 +213,7 @@ $('b-pads').onclick = async () => {
   pad.wake = (P.padWake ||= { on: false, T: 0, bad: false }); // proef: wakker houden (zie ble.js)
   pad.onwake = () => { save(); padWakeNote(); };
   let was = {};
-  pad.onpad = (raw) => {
+  pad.onpad = (raw, keys = []) => {
     const a = { ...raw };
     if (P.vshift) {
       if (a.kind === 'click') a.left = a.right = 0; // eerste Click: + en − schakelen in plaats van sturen
@@ -216,6 +229,12 @@ $('b-pads').onclick = async () => {
     if (a.elbow && !was.elbow) input.trigger('elbow');
     if (a.up && !was.up) input.trigger('gearUp');
     if (a.down && !was.down) input.trigger('gearDown');
+    // Koppelscherm: laat zien welke knop het was en wat hij doet.
+    if (keys.length && !race) {
+      const k = keys[0].k, b = raw.hop;
+      const act = a.hop ? 'springen' : a.item ? 'power-up' : a.elbow ? (b ? 'elleboogje (veldrit: springen)' : 'elleboogje') : a.up ? 'zwaarder' : a.down ? 'lichter' : a.left > 0 ? 'sturen links' : a.right > 0 ? 'sturen rechts' : '';
+      if (act) { padHint = { text: `${k} = ${act}`, at: performance.now() }; devStatus(); setTimeout(devStatus, 5100); }
+    }
     was = a;
   };
   pad.onstatus = () => { if (!pad.connected) input.setPad(pad, 0, 0); devStatus(); };
@@ -1251,7 +1270,7 @@ function showResults(jump) {
           <div><b>${(st.maxV * 3.6).toFixed(0)}</b>km/u top</div><div><b>${(st.km || 0).toFixed(1)}</b>km totaal</div><div><b>${Math.round(st.hm || 0)}</b>hoogtemeters</div>${st.nHr ? `<div><b>${Math.round(st.sumHr / st.nHr)}</b>❤ gemiddeld</div><div><b>${st.maxHr}</b>❤ max</div>` : ''}<div><b>${Math.round(st.secs.reduce((a, w) => a + w, 0) / 1000)} kJ</b>arbeid</div>
         </div>
         ${r.ns === 'demo' ? '<p class="small">Demo-modus: tijden tellen apart van je trainer-records.</p>' : ''}
-        ${r.rubber ? '<p class="small">Rubber banding stond aan: tijden uit deze race tellen niet voor records.</p>' : ''}
+        ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}
         ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
         <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
         ${ftpTipHtml()}

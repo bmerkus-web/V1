@@ -137,6 +137,7 @@ export class Race {
     this.feed = [];
     this.activeZone = null;
     this.zoneStart = {};
+    this.zoneHelp = {};
     this.lapStart = 0;
     this.lastLap = null;
     this.prs = []; // behaalde PR's deze race
@@ -159,11 +160,12 @@ export class Race {
       for (const r of this.riders) {
         const o = c.riders[r.id];
         if (!o) continue;
-        r.bolts = o.bolts; r.item = this.free ? null : o.item; r.finished = o.finished; r.finishTime = o.finishTime; r.penalty = o.penalty || 0; r.pens = o.pens || [];
+        r.bolts = o.bolts; r.item = this.free ? null : o.item; r.finished = o.finished; r.finishTime = o.finishTime; r.penalty = o.penalty || 0; r.pens = o.pens || []; r.rubberSum = o.rubberSum || 0;
         if (cfg.rolling) { r.dist = o.gap; r.x = o.x; r.v = o.v; }
       }
     }
     this.t0 = this.lapStart = this.time;
+    this.lapHelp = this.me.rubberSum || 0;
     if (c?.greenId) this.greenId = c.greenId;
     if (c?.komId) { this.komId = c.komId; this.komBest = c.komBest; }
     if (c?.cassId) { this.cassId = c.cassId; this.cassBest = c.cassBest; }
@@ -478,6 +480,8 @@ export class Race {
     r.rubber = 0;
     if (this.rubber && !this.free && !r.finished && this.order?.[0] && this.order[0] !== r && !this.order[0].finished)
       r.rubber = clamp((this.order[0].dist - r.dist - RUBBER.from) / (RUBBER.full - RUBBER.from), 0, 1) * RUBBER.max;
+    // Opgeteld voordeel van de rubber band: zo weten we per ronde, segment en race of hij je echt hielp.
+    if (r.rubber > 0) r.rubberSum = (r.rubberSum || 0) + r.rubber * dt;
     const prog = (1 + r.rubber) * (1 + r.line) * (r.onCobble ? 1 - COBBLE_COST : 1) * (e.sprint > 0 ? 1 + SPRINT_BONUS : 1) * (e.kom > 0 ? 1 + SPRINT_BONUS : 1) *
       (r.towing ? 1 + TOW_BONUS : 1) * (e.flat > 0 ? 1 - FLAT : 1) * (e.wheel > 0 ? 0.05 : 1);
     r.prog = prog;
@@ -605,6 +609,7 @@ export class Race {
     for (const z of this.track.zones) {
       if (m0 < z.start && m1 >= z.start) {
         this.zoneStart[z.id] = this.time;
+        this.zoneHelp[z.id] = me.rubberSum || 0;
         this.zoneGhost[z.id] = { d0: m1 - z.start, base: me.dist - m1 + z.start };
         this._startGhost('seg', `${id}|segghost|${z.id}`, 'PR ' + z.name, this.zoneGhost[z.id].base);
         this.activeZone = { zone: z, t0: this.time, pr: getTime(this.ns, `${id}|seg|${z.id}`) };
@@ -616,9 +621,10 @@ export class Race {
         delete this.zoneStart[z.id];
         this.activeZone = null;
         me.bolts = Math.min(10, me.bolts + 1);
-        this._time(`${id}|seg|${z.id}`, t, z.name);
+        const zh = this.zoneHelp[z.id] || 0;
+        this._time(`${id}|seg|${z.id}`, t, z.name, zh);
         const zg = this.zoneGhost[z.id];
-        if (zg) this._saveGhost(`${id}|segghost|${z.id}`, t, this.time - t, zg.base, zg.d0);
+        if (zg) this._saveGhost(`${id}|segghost|${z.id}`, t, this.time - t, zg.base, zg.d0, zh);
         this.ghostRiders = this.ghostRiders.filter((g) => g.gk !== 'seg');
       }
     }
@@ -628,12 +634,13 @@ export class Race {
       const t = this.time - this.lapStart, key = `${id}|lap`;
       // Ronderecords tellen altijd; ook bij een vliegende start (zoals elke ronde na de eerste).
       if (this.laps > 1 || this.training) {
-        this._time(key, t, 'Ronde');
+        this._time(key, t, 'Ronde', this.lapHelp);
         if (lap < this.laps) this.emit('sfx', 'lap');
         if (lap === this.laps - 1 && this.laps > 1) this.emit('banner', { text: 'LAATSTE RONDE!', color: '#ff3fa4' });
-      } else if (!this.rubber && submitTime(this.ns, key, t).isPR) this.prs.push({ label: 'Ronde', t, prev: null });
-      this._saveGhost(`${id}|lapghost`, t, this.lapStart, (lap - 1) * L, this.lapD0);
+      } else if (!this._helped(this.lapHelp) && submitTime(this.ns, key, t).isPR) this.prs.push({ label: 'Ronde', t, prev: null });
+      this._saveGhost(`${id}|lapghost`, t, this.lapStart, (lap - 1) * L, this.lapD0, this.lapHelp);
       this.lapStart = this.time;
+      this.lapHelp = me.rubberSum || 0;
       this.lastLap = t;
       this.lapD0 = me.dist - lap * L;
       if (lap < this.laps || this.open) this._startGhost('lap', `${id}|lapghost`, 'PR ronde', lap * L);
@@ -642,7 +649,7 @@ export class Race {
     if (me.finished) {
       if (!this.training) {
         const kind = raceKind(this); // race, tijdrit en ploegentijdrit hebben elk hun eigen PR en spook
-        const res = this._time(`${id}|${kind}|${this.laps}`, me.finishTime, { race: 'Race', tt: 'Tijdrit', ttt: 'Ploegentijdrit' }[kind]);
+        const res = this._time(`${id}|${kind}|${this.laps}`, me.finishTime, { race: 'Race', tt: 'Tijdrit', ttt: 'Ploegentijdrit' }[kind], 0);
         if (res.isPR) setGhost(this.ns, `${id}|${kind === 'race' ? 'ghost' : kind + 'ghost'}|${this.laps}`, { d: this.rec });
       }
       this.state = 'done';
@@ -659,7 +666,7 @@ export class Race {
   // Toestand die mee moet naar de volgende etappe. Afstanden t.o.v. de streep.
   carryOut() {
     const warm = this.mode === 'warm', riders = {};
-    for (const r of this.riders) riders[r.id] = { gap: warm ? 0 : r.dist - this.total, x: r.x, v: r.v, bolts: warm ? 0 : r.bolts, item: this.free ? null : r.item, finished: r.finished, finishTime: r.finishTime, penalty: r.penalty || 0, pens: r.pens || [] };
+    for (const r of this.riders) riders[r.id] = { gap: warm ? 0 : r.dist - this.total, x: r.x, v: r.v, bolts: warm ? 0 : r.bolts, item: this.free ? null : r.item, finished: r.finished, finishTime: r.finishTime, penalty: r.penalty || 0, pens: r.pens || [], rubberSum: warm ? 0 : r.rubberSum || 0 };
     return {
       time: warm ? 0 : this.time, logT: warm ? this.logT + this.time : this.logT, logDist: this.logDist + Math.max(0, this.me.dist),
       stats: this.stats, startedAt: this.startedAt, prs: this.prs, riders, greenId: this.greenId, komId: this.komId, komBest: this.komBest, cassId: this.cassId, cassBest: this.cassBest, sprintWins: this.sprintWins, gone: this.gone,
@@ -685,9 +692,15 @@ export class Race {
     saveLater();
   }
 
-  _time(key, t, label) {
+  // Hielp de rubber band je sinds dit punt (opgeteld voordeel bij de start van de ronde, het segment of de race)?
+  // Een heel klein beetje (samen minder dan 1% gedurende een halve seconde) telt niet.
+  _helped(since = 0) {
+    return !!this.rubber && (this.me.rubberSum || 0) - since > 0.005;
+  }
+
+  _time(key, t, label, since = 0) {
     if (this.mode === 'workout') return { isPR: false, prev: null }; // een workout gaat niet om tijden
-    if (this.rubber) { // met rubber banding tellen tijden niet voor records
+    if (this._helped(since)) { // de rubber band hielp je hier: deze tijd telt niet voor records
       this.emit('banner', { text: `${label}: ${fmtTime(t)}`, sub: 'telt niet voor records (rubber banding)', color: '#f5f5ff' });
       return { isPR: false, prev: null };
     }
@@ -732,8 +745,8 @@ export class Race {
   }
 
   // Bewaart deze poging als spook als hij sneller is dan het spook dat er al was.
-  _saveGhost(key, t, tStart, base, d0) {
-    if (this.rubber || this.mode === 'workout') return;
+  _saveGhost(key, t, tStart, base, d0, since = 0) {
+    if (this._helped(since) || this.mode === 'workout') return;
     const old = getGhost(this.ns, key);
     if (old && old.t <= t) return;
     const tr = this.trace, r1 = (v) => Math.round(v * 10) / 10, s = [0, r1(d0), 0];
@@ -887,6 +900,7 @@ export class Race {
     best[key] = { id, t, zone };
     const prevId = this.komId, r = this.byId(id), me = this.me;
     this.komId = id;
+    this.komSeq = (this.jSeq = (this.jSeq || 0) + 1);
     if (!r) return true;
     if (this.local(r)) r.fx.kom = SPRINT_SECS;
     if (r === me) { this.emit('banner', { icon: 'polka', text: 'BOLLETJESTRUI!', sub: `${zone} in ${fmtTime(t)} · ${SPRINT_SECS} s lang 5% sneller`, color: '#ff5b5b' }); this.emit('sfx', 'pr'); }
@@ -895,6 +909,13 @@ export class Race {
       if (prevId === me.id) this.emit('banner', { icon: 'polka', text: 'Bolletjestrui kwijt', sub: `${r.name} klom sneller: ${fmtTime(t)}`, color: '#f5f5ff' });
     }
     return true;
+  }
+
+  // Welke trui draagt deze renner? Heeft hij groen én bolletjes, dan de laatst gewonnen.
+  jersey(r) {
+    const g = r.id === this.greenId, k = r.id === this.komId;
+    if (g && k) return (this.komSeq || 0) > (this.greenSeq || 0) ? 'polka' : 'green';
+    return g ? 'green' : k ? 'polka' : null;
   }
 
   // Groene trui: wie per ronde als eerste onder de eindboog van een sprint door rijdt.
@@ -920,6 +941,7 @@ export class Race {
     const r = this.byId(id), me = this.me;
     if (prevId && prevId !== id) { const p = this.byId(prevId); if (p && this.local(p)) p.fx.sprint = 0; } // een ander was toch eerder
     this.greenId = id;
+    this.greenSeq = (this.jSeq = (this.jSeq || 0) + 1);
     if (!r) return true;
     if (this.local(r)) r.fx.sprint = SPRINT_SECS;
     if (r === me) { this.emit('banner', { icon: 'jersey', text: 'GROENE TRUI!', sub: `${zone} gewonnen · ${SPRINT_SECS} s lang 5% sneller`, color: '#39ffb0' }); this.emit('sfx', 'pr'); }
