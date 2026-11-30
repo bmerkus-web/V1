@@ -95,6 +95,7 @@ export const TRACK_DEFS = [
       scenery: ['antenna', 'dome', 'rocketpad', 'lamp', 'crystal', 'billboard'],
     },
     cut: [3380, 130],
+    winds: [{ name: 'Ruimtewind', start: 3950, len: 450, dir: -1 }], // waaier: zijwind van links, in de laatste kilometer
     obstacles: [
       { type: 'bump', at: 250 }, { type: 'island', at: 1000, len: 25 },
       { type: 'works', at: 2700, len: 30, x: -0.5, w: 0.62 }, { type: 'works', at: 2760, len: 30, x: 0.5, w: 0.62 }, // chicane
