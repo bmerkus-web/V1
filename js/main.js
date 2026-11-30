@@ -221,7 +221,6 @@ $('b-pads').onclick = async () => {
       a.item = a.item || a.up || a.down; // geen virtueel schakelen: schakelknoppen = power-up
       a.up = a.down = false;
     } else a.up = a.down = false;
-    if (!race?.track?.m7) { a.elbow = a.elbow || a.hop; a.hop = false; } // B = springen op de veldrit, elders het elleboogje
     if (a.la && steerKind() !== 'buttons') { a.elbow = true; a.left = 0; } // stuur je met de Sterzo of telefoon, dan is ◀ links het elleboogje (de arm gaat naar links)
     input.setPad(pad, a.left, a.right);
     if (a.hop && !was.hop) input.trigger('hop');
@@ -231,8 +230,8 @@ $('b-pads').onclick = async () => {
     if (a.down && !was.down) input.trigger('gearDown');
     // Koppelscherm: laat zien welke knop het was en wat hij doet.
     if (keys.length && !race) {
-      const k = keys[0].k, b = raw.hop;
-      const act = a.hop ? 'springen' : a.item ? 'power-up' : a.elbow ? (b ? 'elleboogje (veldrit: springen)' : 'elleboogje') : a.up ? 'zwaarder' : a.down ? 'lichter' : a.left > 0 ? 'sturen links' : a.right > 0 ? 'sturen rechts' : '';
+      const k = keys[0].k;
+      const act = a.hop ? 'springen' : a.item ? 'power-up' : a.elbow ? 'elleboogje' : a.up ? 'zwaarder' : a.down ? 'lichter' : a.left > 0 ? 'sturen links' : a.right > 0 ? 'sturen rechts' : '';
       if (act) { padHint = { text: `${k} = ${act}`, at: performance.now() }; devStatus(); setTimeout(devStatus, 5100); }
     }
     was = a;
@@ -309,7 +308,7 @@ async function showRemoteInfo() {
 setInterval(() => {
   if (!remote.connected) return;
   const me = race?.me, it = me?.item ? ITEMS[me.item] : null;
-  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, m7: !!race?.track?.m7, hp: race?.track?.m7 && me ? (me.run ? '🚲' : race._cxAhead(me).stairs != null || me.v < JUMP_V ? '🏃' : '🐇') : '' });
+  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, hp: race && me ? hopIcon(race, me) : '🐇' });
 }, 200);
 
 // ---------- remote stuur: op de telefoon ----------
@@ -331,6 +330,10 @@ $('rc-go').onclick = async () => {
   rcRender(); rcSteerLoop();
   toast('📲 Remote stuur verbonden! Zet je telefoon vast op je stuur; rechtdoor is het midden.' + note);
 };
+function hopIcon(r, me) {
+  if (!r.track.m7 || !me) return '🐇';
+  return me.run ? '🚲' : r._cxAhead(me).stairs != null || me.v < JUMP_V ? '🏃' : '🐇';
+}
 function rcRender() {
   const st = rc.state || {}, ok = rc.connected;
   $('rc-status').textContent = ok ? `✓ Remote stuur · ${rc.code}` : 'Verbinding kwijt – opnieuw verbinden…';
@@ -343,11 +346,8 @@ function rcRender() {
   for (const g of document.querySelectorAll('#rc .rc-gear')) g.classList.toggle('hidden', !gear);
   document.querySelector('#rc [data-a=gearDown]').textContent = st.wk ? '−5%' : '−';
   document.querySelector('#rc [data-a=gearUp]').textContent = st.wk ? '+5%' : '+';
-  // Grote knop links: springen op de veldrit (zoals op de tablet de 🐇/🏃/🚲), anders het elleboogje.
-  const act = $('rc-act');
-  act.dataset.a = st.m7 ? 'hop' : 'elbow';
-  $('rc-act-i').textContent = st.m7 ? st.hp || '🐇' : '💪';
-  $('rc-elbow').classList.toggle('hidden', !st.m7);
+  // Grote knop links: springen (zoals op de tablet de 🐇/🏃/🚲).
+  $('rc-act-i').textContent = st.hp || '🐇';
   $('rc-gyro').classList.toggle('off', !(rc.useGyro && gyro.on));
 }
 rc.onstate = rc.onstatus = () => { if (!$('rc').classList.contains('hidden')) rcRender(); };
@@ -1400,8 +1400,8 @@ function hud(dt) {
     : gain > 0 ? `↪ BINNENBOCHT +${(gain * 100).toFixed(0)}%` : `BUITENBOCHT −${(-gain * 100).toFixed(0)}%`);
   setText($('h-tot'), `${(r.stats.km || 0).toFixed(2)} km · ${Math.round(r.stats.hm || 0)} hm`);
   setText($('h-item-n'), me.item ? ITEMS[me.item].name : 'spatie');
-  $('h-hop').classList.toggle('hidden', !r.track.m7); // veldrit: de knop laat zien wat hij nu doet
-  if (r.track.m7) { const a = r._cxAhead(me); setText($('h-hop'), me.run ? '🚲' : a.stairs != null || me.v < JUMP_V ? '🏃' : '🐇'); }
+  // De springknop zit overal; op de veldrit laat hij zien wat hij nu doet (springen, afstappen of opstappen).
+  setText($('h-hop'), hopIcon(r, me));
   const d = $('h-delta');
   if (r.ghostDelta != null) {
     setText(d, `${fmtDelta(r.ghostDelta)} vs PR ${r.ghostLabel}`);
