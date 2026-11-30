@@ -391,18 +391,18 @@ export class Renderer {
       }
       c.stroke();
     }
+    const wd = !race.track.m7 && race.track.segAt(me.dist).wind; // waaier: de wind staat dwars op de weg
     if (m & 64 && this.meScr) { // slipstream
       // Zachte windlijnen die vanaf de renner voor je naar beide kanten om je heen buigen (geen vallende streepjes).
       const X = this.meScr.X, Y = this.meScr.Y; c.lineCap = 'round'; c.lineWidth = 2.5;
       for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) {
-        const ph = (t * 0.7 + i / 4 + (sd > 0 ? 0.13 : 0)) % 1, ox = sd * W * (0.035 + 0.025 * i);
-        const P = (u) => [X + ox * (1 + u * 1.8), Y - H * 0.3 + u * H * 0.32 - Math.sin(u * 3.14) * H * 0.03];
+        const ph = (t * 0.7 + i / 4 + (sd > 0 ? 0.13 : 0)) % 1, ox = sd * W * (0.022 + 0.013 * i); // dicht langs de renner
+        const P = (u) => [X + ox * (1 + u * 0.7) - (wd || 0) * u * W * 0.07, Y - H * 0.22 + u * H * 0.24 - Math.sin(u * 3.14) * H * 0.02]; // in een waaier waaien de strepen schuin met de wind mee
         const u0 = ph * 0.7, [x0, y0] = P(u0), [x1, y1] = P(u0 + 0.3);
-        c.strokeStyle = `rgba(125,249,255,${(0.45 * Math.sin(ph * 3.14)).toFixed(2)})`; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        c.strokeStyle = `rgba(125,249,255,${(0.7 * Math.sin(ph * 3.14)).toFixed(2)})`; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
       }
       c.lineCap = 'butt';
     }
-    const wd = !race.track.m7 && race.track.segAt(me.dist).wind;
     if (wd) { // waaier: windstrepen dwars over het beeld, ze komen van de kant waar de wind vandaan komt
       c.lineCap = 'round';
       for (let i = 0; i < 18; i++) {
