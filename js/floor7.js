@@ -299,7 +299,7 @@ export const M7 = {
   // Toneelboog bovenaan de trap van het Bostheater: zwarte lijst, rode gordijnen die opzij gebonden zijn, een
   // rode valletje met gouden rand en de naam erop. Je rijdt eronderdoor het podium op.
   _stage7(seg, d) {
-    const tr = this.tr7, C = this.cam7, c = this.c, w = seg.wA + 0.12, H = 3.4, z0 = tr.world(d, 0).z, P = (l, h) => { const p = tr.world(d, l); return [p.x, p.y, z0 + h]; };
+    const tr = this.tr7, C = this.cam7, c = this.c, w = seg.wA + 0.12, H = 6.8, z0 = tr.world(d, 0).z, P = (l, h) => { const p = tr.world(d, l); return [p.x, p.y, z0 + h]; };
     const p0 = tr.world(d, 0), zc = (p0.x - C.x) * C.fx + (p0.y - C.y) * C.fy;
     if (zc < 3) return; // er vlak onder: niet tekenen (anders vult hij het hele beeld)
     const a = clamp((zc - 3) / 4, 0, 1); c.save(); c.globalAlpha = a;
@@ -313,7 +313,7 @@ export const M7 = {
     this._poly7([P(-w, H - 0.55), P(w, H - 0.55), P(w, H), P(-w, H)], '#c0161b'); // valletje
     this._poly7([P(-w, H - 0.62), P(w, H - 0.62), P(w, H - 0.55), P(-w, H - 0.55)], '#ffd166'); // gouden rand
     const T = this._p7(...P(0, H + 0.22));
-    if (T.u > 6) { c.fillStyle = '#ffd166'; c.font = `900 ${Math.min(60, T.u * 0.32)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(seg.stage.text, T.X, T.Y); c.textBaseline = 'alphabetic'; }
+    if (T.u > 6) { c.fillStyle = '#ffd166'; c.font = `900 ${Math.min(80, T.u * 0.4)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(seg.stage.text, T.X, T.Y); c.textBaseline = 'alphabetic'; }
     c.restore();
   },
 
