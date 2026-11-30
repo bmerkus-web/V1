@@ -402,6 +402,17 @@ export class Renderer {
       }
       c.lineCap = 'butt';
     }
+    const wd = !race.track.m7 && race.track.segAt(me.dist).wind;
+    if (wd) { // waaier: windstrepen dwars over het beeld, ze komen van de kant waar de wind vandaan komt
+      c.lineCap = 'round';
+      for (let i = 0; i < 18; i++) {
+        const f = (t * (0.55 + (i % 5) * 0.12) + i * 0.377) % 1, y = H * (0.18 + ((i * 0.618) % 1) * 0.66), len = W * (0.06 + ((i * 0.31) % 1) * 0.1);
+        const x = wd > 0 ? W * (1.1 - f * 1.3) : W * (-0.1 + f * 1.3), a = Math.sin(f * Math.PI) * (0.34 + (i % 3) * 0.08);
+        c.strokeStyle = `rgba(210,240,255,${a.toFixed(2)})`; c.lineWidth = 1.5 + (i % 3);
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + wd * len, y - len * 0.06); c.stroke();
+      }
+      c.lineCap = 'butt';
+    }
     if (m & 8 || race.stormFlash > 0) { // storm
       c.fillStyle = `rgba(20,25,50,${m & 8 ? 0.35 : 0.2})`; c.fillRect(0, 0, W, H);
       c.strokeStyle = 'rgba(180,210,255,.5)'; c.lineWidth = 1.5; c.beginPath();

@@ -1796,3 +1796,20 @@ test('Bostheater: breed stenen trap met publiek er ìn, geen trap naast de tribu
   const fans = t.free.filter((f) => f.k === 'fans');
   assert.ok(fans.length >= 8 && fans.every((f) => f.z > 0.2), 'publiek op de treden, op hoogte');
 });
+
+test('Waaier (wegbaan): zijwind duwt je opzij; beste slipstream schuin achter aan de luwe kant; zonder dekking extra zwaar', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('polder'), w = tr.winds?.[0];
+  assert.ok(w && w.len >= 300, 'er is een waaierstrook');
+  const mid = w.start + w.len / 2, wd = tr.segAt(mid).wind;
+  assert.ok(wd === 1 || wd === -1);
+  const mk = () => { const race = new Race({ track: tr, laps: 1, seed: 1, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }, { id: 'b0', name: 'Kop', color: '#000', kind: 'bot', skill: 0.5 }], room: null, isHost: true, ns: 'demo',
+    profile: { ftp: 250, fair: true, weight: 75, trainerFeel: 50 }, difficulty: 'normaal', ghost: null, getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} }); race.state = 'race'; race.time = 10; return race; };
+  // duwen: zonder sturen schuif je naar de kant waar de wind heen waait
+  { const race = mk(), me = race.me, b = race.riders[1]; b.dist = mid + 200; me.dist = mid; me.x = 0; me.v = 9; for (let i = 0; i < 25; i++) race.update(0.04); assert.ok(me.x * wd < -0.05, `geduwd naar de luwe kant (${me.x.toFixed(2)})`); }
+  // slipstream: zelfde afstand achter de kop, recht erachter vs schuin aan de luwe kant
+  const draftAt = (dx) => { const race = mk(), me = race.me, b = race.riders[1]; b.dist = mid + 2; b.x = 0.2 * wd; b.v = 9; me.dist = mid; me.x = b.x + dx; me.v = 9; race._stepLocal(me, 0, 0, 0.001, true); return me.draftCut; };
+  const behind = draftAt(0), echelon = draftAt(-wd * 0.26), exposed = draftAt(wd * 0.6);
+  assert.ok(echelon < behind - 0.1, `schuin achter (${echelon.toFixed(2)}) beter dan recht erachter (${behind.toFixed(2)})`);
+  assert.ok(exposed > 1, `in de wind zonder dekking zwaarder dan normaal (${exposed.toFixed(2)})`);
+});

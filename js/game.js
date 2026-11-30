@@ -44,6 +44,10 @@ const draftFalloff = (gap) => clamp(1 - (gap - BIKE - DRAFT_FULL) / (DRAFT_MAX -
 const TEAM_DNF = 30; // ploegenklassement: wie uitvalt krijgt de tijd van de laatste renner + 30 s
 // Jury: [kans, tijdstraf in s]. Afgestemd zodat het gemiddeld ongeveer quitte speelt met wat het oplevert:
 // plakbidon ≈ 1,4 s winst, vuile kwak (de berm in) ≈ 0,9 s, gewone kwak ≈ 0,05 s plus een blitzje.
+// Waaier (zijwind op de wegbaan): zo hard duwt de wind je opzij (halve wegbreedtes per seconde), zo ver schuin achter
+// de renner voor je zit de luwte, hoe precies je daar moet zitten, wat recht erachter nog oplevert, en hoeveel zwaarder
+// het is zonder dekking.
+const WIND_PUSH = 0.14, WIND_OFF = 0.26, WIND_TOL = 0.17, WIND_BEHIND = 0.3, WIND_EXPOSED = 1.08;
 export const JURY = { bottle: [0.2, 7], dirty: [0.2, 5], kwak: [1 / 15, 1] };
 // Veldrit: korte races met kleine tijdverschillen, dus lichtere straffen.
 export const JURY_CX = { bottle: [0.2, 7], dirty: [1 / 8, 2], kwak: [1 / 15, 0.5] };
@@ -356,6 +360,8 @@ export class Race {
       r.x += (r.v * Math.sin(r.cxd) * dt) / ROAD_W;
     } else r.cxd = 0;
     r.x += steer * 1.15 * dt * authority * sf7;
+    if (!this.track.m7 && seg.wind) r.x -= seg.wind * WIND_PUSH * dt; // waaier: de zijwind duwt je naar de luwe kant
+    if (r === this.me && !this.track.m7 && !!seg.wind !== !!r.inWind) { r.inWind = !!seg.wind; if (r.inWind) this.emit('sfx', 'wind'); } // windvlaag als de waaier begint
     if (!auto) {
       // Zonder stuurhulp duwt de bocht je naar buiten; mét stuurhulp blijf je vanzelf op de weg.
       if (!this.profile.assist && !this.track.m7) r.x -= seg.curve * r.v * r.v * 0.0055 * dt; // veldrit: zie hierboven (rechtdoor)
@@ -408,12 +414,14 @@ export class Race {
 
     // Slipstream en magneet
     let pull = false, best = 0, bestO = null, pushed = false;
+    const wd = this.track.m7 ? 0 : this.track.segAt(r.dist).wind || 0; // waaier: de luwte zit schuin achter, aan de kant uit de wind
     for (const o of this.riders) {
       if (o === r || (this.ttt && !this.mate(r, o))) continue; // ploegentijdrit: andere ploegen zijn spoken
       const gap = o.dist - r.dist;
-      if (gap > 0.8 && gap < DRAFT_MAX && Math.abs(o.x - r.x) < 0.28) { // slipstream: hoe dichter op het wiel, hoe meer
+      const shel = wd ? (Math.abs(r.x - (o.x - wd * WIND_OFF)) < WIND_TOL ? 1 : Math.abs(o.x - r.x) < 0.28 ? WIND_BEHIND : 0) : Math.abs(o.x - r.x) < 0.28 ? 1 : 0;
+      if (gap > 0.8 && gap < DRAFT_MAX && shel) { // slipstream: hoe dichter op het wiel, hoe meer
         const R = (this.mate(r, o) ? 0.4 : 0.3) + (o.draft ? 0.05 : 0) + (this.ttt && this.mate(r, o) && (o.inScooter || o.scooterLine) ? 0.05 : 0);
-        const v = R * draftFalloff(gap);
+        const v = R * draftFalloff(gap) * shel;
         if (v > best) { best = v; bestO = o; }
       }
       if (gap < -0.8 && gap > -(BIKE + 1.5) && Math.abs(o.x - r.x) < 0.28) pushed = true; // iemand vlak achter je duwt een beetje mee
@@ -440,7 +448,7 @@ export class Race {
         r.x -= (Math.sign(side) || (r.id < o.id ? 1 : -1)) * dt * 0.8; // naast een ploeggenoot: niet door elkaar heen, rustig opzij
       }
     }
-    r.draftCut = (1 - best) * (pushed ? 0.975 : 1);
+    r.draftCut = (1 - best) * (pushed ? 0.975 : 1) * (wd && best < 0.06 ? WIND_EXPOSED : 1); // waaier zonder dekking: vol in de wind
     r.draft = best > 0.06; r.draftTeam = r.draft && this.mate(r, bestO);
     r.scooterLine = !!this.ttt && r.draftTeam && (bestO.inScooter || bestO.scooterLine);
     // Scooter: rijdt vóór de kop van je rij; alleen voordeel recht achter hem. Plakbidon: alleen zolang je tegen de rand blijft.
@@ -1224,6 +1232,10 @@ export class Race {
       const wheel = !this.free && !r.finished && this.riders.some((o) => o !== r && (!this.ttt || this.mate(r, o)) && r.dist - o.dist > 0.8 && r.dist - o.dist < 10 && Math.abs(o.x - r.x) < 0.28);
       ai.leadT = wheel ? (ai.leadT || 0) + 0.35 : 0;
       if (ai.leadT > 10 && this.rng() < 0.08) { ai.leadT = 0; this.elbow(r); }
+      { // waaier: in de luwte schuin achter de renner voor je (de zwakkeren zitten er vaker recht achter)
+        const wd = this.track.segAt(r.dist + 4).wind;
+        if (wd && !this.ttt && !(ai.takeover > 0)) { const L = this.riders.filter((q) => q !== r && q.dist - r.dist > 0.8 && q.dist - r.dist < 12).sort((a, b) => a.dist - b.dist)[0]; if (L) tx = L.x - wd * WIND_OFF * (ai.skill > 0.3 ? 1 : 0.3); else tx = wd * 0.55; } // de kop rijdt aan de windkant, de rest waaiert schuin erachter uit
+      }
       const wAhead = this.track.wAt(r.dist + 12);
       if (this.track.segAt(r.dist + 12).cobble) tx = ai.skill > 0.35 ? (Math.sign(r.x) || (ai.ph > 5 ? 1 : -1)) * (wAhead - GUTTER / 2) : clamp(tx, -(wAhead - 0.2), wAhead - 0.2); // goede bots zoeken het gootje
       { const cb = this.track.segAt(r.dist + 6).camber; if (cb) tx = -Math.sign(cb) * wAhead * (0.25 + 0.3 * ai.skill); } // schuine kant: de hoge kant aanhouden

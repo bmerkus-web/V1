@@ -34,6 +34,7 @@ export const TRACK_DEFS = [
     },
     cut: [2950, 150],
     cobbles: [{ name: 'De Hel van de Polder', start: 1680, len: 500, stars: 4 }],
+    winds: [{ name: 'Polderwind', start: 1050, len: 450, dir: 1 }], // waaier: zijwind van rechts
     obstacles: [
       { type: 'bump', at: 200 }, { type: 'island', at: 1200, len: 25 }, { type: 'bump', at: 2320 },
       { type: 'works', at: 3240, len: 30, x: -0.5, w: 0.62 }, { type: 'works', at: 3300, len: 30, x: 0.5, w: 0.62 }, // chicane
@@ -177,6 +178,14 @@ function build(def) {
     segs[c.start / SEG].arch = { text: `KASSEIEN · ${c.name.toUpperCase()} ${'★'.repeat(c.stars)}`, color: '#d9d2e6' };
     segs[c.end / SEG - 1].arch = { text: 'EINDE KASSEIEN', color: '#f5f5ff' };
   }
+  // Waaierstroken: zijwind (dir 1 = van rechts, -1 = van links). Werkt als een ondergrond: je wordt opzij geduwd en de
+  // slipstream zit schuin achter een ander, aan de kant uit de wind (zie game.js).
+  const winds = (def.winds || []).map((w) => ({ ...w, end: w.start + w.len }));
+  for (const w of winds) {
+    for (let k = w.start / SEG; k < w.end / SEG; k++) segs[k % n].wind = w.dir;
+    segs[w.start / SEG].arch = { text: `WAAIER · ${w.name.toUpperCase()}`, color: '#9fe8ff' };
+    segs[w.end / SEG - 1].arch = { text: 'EINDE WAAIER', color: '#f5f5ff' };
+  }
   segs[0].arch = { text: 'START · FINISH', color: '#ff3fa4' };
 
   // Obstakels op de weg: verkeerseiland, paaltjes, wegwerkzaamheden (twee na elkaar = chicane) en drempels.
@@ -251,7 +260,7 @@ function build(def) {
 
   const track = {
     id: def.id, name: def.name, desc: def.desc, theme: def.theme,
-    segs, n, length: total, zones, objects, cut, cobbles, obstacles,
+    segs, n, length: total, zones, objects, cut, cobbles, obstacles, winds,
     // Obstakel waar je op (x) rijdt, of null. Drempels tellen hier niet: die liggen over de hele weg.
     obsAt(d, x) { const o = this.segAt(d).obs; return o && o.block && Math.abs(x - o.x) < o.w ? o : null; },
     wAt(d) { const m = mod(d, total), s = segs[Math.floor(m / SEG) % n]; return s.wA + (s.wB - s.wA) * ((m % SEG) / SEG); },
