@@ -1074,7 +1074,9 @@ function noteEfforts(r, secs, ramp = null) {
   store.efforts = addRide(store.efforts, bestEfforts(secs), Date.now(), ramp && ramp.ftp ? { ftp: ramp.ftp } : null);
 }
 // Lijkt je FTP gestegen? Een regel met een knop om hem over te nemen (in de uitslag en de nabespreking).
-const ftpTipHtml = () => { const e = estimate(store.efforts); return improved(e, P.ftp) ? `<p class="ftp-tip">📈 Je FTP lijkt gestegen: <b>${e.ftp} W</b> (nu ${P.ftp} W, uit ${esc(e.src)}).</p>` : ''; };
+// Na een rit wél met een knop om hem over te nemen (op het startscherm alleen de schatting).
+const ftpTipHtml = () => { const e = estimate(store.efforts); return improved(e, P.ftp) ? `<p class="ftp-tip">📈 Je FTP lijkt gestegen: <b>${e.ftp} W</b> (was ${P.ftp} W, uit ${esc(e.src)}). <button class="ghost" id="ov-ftp" data-ftp="${e.ftp}">Overnemen</button></p>` : ''; };
+function wireFtpTip() { const b = $('ov-ftp'); if (b) b.onclick = () => { P.ftp = +b.dataset.ftp; save(); $('p-ftp').value = P.ftp; b.parentElement.innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
 // Nabespreking van de workout (ook bereikbaar vanaf de uitslag in de Game-modus).
 function showWkSummary() {
   const r = race, w = wk.w, log = wk.log, partial = wk.partial;
@@ -1117,6 +1119,7 @@ function showWkSummary() {
   }
   if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
   $('ov-quit').onclick = quitToMenu;
+  wireFtpTip();
   if ($('ov-rampftp')) $('ov-rampftp').onclick = (e) => { P.ftp = +e.target.dataset.ftp; save(); $('p-ftp').value = P.ftp; e.target.outerHTML = `<b>✓ Je FTP is nu ${P.ftp} W</b>`; };
   wireSave(r);
 }
@@ -1236,6 +1239,7 @@ function showResults(jump) {
     if ($('ov-room')) $('ov-room').onclick = () => { endRace(); show('setup'); renderSetup(); };
     if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
     if ($('ov-quit')) $('ov-quit').onclick = quitToMenu;
+    wireFtpTip();
     wireSave(r);
   };
   rerenderResults = render;
