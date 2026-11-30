@@ -1028,6 +1028,31 @@ function wireSave(r) {
   };
 }
 
+// Spindown (kalibratie) van de trainer, vanuit de pauze (solo). Alleen als de trainer het via de game kan.
+function showSpinDown() {
+  let step = 'intro', low = 0, high = 0, reason = '', tick = 0;
+  const back = '<button class="big" id="sp-back">Terug naar de pauze</button>';
+  const draw = () => {
+    const v = trainer.speedKmh || 0, inR = low && v >= low && v <= high + 3;
+    const body = {
+      intro: `<p>De trainer meet hoe snel het vliegwiel uitrolt en stelt zich daarop af.</p><p class="small">Tip: het beste resultaat krijg je als je trainer warm is, na zo'n 10 minuten rijden.</p><div class="menu"><button class="big" id="sp-go">Start</button><button class="ghost" id="sp-back">Terug</button></div>`,
+      speed: `<p class="spin-do">Trap op tot <b>${low ? `${Math.round(low)}–${Math.round(high)}` : '…'} km/u</b></p><div class="spin-v${inR ? ' ok' : ''}">${v.toFixed(1)}<small> km/u</small></div><div class="menu"><button class="ghost" id="sp-stop">Afbreken</button></div>`,
+      stop: `<p class="spin-do"><b>Stop met trappen</b></p><div class="spin-v">${v.toFixed(1)}<small> km/u</small></div><p class="small">Laat het wiel uitrollen tot de trainer klaar is.</p>`,
+      ok: `<p class="spin-do">✅ Gekalibreerd</p><div class="menu">${back}</div>`,
+      fail: `<p class="spin-do">❌ Kalibratie mislukt</p><p class="small">${esc(reason || 'onbekende fout')}. Probeer het nog eens, of gebruik de app van je trainer.</p><div class="menu"><button class="ghost" id="sp-go">Nog eens</button>${back}</div>`,
+    }[step];
+    overlay(`<h2>🔧 Kalibreren</h2>${body}`);
+    if ($('sp-go')) $('sp-go').onclick = start;
+    if ($('sp-back')) $('sp-back').onclick = () => { clearInterval(tick); hideOverlay(); paused = false; togglePause(); }; // terug naar het pauzemenu
+    if ($('sp-stop')) $('sp-stop').onclick = () => trainer.cancelSpinDown();
+  };
+  const start = () => {
+    step = 'speed'; low = high = 0; draw();
+    clearInterval(tick); tick = setInterval(() => { if (step === 'speed' || step === 'stop') draw(); else clearInterval(tick); }, 250);
+    trainer.spinDown((s) => { step = s.step; if (s.low) { low = s.low; high = s.high; } reason = s.reason || ''; if (s.step === 'ok') audio.sfx('pr'); draw(); });
+  };
+  draw();
+}
 function togglePause() {
   if (!race || race.state === 'done') return;
   flushSave(); // pauze: een goed moment om weg te schrijven
@@ -1039,9 +1064,10 @@ function togglePause() {
     ${room ? '' : '<button class="ghost" id="ov-restart">Opnieuw</button>'}
     ${race.timed && (race.mode === 'cool' || race.mode === 'warm') && (race.mode === 'cool' || !room) ? `<button class="ghost" id="ov-skip">${race.mode === 'warm' ? 'Warming-up' : 'Cooling-down'} overslaan</button>` : ''}
     ${wk ? `${room ? '' : '<button class="ghost" id="ov-wkskip">⏭ Blok overslaan</button>'}<button class="ghost" id="ov-erg">ERG ${wk.erg ? 'uitzetten' : 'aanzetten'}</button><button class="ghost" id="ov-easy">−5%</button><button class="ghost" id="ov-hard">+5%</button>` : ''}
-    ${sterzo.connected || gyro.on ? '<button class="ghost" id="ov-center">🎯 Stuur recht zetten</button>' : ''}<button class="ghost" id="ov-quit">Stoppen</button></div><div class="menu">${canSave(race) ? SAVE_BTN : ''}${race.stats.secs.length > 5 ? SHOT_BTN : ''}</div>`);
+    ${sterzo.connected || gyro.on ? '<button class="ghost" id="ov-center">🎯 Stuur recht zetten</button>' : ''}${!room && trainer.connected && trainer.canSpinDown ? '<button class="ghost" id="ov-spin">🔧 Kalibreren</button>' : ''}<button class="ghost" id="ov-quit">Stoppen</button></div><div class="menu">${canSave(race) ? SAVE_BTN : ''}${race.stats.secs.length > 5 ? SHOT_BTN : ''}</div>`);
   wireSave(race);
   $('ov-resume').onclick = () => { paused = false; hideOverlay(); };
+  if ($('ov-spin')) $('ov-spin').onclick = showSpinDown;
   if ($('ov-center')) $('ov-center').onclick = () => { centerSteer(); paused = false; hideOverlay(); };
   if (!room) $('ov-restart').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
   $('ov-quit').onclick = quitToMenu;

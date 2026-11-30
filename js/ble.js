@@ -2,7 +2,7 @@
 // Standaard-UUID's voluit geschreven: niet elke Web Bluetooth-browser (bijv. Bluefy op iPhone) snapt de korte getallen.
 export const uuid16 = (n) => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
 const FTMS = uuid16(0x1826), CPS = uuid16(0x1818), HRS = uuid16(0x180d);
-const INDOOR_BIKE_DATA = uuid16(0x2ad2), FTMS_CONTROL = uuid16(0x2ad9), CP_MEASUREMENT = uuid16(0x2a63), HR_MEASUREMENT = uuid16(0x2a37);
+const INDOOR_BIKE_DATA = uuid16(0x2ad2), FTMS_CONTROL = uuid16(0x2ad9), FTMS_FEATURE = uuid16(0x2acc), FTMS_STATUS = uuid16(0x2ada), CP_MEASUREMENT = uuid16(0x2a63), HR_MEASUREMENT = uuid16(0x2a37);
 const STERZO_SVC = '347b0001-7635-408b-8918-8ff3949ce592';
 const STERZO_ANGLE = '347b0030-7635-408b-8918-8ff3949ce592';
 const STERZO_RX = '347b0031-7635-408b-8918-8ff3949ce592';
@@ -68,7 +68,21 @@ export function parseHeartRate(dv) {
 export const FTMS_RESULT = { 1: 'gelukt', 2: 'niet ondersteund', 3: 'ongeldige waarde', 4: 'mislukt', 5: 'geen toestemming' };
 export function parseControlResponse(dv) {
   if (dv.byteLength < 3 || dv.getUint8(0) !== 0x80) return null;
-  return { op: dv.getUint8(1), code: dv.getUint8(2) };
+  return { op: dv.getUint8(1), code: dv.getUint8(2), dv };
+}
+// Spindown (kalibratie) via FTMS. Of de trainer het kan, staat in Fitness Machine Feature (bit 15 van de tweede
+// 32 bits: "Spin Down Control Supported"). Start = opdracht 0x13 met 0x01; het antwoord geeft de doelsnelheid
+// (van-tot, in 0,01 km/u). Daarna meldt Fitness Machine Status (0x14) de stappen: 1 = versnellen, 4 = stoppen met
+// trappen, 2 = gelukt, 3 = mislukt.
+export const parseFtmsFeature = (dv) => ({ spinDown: dv.byteLength >= 8 && !!(dv.getUint32(4, true) & (1 << 15)) });
+export function parseSpinDownStart(r) {
+  if (!r || r.op !== 0x13 || r.code !== 1 || !r.dv || r.dv.byteLength < 7) return null;
+  return { low: r.dv.getUint16(3, true) / 100, high: r.dv.getUint16(5, true) / 100 };
+}
+export const SPIN_STATUS = { 1: 'speed', 2: 'ok', 3: 'fail', 4: 'stop' };
+export function parseSpinStatus(dv) {
+  if (dv.byteLength < 2 || dv.getUint8(0) !== 0x14) return null;
+  return SPIN_STATUS[dv.getUint8(1)] || null;
 }
 
 export function simParamsCommand(gradePct, crr = 0.004, cw = 0.51) {
@@ -214,6 +228,10 @@ export class Trainer extends Device {
     this._crank = null;
     this._crankStale = 0;
     this._onCp = (e) => { const r = parseControlResponse(e.target.value); if (r && this._wait && this._wait.op === r.op) this._wait.res(r); };
+    this.canSpinDown = false; // kan deze trainer een spindown via de game? (zie parseFtmsFeature)
+    this.speedKmh = 0;
+    this._spin = null; // lopende spindown: { onStep, done }
+    this._onStatus = (e) => { const s = parseSpinStatus(e.target.value); if (s && this._spin) this._spinStep(s); };
   }
   // Vermogen is "vers" als het minder dan 3 s oud is (verbonden betekent nog niet dat er data binnenkomt).
   get dataFresh() { return this.connected && performance.now() - this.powerAt < 3000; }
@@ -227,6 +245,7 @@ export class Trainer extends Device {
     const now = performance.now();
     if (d.power != null) { this.power = Math.max(0, d.power); this.powerAt = now; }
     if (d.cadence != null) { this.cadence = d.cadence; this.cadenceAt = now; }
+    if (d.speedKmh != null) this.speedKmh = d.speedKmh;
     this.lastData = now;
   }
   async _setup(server) {
@@ -244,6 +263,8 @@ export class Trainer extends Device {
         this._cp.addEventListener('characteristicvaluechanged', this._onCp);
         this._indicate = await this._cp.startNotifications().then(() => true, () => false);
       } catch (e) { this._cp = null; }
+      try { this.canSpinDown = parseFtmsFeature(await (await svc.getCharacteristic(FTMS_FEATURE)).readValue()).spinDown; } catch (e) { this.canSpinDown = false; }
+      try { const st = await svc.getCharacteristic(FTMS_STATUS); st.addEventListener('characteristicvaluechanged', this._onStatus); await st.startNotifications(); } catch (e) { /* geen statusmeldingen */ }
     } catch (e) { /* geen FTMS: val terug op Cycling Power */ }
     try {
       const svc = await server.getPrimaryService(CPS);
@@ -290,7 +311,7 @@ export class Trainer extends Device {
         await withTimeout(cp.writeValueWithResponse ? cp.writeValueWithResponse(data) : cp.writeValue(data), 2000, 'schrijven duurt te lang');
         if (!resp) return { ok: true };
         const r = await withTimeout(resp, 2000, 'geen antwoord van de trainer');
-        return { ok: r.code === 1, code: r.code };
+        return { ok: r.code === 1, code: r.code, raw: r };
       } catch (e) { return { ok: false, err: errText(e) }; } finally { this._wait = null; }
     };
     const p = this._queue.then(run);
@@ -301,7 +322,7 @@ export class Trainer extends Device {
   // hooguit eens per 2 s; na een fout een oplopende pauze (1, 2, … 5 s).
   async _pump() {
     clearTimeout(this._pt);
-    if (this._busy || !this._cp || !this.connected) return;
+    if (this._busy || !this._cp || !this.connected || this._spin) return; // tijdens een spindown sturen we niets
     const w = this._want, a = this._applied;
     if (!w || (a && a.kind === w.kind && a.v === w.v)) return;
     const now = performance.now(), gap = now - this._sentAt;
@@ -319,6 +340,38 @@ export class Trainer extends Device {
       if (r.code === 5) this._setCtl('denied'); else if (this._fails >= 3) this._setCtl('error');
     }
     this._pump();
+  }
+  // Spindown (kalibratie). onStep({ step, low, high, reason }) met step 'speed' (versnellen tot low-high km/u),
+  // 'stop' (stoppen met trappen), 'ok' of 'fail'. Geeft een belofte die afloopt bij 'ok' of 'fail'.
+  spinDown(onStep = () => {}) {
+    if (!this._cp || !this.connected) return Promise.resolve({ ok: false, reason: 'niet verbonden' });
+    if (!this.canSpinDown) return Promise.resolve({ ok: false, reason: 'je trainer ondersteunt dit niet via de game' });
+    return new Promise(async (done) => {
+      this._spin = { onStep, done, t: setTimeout(() => this._spinStep('fail', 'duurde te lang'), 120000) };
+      if (this.ctl !== 'ok' && !(await this._takeControl())) return this._spinStep('fail', 'geen bediening');
+      const r = await this._cmd(new Uint8Array([0x13, 0x01]));
+      if (!this._spin) return;
+      if (!r.ok) return this._spinStep('fail', r.err || FTMS_RESULT[r.code] || 'mislukt');
+      const tgt = parseSpinDownStart(r.raw);
+      Object.assign(this._spin, tgt || {});
+      this._spinStep('speed');
+    });
+  }
+  _spinStep(step, reason) {
+    const s = this._spin;
+    if (!s) return;
+    s.onStep({ step, low: s.low, high: s.high, reason });
+    if (step === 'ok' || step === 'fail') {
+      clearTimeout(s.t); this._spin = null;
+      this._applied = null; this._pump(); // daarna gewoon weer helling/ERG
+      s.done({ ok: step === 'ok', reason });
+    }
+  }
+  // Spindown afbreken (de trainer krijgt "negeren", daarna gewoon verder).
+  cancelSpinDown() {
+    if (!this._spin) return;
+    this._cmd(new Uint8Array([0x13, 0x02]));
+    this._spinStep('fail', 'afgebroken');
   }
   // Helling (%) naar de trainer (sim-modus).
   setGrade(pct) {
