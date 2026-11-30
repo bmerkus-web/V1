@@ -148,7 +148,7 @@ export class Renderer {
       c.fillStyle = th.grass[alt]; c.fillRect(0, b.Y - 0.5, W, a.Y - b.Y + 1);
       // Kerbstones: korte blokjes in de lijnkleur, afgewisseld met niets. Wie erop rijdt, zit in de berm.
       // Bij de op- en afrit van de short cut ontbreken ze: dat is de enige aanwijzing.
-      c.fillStyle = seg.zone === 'sprint' ? '#39ffb0' : seg.zone === 'climb' ? '#ff7b1c' : th.rumble[0];
+      c.fillStyle = seg.zone === 'sprint' ? th.sprint || '#39ffb0' : seg.zone === 'climb' ? '#ff7b1c' : th.rumble[0];
       const kh = (KERB - 1) / 2;
       for (let q = 0; q < 2; q++) { // twee blokjes per wegsegment, met evenveel ruimte ertussen
         const t1 = q ? 0.5 : 0, t2 = t1 + 0.25;

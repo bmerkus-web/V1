@@ -614,7 +614,7 @@ export class Race {
         this._startGhost('seg', `${id}|segghost|${z.id}`, 'PR ' + z.name, this.zoneGhost[z.id].base);
         this.activeZone = { zone: z, t0: this.time, pr: getTime(this.ns, `${id}|seg|${z.id}`) };
         this.emit('sfx', 'zone');
-        this.emit('banner', { text: ({ sprint: '⚡ SPRINT: ', climb: '⛰️ KLIM: ', cobble: '🪨 KASSEIEN: ' }[z.type]) + z.name, sub: this.activeZone.pr ? 'PR ' + fmtTime(this.activeZone.pr) : 'Zet een eerste tijd!', color: { sprint: '#39ffb0', climb: '#ff7b1c', cobble: '#d9d2e6' }[z.type] });
+        this.emit('banner', { text: ({ sprint: '⚡ SPRINT: ', climb: '⛰️ KLIM: ', cobble: '🪨 KASSEIEN: ' }[z.type]) + z.name, sub: this.activeZone.pr ? 'PR ' + fmtTime(this.activeZone.pr) : 'Zet een eerste tijd!', color: { sprint: this.track.theme?.sprint || '#39ffb0', climb: '#ff7b1c', cobble: '#d9d2e6' }[z.type] });
       }
       if (m0 < z.end && m1 >= z.end && this.zoneStart[z.id] != null) {
         const t = this.time - this.zoneStart[z.id];

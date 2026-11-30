@@ -284,17 +284,18 @@
 <!-- telefoon als afstandsbediening -->
 <div id="rc" class="hidden">
   <div class="rc-top"><span id="rc-status">Verbonden</span><div class="rc-steer" title="stuuruitslag"><i id="rc-steer"></i></div><button id="rc-stop" class="ghost">Stoppen</button></div>
-  <button id="rc-item" class="rc-item"><span id="rc-item-i">⚡</span><small id="rc-item-n">power-up</small></button>
-  <div class="rc-row">
-    <button data-a="elbow" aria-label="Elleboogje: overnemen">💪 neem over</button>
-    <button data-a="hop" aria-label="Springen, afstappen of opstappen (veldrit)">🐇 spring</button>
-    <button id="rc-center" aria-label="Stuur recht zetten">🎯 recht</button>
-    <button id="rc-gyro" aria-label="Sturen met telefoon aan of uit">🧭 sturen</button>
+  <button id="rc-act" data-a="elbow" class="rc-big rc-act" aria-label="Springen, afstappen of opstappen (veldrit), anders het elleboogje"><span id="rc-act-i">💪</span></button>
+  <div class="rc-mid">
+    <button data-a="pause" aria-label="Pauze">II</button>
+    <button id="rc-fs" aria-label="Volledig scherm">⛶</button>
+    <button data-a="track" aria-label="Volgend nummer">🎵 ⏭</button>
+    <button id="rc-elbow" data-a="elbow" class="hidden" aria-label="Elleboogje: overnemen">💪</button>
     <button data-a="gearDown" class="rc-gear" aria-label="Lichter">−</button>
     <button data-a="gearUp" class="rc-gear" aria-label="Zwaarder">+</button>
-    <button data-a="track" aria-label="Volgend nummer">🎵</button>
-    <button data-a="pause" aria-label="Pauze">II</button>
+    <button id="rc-center" aria-label="Stuur recht zetten">🎯</button>
+    <button id="rc-gyro" aria-label="Sturen met telefoon aan of uit">🧭</button>
   </div>
+  <button id="rc-item" class="rc-big rc-item"><span id="rc-item-i">⚡</span><small id="rc-item-n">power-up</small></button>
 </div>
 
 <div id="rotate"><div class="rot-i">📱</div><b>Draai je telefoon een kwartslag</b><span>Watt Blitz speel je liggend. Alleen een Zen-workout kan ook rechtop.</span></div>
