@@ -505,6 +505,23 @@ export function parseZwiftPad(bytes) {
   return out;
 }
 
+// Welke knoppen zijn ingedrukt, met hun opdruk en kant (L/R)? Voor het koppelscherm: zo zie je welk knopje
+// verbonden is. Een Click v2 of Ride stuurt beide kanten over één verbinding (het linker knopje via het rechter).
+const RIDE_KEYS = [['left', '◀', 'L'], ['up', '▲', 'L'], ['right', '▶', 'L'], ['down', '▼', 'L'], ['shiftUpL', '−', 'L'], ['shiftDnL', '−', 'L'], ['powerL', '⏻', 'L'],
+  ['a', 'A', 'R'], ['b', 'B', 'R'], ['y', 'Y', 'R'], ['z', 'Z', 'R'], ['shiftUpR', '+', 'R'], ['shiftDnR', '+', 'R'], ['powerR', '⏻', 'R']];
+const PLAY_KEYS = { R: [[4, 'A'], [3, 'Z'], [2, 'Y'], [5, 'B'], [7, '+'], [6, '⏻']], L: [[3, '◀'], [4, '▶'], [2, '▲'], [5, '▼'], [7, '−'], [6, '⏻']] };
+export function padKeys(bytes) {
+  const type = bytes[0], out = [];
+  if (type !== 0x07 && type !== 0x37 && type !== 0x23) return out;
+  const m = new Map(pbFields(bytes.subarray(1)).filter(([, v]) => typeof v === 'number'));
+  const on = (f) => (m.get(f) ?? 0) === 0;
+  const add = (k, side) => { if (!out.some((o) => o.k === k && o.side === side)) out.push({ k, side }); };
+  if (type === 0x07) { const side = on(1) ? 'R' : 'L'; for (const [f, k] of PLAY_KEYS[side]) if (on(f)) add(k, side); }
+  else if (type === 0x37) { if (on(1)) add('+', 'R'); if (on(2)) add('−', 'L'); }
+  else if (m.has(1)) { const map = m.get(1); for (const [b, k, side] of RIDE_KEYS) if ((map & RIDE_BITS[b]) === 0) add(k, side); }
+  return out;
+}
+
 // De Click v2 stopt in andere apps dan Zwift na ongeveer een minuut met berichten sturen.
 // Het rechter knopje blijft werken als we hem op tijd opnieuw verbinden; dat doen we ongemerkt
 // elke 50 seconden, op een moment dat er geen knop is ingedrukt.
@@ -515,6 +532,7 @@ export class ZwiftPad extends Device {
     super('Zwift-knop');
     this.onpad = () => {};
     this.kind = null; // 'play' | 'click' | 'ride' (Ride of Click v2), zodra er een bericht is geweest
+    this.sides = { L: false, R: false }; // van welke kant kwam er al een knopdruk binnen?
     this.pressed = false;
     this.lastData = 0;
     this._lastRefresh = 0;
@@ -524,11 +542,13 @@ export class ZwiftPad extends Device {
       if (bytes[0] === 0xff) { this._log('stopbericht van de knop'); this.refresh('stopbericht'); return; }
       const a = parseZwiftPad(bytes);
       if (!a) return;
+      const keys = padKeys(bytes);
+      for (const k of keys) this.sides[k.side] = true;
       this.kind = a.kind;
       this.pressed = a.left > 0 || a.right > 0 || a.item || a.elbow || a.up || a.down;
       this.lastData = performance.now();
       if (this.pressed) this.lastPress = this.lastData;
-      this.onpad(a);
+      this.onpad(a, keys);
     };
     this._timer = null;
     // Wakker houden (proef): de knop valt na een tijd zonder knopdruk in slaap om zijn batterij te sparen.

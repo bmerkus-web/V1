@@ -1907,3 +1907,52 @@ test('Spindown (FTMS): alleen als de trainer het kan; doelsnelheid uit het antwo
   const r2 = await t2.spinDown();
   assert.equal(r2.ok, false); assert.match(r2.reason, /ondersteunt/);
 });
+
+test('Truien: wie groen én bolletjes heeft, draagt de laatst gewonnen trui', async () => {
+  const { Race } = await import('../js/game.js');
+  const race = new Race({ track: getTrack('kosmo'), laps: 2, seed: 1, room: null, isHost: true, ns: 'demo',
+    riders: [{ id: 'p0', name: 'A', color: '#fff', kind: 'me' }, { id: 'b0', name: 'B', color: '#000', kind: 'bot', skill: 0.5 }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  const [a, b] = race.riders;
+  assert.equal(race.jersey(a), null);
+  race._claimSprint('0|s1|0', 'p0', 100, 'Sprint');
+  assert.equal(race.jersey(a), 'green');
+  // daarna de klim gewonnen: de bolletjestrui gaat aan
+  race._claimKom('0|k1', 'p0', 40, 'Klim');
+  assert.equal(race.jersey(a), 'polka');
+  // weer een sprint: groen
+  race._claimSprint('0|s1|1', 'p0', 500, 'Sprint');
+  assert.equal(race.jersey(a), 'green');
+  // groen kwijt aan B: dan draagt A de bolletjes nog
+  race._claimSprint('0|s1|2', 'b0', 900, 'Sprint');
+  assert.equal(race.jersey(b), 'green'); assert.equal(race.jersey(a), 'polka');
+});
+
+test('Rubber banding: een tijd telt wel als de rubber band je in dat stuk niet hielp', () => {
+  const nope = (ev) => ev.filter(([t, d]) => t === 'banner' && /rubber banding/.test(d?.sub || '')).length;
+  // sterk: je rijdt vooraan, de rubber band trekt je nooit: ronde, segmenten en race tellen gewoon
+  const a = simulate({ track: 'vulkaan', laps: 2, bots: 3, effort: 1.6, useItems: false, extra: { rubber: true } });
+  assert.equal(a.race.me.rank, 1);
+  assert.equal(nope(a.events), 0, 'geen enkele tijd afgekeurd');
+  // zwak: je hangt achteraan en wordt geholpen: dan telt het niet
+  const b = simulate({ track: 'vulkaan', laps: 2, bots: 3, effort: 0.6, useItems: false, extra: { rubber: true } });
+  assert.ok(b.race.me.rubberSum > 1, 'de rubber band hielp');
+  assert.ok(nope(b.events) > 0, 'geholpen tijden tellen niet');
+});
+
+test('Zwift-knoppen: welke knop is ingedrukt en aan welke kant (voor het koppelscherm)', async () => {
+  const { padKeys } = await import('../js/ble.js');
+  const u = (...b) => Uint8Array.from(b);
+  assert.deepEqual(padKeys(u(0x23, 0x08, 0xdf, 0xff, 0x0f)), [{ k: 'B', side: 'R' }]);
+  assert.deepEqual(padKeys(u(0x23, 0x08, 0xbf, 0xff, 0x0f)), [{ k: 'Y', side: 'R' }]);
+  assert.deepEqual(padKeys(u(0x23, 0x08, 0xff, 0xfd, 0x0f)), [{ k: '−', side: 'L' }]);
+  assert.deepEqual(padKeys(u(0x23, 0x08, 0xfe, 0xff, 0x0f)), [{ k: '◀', side: 'L' }]);
+  assert.deepEqual(padKeys(u(0x23, 0x08, 0xff, 0xff, 0x0f)), []);
+  // Play: rechts A, links pijl links
+  assert.deepEqual(padKeys(u(0x07, 0x08, 0, 0x10, 1, 0x18, 1, 0x20, 0, 0x28, 1, 0x30, 1, 0x38, 1)), [{ k: 'A', side: 'R' }]);
+  assert.deepEqual(padKeys(u(0x07, 0x08, 1, 0x10, 1, 0x18, 0, 0x20, 1, 0x28, 1, 0x30, 1, 0x38, 1)), [{ k: '◀', side: 'L' }]);
+  // eerste Click
+  assert.deepEqual(padKeys(u(0x37, 0x08, 0, 0x10, 1)), [{ k: '+', side: 'R' }]);
+  assert.deepEqual(padKeys(u(0x19, 0x10, 80)), []);
+});
