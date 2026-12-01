@@ -52,6 +52,7 @@
       <button id="b-join" class="big alt">Meedoen</button>
     </div>
     <div class="menu">
+      <button id="b-profile" class="ghost">👤 Profiel</button>
       <button id="b-records" class="ghost">🏆 Records</button>
       <button id="b-board" class="ghost">🏅 Klassement</button>
       <button id="b-settings" class="ghost">⚙️ Instellingen</button>
@@ -157,6 +158,19 @@
     <h2>Klassement</h2>
     <p class="small">Beste ronde- en segmenttijden met een echte trainer. Tijden van anderen komen binnen zodra je samen in een kamer zit; iedereen geeft daarbij ook door wat hij van anderen weet. Bots tellen niet mee.</p>
     <div id="board" class="cols"></div>
+    <div class="menu"><button class="ghost" data-go="home">← Terug</button></div>
+  </section>
+
+  <section id="s-profile" class="screen hidden">
+    <h2>Profiel</h2>
+    <div class="card"><div id="pf-head" class="pf-head"></div><div id="pf-now" class="pf-grid"></div></div>
+    <div class="card"><h2>Wat voor renner ben je?</h2><div id="pf-type" class="pf-type"></div></div>
+    <div class="card"><h2>Je beste noteringen</h2><div id="pf-notes"></div></div>
+    <div class="card"><h2>FTP-verloop</h2><canvas id="pf-ftp" class="pf-chart"></canvas><p class="small" id="pf-ftp-n"></p>
+      <p class="small"><span class="pf-key" style="background:#7df9ff"></span> geschat uit je ritten <span class="pf-key" style="background:#ff3fa4"></span> ramptest <span class="pf-key dash"></span> je ingestelde FTP (met vierkantjes waar je hem wijzigde)</p></div>
+    <div class="card"><h2>Beste vermogens</h2><div id="pf-best" class="pf-grid"></div></div>
+    <div class="card"><h2>Totalen</h2><div id="pf-tot" class="pf-grid"></div></div>
+    <div class="card"><h2>Recente ritten</h2><table class="pf-rides"><tbody id="pf-rides"></tbody></table></div>
     <div class="menu"><button class="ghost" data-go="home">← Terug</button></div>
   </section>
 

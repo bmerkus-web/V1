@@ -7,7 +7,9 @@ const defaults = () => ({
   profile: { name: 'Renner', color: COLORS[0], ftp: 200, weight: 75, fair: true, trainerFeel: 50, assist: false, v: 2, ghostRace: true, ghostLap: true, ghostSeg: true, vshift: false, music: true, sfx: true },
   pr: { real: {}, demo: {} },
   power: {},
-  stats: { km: 0, races: 0, wins: 0, xp: 0 },
+  stats: { km: 0, races: 0, wins: 0, xp: 0, hm: 0, secs: 0 },
+  rides: [],
+  ftpLog: [],
 });
 
 let data = defaults();
@@ -56,3 +58,6 @@ export function submitPower(secs, watts) {
 }
 
 export const levelOf = (xp) => Math.floor(Math.sqrt(xp / 60)) + 1;
+// Titel bij je level (vanaf het genoemde level).
+const TITLES = [[1, 'Nieuweling'], [2, 'Hobbyrenner'], [3, 'Clubrenner'], [4, 'Knecht'], [5, 'Superknecht'], [7, 'Kopman'], [9, 'Blitzrenner'], [12, 'Legende']];
+export const titleOf = (lvl) => TITLES.filter(([l]) => lvl >= l).at(-1)[1];
