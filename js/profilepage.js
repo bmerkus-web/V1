@@ -1,9 +1,12 @@
 // Het profielscherm tekenen: kop, FTP-verloop, beste vermogens, totalen en recente ritten.
 import { $, esc, clock } from './dom.js';
-import { store, levelOf } from './storage.js';
-import { ftpSeries, bestPowers, totals } from './profile.js';
+import { store, levelOf, titleOf } from './storage.js';
+import { ftpSeries, bestPowers, totals, riderType, topPlacings, rideFacts } from './profile.js';
+import { TYPE_ART } from './typeart.js';
+import { boardKeys, boardRows } from './board.js';
 import { estimate } from './ftp.js';
 import { fmtTime } from './util.js';
+import { TRACK_DEFS } from './track.js';
 
 const NAMES = { 5: '5 s', 60: '1 min', 300: '5 min', 1200: '20 min' };
 const fmtDate = (t) => new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
@@ -28,7 +31,7 @@ function drawFtp(cv, series, ftp) {
 export function renderProfile() {
   const P = store.profile, s = store.stats, t = totals(s), e = estimate(store.efforts), series = ftpSeries(store.efforts);
   const lvl = levelOf(s.xp), next = 60 * lvl * lvl, prev = 60 * (lvl - 1) * (lvl - 1), pct = Math.round(((s.xp - prev) / (next - prev)) * 100);
-  $('pf-head').innerHTML = `<i class="pf-dot" style="background:${esc(P.color)}"></i><div><b>${esc(P.name)}</b><span>Level ${lvl} · ${s.xp} XP</span><div class="pf-xp"><i style="width:${pct}%"></i></div></div>`;
+  $('pf-head').innerHTML = `<i class="pf-dot" style="background:${esc(P.color)}"></i><div><b>${esc(P.name)}</b><span><b class="pf-title">${titleOf(lvl)}</b> · level ${lvl} · ${s.xp} XP</span><div class="pf-xp"><i style="width:${pct}%"></i></div></div>`;
   $('pf-now').innerHTML = [tile(`${P.ftp} W`, 'FTP'), tile(`${(P.ftp / P.weight).toFixed(2)}`, 'W/kg'), tile(`${P.weight} kg`, 'gewicht'), tile(e ? `${e.ftp} W` : '–', 'eFTP')].join('');
   const cv = $('pf-ftp');
   $('pf-ftp-n').textContent = series.length ? '' : 'Nog geen verloop: na een paar ritten van 20 minuten of een ramptest zie je hier je FTP.';
@@ -37,6 +40,17 @@ export function renderProfile() {
   const bp = bestPowers(store.power, store.efforts, P.weight);
   $('pf-best').innerHTML = bp.length ? bp.map((b) => tile(`${b.w} W`, `${NAMES[b.secs]} · ${b.wkg.toFixed(2)} W/kg`)).join('') : '<p class="small">Rij met een trainer om je beste vermogens te zien.</p>';
   $('pf-tot').innerHTML = [tile(t.km.toFixed(0), 'kilometer'), tile(t.hm || '–', 'hoogtemeters'), tile(t.hours ? t.hours.toFixed(1) : '–', 'uur'), tile(t.races, 'races'), tile(t.wins, 'gewonnen')].join('');
+  const rt = riderType(store.power, P.ftp, P.weight);
+  $('pf-type').innerHTML = rt ? `${TYPE_ART[rt.id]()}<div><b>${rt.name}</b><p class="small">${rt.text}</p>${rt.bars.map((b) => `<div class="pf-bar"><span>${b.label}</span><i><u style="width:${Math.round(Math.max(0.1, Math.min(1.5, b.v)) / 1.5 * 100)}%"></u></i></div>`).join('')}<p class="small">Je beste vermogens tegenover je FTP, vergeleken met een gemiddelde renner. Een grove indeling.</p></div>` : '<p class="small">Rij een paar ritten met je trainer (5 s, 1 min en 5 min) en ontdek wat voor renner je bent.</p>';
+  // noteringen in het klassement, of anders je eigen records en feiten
+  const tn = Object.fromEntries(TRACK_DEFS.map((d) => [d.id, d.name]));
+  const pl = topPlacings(boardKeys().map((k) => ({ label: `${tn[k.track]} · ${k.label}`, rows: boardRows(k.key) })));
+  const ns = Object.keys(store.pr.real).some((k) => k.endsWith('|lap')) ? 'real' : 'demo';
+  const laps = TRACK_DEFS.map((d) => [d.name, store.pr[ns][`${d.id}|lap`]?.t]).filter(([, t]) => t);
+  const f = rideFacts(store.rides), medal = ['🥇', '🥈', '🥉'];
+  $('pf-notes').innerHTML = (pl.length ? `<ul class="pf-list">${pl.map((x) => `<li><div>${medal[x.rank - 1] || x.rank + 'e'} <b>${esc(x.label)}</b></div><span>${x.rank}e van ${x.of}</span></li>`).join('')}</ul>` : '<p class="small">Zodra je met maten in een kamer rijdt, zie je hier waar je het hoogst staat in het klassement.</p>')
+    + (laps.length ? `<h3>Beste ronde${ns === 'demo' ? ' (demo)' : ''}</h3><ul class="pf-list">${laps.map(([n, t]) => `<li>${esc(n)}<span>${fmtTime(t)}</span></li>`).join('')}</ul>` : '')
+    + (f ? `<h3>Uit je ritten</h3><ul class="pf-list"><li>Favoriete baan<span>${esc(f.fav)}</span></li><li>Langste rit<span>${clock(f.longest.secs)} · ${esc(f.longest.track)}</span></li><li>Hoogste gemiddelde<span>${f.bestAvg.avgP} W · ${esc(f.bestAvg.track)}</span></li></ul>` : '');
   const rides = (store.rides || []).slice().reverse().slice(0, 10);
   $('pf-rides').innerHTML = rides.length ? rides.map((r) => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.track)}</td><td>${clock(r.secs)}</td><td>${r.avgP} W</td><td>${r.rank ? `${r.rank}/${r.n}` : '–'}</td></tr>`).join('') : '<tr><td class="small">Je ritten verschijnen hier vanaf nu.</td></tr>';
 }

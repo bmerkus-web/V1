@@ -11,7 +11,7 @@ import { RemoteHost, RemoteCtl } from './remote.js';
 import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
 import { renderProfile } from './profilepage.js';
-import { store, save, flushSave, COLORS, getTime, getGhost, levelOf } from './storage.js';
+import { store, save, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } from './storage.js';
 import { Room, makeCode } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
@@ -84,7 +84,7 @@ function renderHome() {
   { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.'; }
   $('p-weight').value = P.weight;
   const s = store.stats;
-  $('p-level').textContent = `Level ${levelOf(s.xp)} · ${s.km.toFixed(1)} km · ${s.races} races · ${s.wins} gewonnen`;
+  $('p-level').textContent = `${titleOf(levelOf(s.xp))} · level ${levelOf(s.xp)} · ${s.km.toFixed(1)} km · ${s.races} races · ${s.wins} gewonnen`;
   $('p-colors').innerHTML = '';
   for (const col of COLORS) {
     const b = document.createElement('button');

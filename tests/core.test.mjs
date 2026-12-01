@@ -1997,3 +1997,27 @@ test('Profiel: FTP-verloop, beste vermogens en ritlijst', async () => {
   assert.equal(totals({ km: 12, hm: 340.6, secs: 5400, races: 3, wins: 1, xp: 90 }).hm, 341);
   assert.equal(totals({ km: 12, secs: 5400 }).hours, 1.5);
 });
+
+test('Profiel: renner-type, noteringen, ritfeiten en titels', async () => {
+  const { riderType, topPlacings, rideFacts } = await import('../js/profile.js');
+  const { titleOf, levelOf } = await import('../js/storage.js');
+  // vermogens: 5 s, 1 min, 5 min en FTP; gewicht 75 kg
+  const P = (w5, w60, w300) => ({ 5: { w: w5 }, 60: { w: w60 }, 300: { w: w300 } });
+  assert.equal(riderType(P(1100, 380, 250), 220, 75).id, 'sprinter');
+  assert.equal(riderType(P(800, 520, 280), 230, 75).id, 'aanvaller');
+  assert.equal(riderType(P(700, 420, 330), 280, 70).id, 'klimmer');
+  assert.equal(riderType(P(560, 330, 250), 240, 75).id, 'tijdrijder');
+  assert.equal(riderType(P(800, 410, 290), 225, 72).id, 'allrounder');
+  assert.equal(riderType({ 5: { w: 800 } }, 225, 72), null, 'te weinig gegevens');
+  assert.equal(riderType(P(800, 410, 290), 225, 72).bars.length, 3);
+  // de beste noteringen: alleen met minstens twee deelnemers, laagste plek eerst
+  const e = (label, ...me) => ({ label, rows: me.map((m, i) => ({ t: i + 1, me: m })) });
+  const top = topPlacings([e('A', true), e('B', false, true), e('C', false, false, true), e('D', false, false, false, true), e('E', true, false)]);
+  assert.deepEqual(top.map((x) => [x.label, x.rank, x.of]), [['E', 1, 2], ['B', 2, 2], ['C', 3, 3]]);
+  // ritfeiten
+  const f = rideFacts([{ track: 'Neon Polder', secs: 100, avgP: 200 }, { track: 'Vulkaanpas', secs: 300, avgP: 250 }, { track: 'Neon Polder', secs: 200, avgP: 210 }]);
+  assert.deepEqual([f.fav, f.longest.track, f.bestAvg.avgP], ['Neon Polder', 'Vulkaanpas', 250]);
+  assert.equal(rideFacts([]), null);
+  // titels met knecht en superknecht
+  assert.equal(titleOf(1), 'Nieuweling'); assert.equal(titleOf(levelOf(540)), 'Knecht'); assert.equal(titleOf(levelOf(960)), 'Superknecht'); assert.equal(titleOf(40), 'Legende');
+});

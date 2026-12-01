@@ -474,3 +474,16 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .pf-key.dash { background: repeating-linear-gradient(90deg, #ffd166 0 5px, transparent 5px 9px); }
 .pf-rides { width: 100%; border-collapse: collapse; font-size: 14px; }
 .pf-rides td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.pf-head .pf-title { color: var(--gold); font-style: normal; font-size: inherit; display: inline; }
+.pf-type { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.pf-type svg { width: min(100%, 220px); flex: none; border: 2px solid var(--line); border-radius: 16px; }
+.pf-type > div { flex: 1 1 200px; }
+.pf-type b { font-size: 22px; font-style: italic; color: var(--gold); }
+.pf-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 3px 0; }
+.pf-bar span { flex: 0 0 130px; color: var(--dim); }
+.pf-bar i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.pf-bar u { display: block; height: 100%; background: var(--cyan); }
+.pf-list { list-style: none; margin: 0; padding: 0; }
+.pf-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.pf-list span { color: var(--dim); text-align: right; }
+#pf-notes h3 { font-size: 13px; color: var(--cyan); text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 2px; }
