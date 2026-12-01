@@ -34,6 +34,7 @@ Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
+| WB-74 | Profielpagina (zelf): naam, kleur en renner in je trui; niveau en XP; FTP, gewicht en W/kg; FTP-verloop (eFTP over 90 dagen, ingestelde FTP als stippellijn, markering bij ramptests); beste 5 s, 1, 5, 20 min en 1 uur (ook in W/kg); totalen (km, hoogtemeters, uren, races, overwinningen), truien en titels; recente ritten (datum, baan, tijd, gemiddeld vermogen, plaats). Vraagt een ritgeschiedenis en hoogtemeters en uren in de totalen; die beginnen te tellen vanaf livegang. Eerst als proef met screenshots. | zelf | M |
 | WB-59 | Moddermolen (veldrit): af en toe nog een hapering op de iPhone (demo-modus). Uitzoeken met een profiel op het toestel; mogelijke oorzaken: geheugen opruimen door tijdelijke objecten per beeld (lijsten, punten), of de vloer op de grafische chip laten tekenen. | zelf | S |
 | WB-60 | Veldrit vervolg: vallen bij een klap tegen een balk; extreme modder waar je beter rent (fietsen = grote kans op vallen naast een dun spoor); springen ook op de wegbanen (drempels, lijm, short cut; over punaises kan al). | zelf | M |
 | WB-58 | Bochten met decor: kruispunt met 90-gradenbocht (zijweg, afgesloten weg rechtdoor met dranghekken), rotonde (eiland, zijwegen met hekken), haarspeld met parallelle weg en tegenliggers; horizon die meedraait met de bocht, decor aan de buitenkant snel en binnenkant langzaam; snelheid omlaag in scherpe bochten. Eerst proefanimatie van het kruispunt. | zelf | M |
