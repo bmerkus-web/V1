@@ -9,6 +9,7 @@ const defaults = () => ({
   power: {},
   stats: { km: 0, races: 0, wins: 0, xp: 0, hm: 0, secs: 0 },
   rides: [],
+  ftpLog: [],
 });
 
 let data = defaults();

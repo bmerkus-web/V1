@@ -2021,3 +2021,14 @@ test('Profiel: renner-type, noteringen, ritfeiten en titels', async () => {
   // titels met knecht en superknecht
   assert.equal(titleOf(1), 'Nieuweling'); assert.equal(titleOf(levelOf(540)), 'Knecht'); assert.equal(titleOf(levelOf(960)), 'Superknecht'); assert.equal(titleOf(40), 'Legende');
 });
+
+test('Profiel: opgegeven FTP-waarden worden bijgehouden', async () => {
+  const { addFtpLog } = await import('../js/profile.js');
+  let l = addFtpLog([], 200, 1000);
+  assert.deepEqual(l, [{ date: 1000, ftp: 200 }]);
+  assert.equal(addFtpLog(l, 200, 2000), l, 'zelfde waarde: niets nieuws');
+  l = addFtpLog(l, 215, 3000);
+  assert.deepEqual(l.map((e) => e.ftp), [200, 215]);
+  assert.equal(addFtpLog(Array.from({ length: 40 }, (_, i) => ({ date: i, ftp: 100 + i })), 300, 99).length, 40);
+  assert.deepEqual(addFtpLog(undefined, 180, 5), [{ date: 5, ftp: 180 }]);
+});

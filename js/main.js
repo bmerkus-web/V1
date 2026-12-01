@@ -11,6 +11,7 @@ import { RemoteHost, RemoteCtl } from './remote.js';
 import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
 import { renderProfile } from './profilepage.js';
+import { addFtpLog } from './profile.js';
 import { store, save, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } from './storage.js';
 import { Room, makeCode } from './net.js';
 import { $, esc, clock } from './dom.js';
@@ -98,7 +99,10 @@ function renderHome() {
 }
 $('p-name').onchange = (e) => { P.name = e.target.value.trim().slice(0, 14) || 'Renner'; save(); };
 $('p-weight').onchange = (e) => { P.weight = clamp(Math.round(+e.target.value) || 75, 40, 150); e.target.value = P.weight; save(); };
-$('p-ftp').onchange = (e) => { P.ftp = clamp(Math.round(+e.target.value) || 200, 80, 500); e.target.value = P.ftp; save(); };
+// Je ingestelde FTP wijzigen en onthouden voor de grafiek op je profiel.
+const setFtp = (v) => { P.ftp = v; store.ftpLog = addFtpLog(store.ftpLog, v); };
+store.ftpLog = addFtpLog(store.ftpLog, P.ftp);
+$('p-ftp').onchange = (e) => { setFtp(clamp(Math.round(+e.target.value) || 200, 80, 500)); e.target.value = P.ftp; save(); };
 
 // iPhone en iPad: geen Web Bluetooth in Safari of Chrome; wel in de app Bluefy. (iPad meldt zich soms als Mac.)
 const gyro = new GyroSteer();
@@ -1149,7 +1153,7 @@ function noteEfforts(r, secs, ramp = null) {
 // Lijkt je FTP gestegen? Een regel met een knop om hem over te nemen (in de uitslag en de nabespreking).
 // Na een rit wél met een knop om hem over te nemen (op het startscherm alleen de schatting).
 const ftpTipHtml = () => { const e = estimate(store.efforts); return improved(e, P.ftp) ? `<p class="ftp-tip">📈 Je FTP lijkt gestegen: <b>${e.ftp} W</b> (was ${P.ftp} W, uit ${esc(e.src)}). <button class="ghost" id="ov-ftp" data-ftp="${e.ftp}">Overnemen</button></p>` : ''; };
-function wireFtpTip() { const b = $('ov-ftp'); if (b) b.onclick = () => { P.ftp = +b.dataset.ftp; save(); $('p-ftp').value = P.ftp; b.parentElement.innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
+function wireFtpTip() { const b = $('ov-ftp'); if (b) b.onclick = () => { setFtp(+b.dataset.ftp); save(); $('p-ftp').value = P.ftp; b.parentElement.innerHTML = `✓ Je FTP is nu <b>${P.ftp} W</b>.`; }; }
 // Nabespreking van de workout (ook bereikbaar vanaf de uitslag in de Game-modus).
 function showWkSummary() {
   const r = race, w = wk.w, log = wk.log, partial = wk.partial;
@@ -1193,7 +1197,7 @@ function showWkSummary() {
   if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
   $('ov-quit').onclick = quitToMenu;
   wireFtpTip();
-  if ($('ov-rampftp')) $('ov-rampftp').onclick = (e) => { P.ftp = +e.target.dataset.ftp; save(); $('p-ftp').value = P.ftp; e.target.outerHTML = `<b>✓ Je FTP is nu ${P.ftp} W</b>`; };
+  if ($('ov-rampftp')) $('ov-rampftp').onclick = (e) => { setFtp(+e.target.dataset.ftp); save(); $('p-ftp').value = P.ftp; e.target.outerHTML = `<b>✓ Je FTP is nu ${P.ftp} W</b>`; };
   wireSave(r);
 }
 // Uitslag van de ramptest: beste minuut, nieuwe FTP, en of je je schaduw versloeg.

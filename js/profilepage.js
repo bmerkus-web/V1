@@ -12,20 +12,27 @@ const NAMES = { 5: '5 s', 60: '1 min', 300: '5 min', 1200: '20 min' };
 const fmtDate = (t) => new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
 const tile = (v, l) => `<div class="pf-t"><b>${v}</b><span>${l}</span></div>`;
 
-function drawFtp(cv, series, ftp) {
+function drawFtp(cv, series, log, ftp) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 600, h = cv.clientHeight || 160;
   cv.width = w * dpr; cv.height = h * dpr;
   const c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0, 0, w, h);
-  const vals = [...series.map((p) => p.ftp), ftp], lo = Math.min(...vals) - 10, hi = Math.max(...vals) + 10;
-  const t0 = series[0].date, t1 = Math.max(series.at(-1).date, t0 + 864e5 * 14);
+  // je opgegeven FTP's lopen als trapjes door tot nu
+  const now = Date.now(), steps = [...log.map((e) => [e.date, e.ftp]), [now, ftp]];
+  const vals = [...series.map((p) => p.ftp), ...steps.map((p) => p[1])], lo = Math.min(...vals) - 10, hi = Math.max(...vals) + 10;
+  const t0 = Math.min(series[0]?.date ?? now, steps[0][0]), t1 = Math.max(now, t0 + 864e5 * 14);
   const X = (t) => 36 + ((t - t0) / (t1 - t0)) * (w - 52), Y = (v) => h - 22 - ((v - lo) / (hi - lo)) * (h - 36);
   c.font = '11px system-ui'; c.fillStyle = '#a9a3c9'; c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 1;
   for (const v of [Math.ceil(lo / 10) * 10, Math.round((lo + hi) / 20) * 10, Math.floor(hi / 10) * 10]) { c.beginPath(); c.moveTo(34, Y(v)); c.lineTo(w - 8, Y(v)); c.stroke(); c.fillText(v, 2, Y(v) + 4); }
   c.fillText(fmtDate(t0), 36, h - 6); c.textAlign = 'right'; c.fillText(fmtDate(t1), w - 8, h - 6); c.textAlign = 'left';
-  c.setLineDash([5, 5]); c.strokeStyle = '#ffd166'; c.beginPath(); c.moveTo(34, Y(ftp)); c.lineTo(w - 8, Y(ftp)); c.stroke(); c.setLineDash([]);
-  c.strokeStyle = '#7df9ff'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath();
-  series.forEach((p, i) => (i ? c.lineTo(X(p.date), Y(p.ftp)) : c.moveTo(X(p.date), Y(p.ftp)))); c.stroke();
-  for (const p of series) { c.fillStyle = p.ramp ? '#ff3fa4' : '#7df9ff'; c.beginPath(); c.arc(X(p.date), Y(p.ftp), p.ramp ? 6 : 4, 0, 7); c.fill(); }
+  c.strokeStyle = '#ffd166'; c.lineWidth = 2.5; c.setLineDash([6, 4]); c.lineJoin = 'round'; c.beginPath();
+  steps.forEach(([t, v], i) => { if (!i) c.moveTo(X(t), Y(v)); else { c.lineTo(X(t), Y(steps[i - 1][1])); c.lineTo(X(t), Y(v)); } });
+  c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#ffd166'; for (const [t, v] of steps.slice(0, -1)) { c.beginPath(); c.rect(X(t) - 4, Y(v) - 4, 8, 8); c.fill(); }
+  if (series.length) {
+    c.strokeStyle = '#7df9ff'; c.lineWidth = 3; c.beginPath();
+    series.forEach((p, i) => (i ? c.lineTo(X(p.date), Y(p.ftp)) : c.moveTo(X(p.date), Y(p.ftp)))); c.stroke();
+    for (const p of series) { c.fillStyle = p.ramp ? '#ff3fa4' : '#7df9ff'; c.beginPath(); c.arc(X(p.date), Y(p.ftp), p.ramp ? 6 : 4, 0, 7); c.fill(); }
+  }
 }
 
 export function renderProfile() {
@@ -34,9 +41,8 @@ export function renderProfile() {
   $('pf-head').innerHTML = `<i class="pf-dot" style="background:${esc(P.color)}"></i><div><b>${esc(P.name)}${riderType(store.power, P.ftp, P.weight) ? `<i class="pf-icon" title="${riderType(store.power, P.ftp, P.weight).name}">${TYPE_ICON[riderType(store.power, P.ftp, P.weight).id]()}</i>` : ''}</b><span><b class="pf-title">${titleOf(lvl)}</b> · level ${lvl} · ${s.xp} XP</span><div class="pf-xp"><i style="width:${pct}%"></i></div></div>`;
   $('pf-now').innerHTML = [tile(`${P.ftp} W`, 'FTP'), tile(`${(P.ftp / P.weight).toFixed(2)}`, 'W/kg'), tile(`${P.weight} kg`, 'gewicht'), tile(e ? `${e.ftp} W` : '–', 'eFTP')].join('');
   const cv = $('pf-ftp');
-  $('pf-ftp-n').textContent = series.length ? '' : 'Nog geen verloop: na een paar ritten van 20 minuten of een ramptest zie je hier je FTP.';
-  cv.classList.toggle('hidden', !series.length);
-  if (series.length) requestAnimationFrame(() => drawFtp(cv, series, P.ftp));
+  $('pf-ftp-n').textContent = series.length ? '' : 'Je geschatte FTP (blauw) verschijnt na een paar ritten van 20 minuten of een ramptest.';
+  requestAnimationFrame(() => drawFtp(cv, series, store.ftpLog || [], P.ftp));
   const bp = bestPowers(store.power, store.efforts, P.weight);
   $('pf-best').innerHTML = bp.length ? bp.map((b) => tile(`${b.w} W`, `${NAMES[b.secs]} · ${b.wkg.toFixed(2)} W/kg`)).join('') : '<p class="small">Rij met een trainer om je beste vermogens te zien.</p>';
   $('pf-tot').innerHTML = [tile(t.km.toFixed(0), 'kilometer'), tile(t.hm || '–', 'hoogtemeters'), tile(t.hours ? t.hours.toFixed(1) : '–', 'uur'), tile(t.races, 'races'), tile(t.wins, 'gewonnen')].join('');

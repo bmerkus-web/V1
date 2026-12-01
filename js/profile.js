@@ -64,3 +64,10 @@ export function rideFacts(rides) {
   const max = (k) => rides.reduce((a, b) => (b[k] > a[k] ? b : a));
   return { fav: Object.keys(n).sort((a, b) => n[b] - n[a])[0], longest: max('secs'), bestAvg: max('avgP') };
 }
+
+// Je opgegeven FTP's in de tijd (voor de grafiek): alleen een nieuwe regel als de waarde echt anders is.
+export function addFtpLog(list, ftp, date = Date.now()) {
+  const l = list || [];
+  if (l.length && l[l.length - 1].ftp === ftp) return l;
+  return [...l, { date, ftp }].slice(-40);
+}
