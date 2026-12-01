@@ -1980,3 +1980,20 @@ test('Springen op de weg: alleen over punaises doet het iets', async () => {
   for (let i = 0; i < 20; i++) d.update(0.04);
   assert.ok(!(d.me.hopT > 0), 'weer geland');
 });
+
+test('Profiel: FTP-verloop, beste vermogens en ritlijst', async () => {
+  const { ftpSeries, bestPowers, addRideLog, totals } = await import('../js/profile.js');
+  const day = 864e5, t0 = Date.UTC(2026, 9, 1);
+  const eff = [{ date: t0, best: { 1200: 200 } }, { date: t0 + 10 * day, best: { 1200: 210 } }, { date: t0 + 20 * day, best: {}, ramp: { ftp: 230 } }];
+  const s = ftpSeries(eff);
+  assert.deepEqual(s.map((p) => p.ftp), [190, 200, 230]);
+  assert.equal(s[2].ramp, true);
+  // na 100 dagen telt de eerste rit niet meer mee
+  assert.equal(ftpSeries([...eff, { date: t0 + 200 * day, best: { 1200: 150 } }]).at(-1).ftp, 143);
+  assert.deepEqual(ftpSeries([]), []);
+  const b = bestPowers({ 5: { w: 800 }, 300: { w: 300 } }, eff, 80);
+  assert.deepEqual(b.map((x) => [x.secs, x.w, x.wkg]), [[5, 800, 10], [300, 300, 3.75], [1200, 210, 2.63]]);
+  assert.equal(addRideLog(Array.from({ length: 30 }, (_, i) => ({ i })), { i: 99 }).length, 30);
+  assert.equal(totals({ km: 12, hm: 340.6, secs: 5400, races: 3, wins: 1, xp: 90 }).hm, 341);
+  assert.equal(totals({ km: 12, secs: 5400 }).hours, 1.5);
+});

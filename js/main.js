@@ -10,6 +10,7 @@ import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl } from './remote.js';
 import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
+import { renderProfile } from './profilepage.js';
 import { store, save, flushSave, COLORS, getTime, getGhost, levelOf } from './storage.js';
 import { Room, makeCode } from './net.js';
 import { $, esc, clock } from './dom.js';
@@ -63,6 +64,7 @@ function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== 's-' + name);
   $('ui').scrollTop = 0;
   if (name === 'home') renderHome();
+  if (name === 'profile') renderProfile();
   if (name === 'records') renderRecords();
   if (name === 'board') renderBoard();
 }
@@ -376,6 +378,7 @@ rcButton($('rc-gyro'), async () => {
 $('rc-stop').onclick = () => { rc.stop(); $('rc').classList.add('hidden'); rcWake?.release?.(); rcWake = null; show('home'); };
 
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
+$('b-profile').onclick = () => show('profile');
 $('b-records').onclick = () => show('records');
 $('b-board').onclick = () => show('board');
 $('b-help').onclick = () => show('help');
