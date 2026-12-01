@@ -2,7 +2,7 @@
 import { $, esc, clock } from './dom.js';
 import { store, levelOf, titleOf } from './storage.js';
 import { ftpSeries, bestPowers, totals, riderType, topPlacings, rideFacts } from './profile.js';
-import { TYPE_ART } from './typeart.js';
+import { TYPE_ART, TYPE_ICON } from './typeart.js';
 import { boardKeys, boardRows } from './board.js';
 import { estimate } from './ftp.js';
 import { fmtTime } from './util.js';
@@ -31,7 +31,7 @@ function drawFtp(cv, series, ftp) {
 export function renderProfile() {
   const P = store.profile, s = store.stats, t = totals(s), e = estimate(store.efforts), series = ftpSeries(store.efforts);
   const lvl = levelOf(s.xp), next = 60 * lvl * lvl, prev = 60 * (lvl - 1) * (lvl - 1), pct = Math.round(((s.xp - prev) / (next - prev)) * 100);
-  $('pf-head').innerHTML = `<i class="pf-dot" style="background:${esc(P.color)}"></i><div><b>${esc(P.name)}</b><span><b class="pf-title">${titleOf(lvl)}</b> · level ${lvl} · ${s.xp} XP</span><div class="pf-xp"><i style="width:${pct}%"></i></div></div>`;
+  $('pf-head').innerHTML = `<i class="pf-dot" style="background:${esc(P.color)}"></i><div><b>${esc(P.name)}${riderType(store.power, P.ftp, P.weight) ? `<i class="pf-icon" title="${riderType(store.power, P.ftp, P.weight).name}">${TYPE_ICON[riderType(store.power, P.ftp, P.weight).id]()}</i>` : ''}</b><span><b class="pf-title">${titleOf(lvl)}</b> · level ${lvl} · ${s.xp} XP</span><div class="pf-xp"><i style="width:${pct}%"></i></div></div>`;
   $('pf-now').innerHTML = [tile(`${P.ftp} W`, 'FTP'), tile(`${(P.ftp / P.weight).toFixed(2)}`, 'W/kg'), tile(`${P.weight} kg`, 'gewicht'), tile(e ? `${e.ftp} W` : '–', 'eFTP')].join('');
   const cv = $('pf-ftp');
   $('pf-ftp-n').textContent = series.length ? '' : 'Nog geen verloop: na een paar ritten van 20 minuten of een ramptest zie je hier je FTP.';
