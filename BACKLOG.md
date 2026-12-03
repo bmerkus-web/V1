@@ -34,6 +34,10 @@ Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
+| WB-77 | Racende workout (zelf): een echte race die de structuur van een workout volgt. Elk blok wordt een racemoment: VO2max = aanval of gat dichtrijden, drempel of tempo = klim, sprint = sprintstrook, herstel = afdaling of in het wiel. Bots dagen je uit op jouw FTP (net boven je doel aanvallen, wie op doel rijdt blijft erbij). Beloning voor tijd in de zone, de juiste cadans en in duurblokken de hartslagzone (blitzjes, boxen; samen met WB-50 en het cadansslot uit WB-69). Uitslag én medailles per blok. Liefst van elke workout, ook geïmporteerde .zwo, een baan maken. Eerst een ontwerp en een proef met één workout | zelf | L |
+| WB-78 | Spoken delen (zelf): je beste rit als code of link versturen; een vriend rijdt tegen jouw spook, zonder server | zelf | M |
+| WB-79 | Nabespreking als grafiek: vermogen, hartslag en cadans over de hele rit, met sprints en klimmen gemarkeerd | idee | S |
+| WB-80 | Vermogenscurve (1 s tot 60 min, nu tegen 90 dagen terug) en tijd per zone op het profiel; curve en eFTP krijgen het label "binnen" omdat buitenritten ontbreken | idee | S |
 | WB-75 | Level en XP (zelf): meer met level doen zonder snelheidsvoordeel: uiterlijk ontgrendelen (met WB-44), level-up moment op de uitslag, XP uit sterren en bazen in Tour de Blitz, wekelijkse uitdaging; demo en trainer apart tellen (nu telt demo ook voor level en de eerlijke ploegenindeling). Titels staan er al (Nieuweling tot Legende, met Knecht en Superknecht). | zelf | M |
 | WB-76 | Profiel uitbreiden (zelf): beste uur (vraagt een andere FTP-schatting), truien en titels die je won, speelstijl (sprints winnen, in het wiel rijden, power-ups) bij het renner-type. | zelf | M |
 | WB-59 | Moddermolen (veldrit): af en toe nog een hapering op de iPhone (demo-modus). Uitzoeken met een profiel op het toestel; mogelijke oorzaken: geheugen opruimen door tijdelijke objecten per beeld (lijsten, punten), of de vloer op de grafische chip laten tekenen. | zelf | S |
@@ -87,6 +91,14 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 | WB-43 | Trainingsschema's (blokken op vermogen, ERG-modus). | idee | M |
 | WB-44 | Uiterlijk aanpassen: outfits, fietsen, kleuren (zonder snelheidsvoordeel). | idee | M |
 | WB-45 | Echte alternatieve routes met eigen bochten (de weg splitst en komt weer samen). Het spel kan nu maar één weg tekenen, dus dit is een flinke verbouwing. | Sebas | L |
+| WB-81 | Buitenritten importeren (.fit van Garmin of Wahoo erin slepen) om eFTP en vermogenscurve aan te vullen | idee | M |
+| WB-82 | Fitheid, vermoeidheid en vorm (CTL/ATL/TSB) en een dagvoorstel. Alleen zinvol als buitenritten meetellen (WB-81 of koppeling met intervals.icu/Strava) | idee | M |
+| WB-83 | Workoutbouwer in de game: blokken slepen, opslaan als .zwo | idee | M |
+| WB-84 | Coach die je hoort: korte gesproken of muzikale aanwijzingen tijdens workouts ("nog 30 seconden", cadans omhoog) | idee | S |
+| WB-85 | Eigen route uit een GPX-bestand (bijv. een Strava-segment) met het echte hoogteprofiel | idee | L |
+| WB-86 | Gangmaker-bot op een vaste W/kg om bij te blijven bij solo duurritten | idee | S |
+| WB-87 | Reeks en kalender: ritten per week en een reeksteller op het profiel | idee | S |
+| WB-88 | Slimme ventilator (bijv. Wahoo Headwind) die meewaait met je snelheid en minder in het wiel | idee | M |
 
 ## Bekend, maar laten we zo
 
