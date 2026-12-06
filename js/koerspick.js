@@ -3,7 +3,7 @@ import { $, clock, esc } from './dom.js';
 import { save, store } from './storage.js';
 import { plannedTss, zoneColor } from './workout.js';
 import { registerTrack } from './track.js';
-import { buildKoers, FOCUS, KOERSEN, LENGTHS } from './koers.js';
+import { buildKoers, FOCUS, KOERSEN, LENGTHS, lineup } from './koers.js';
 
 // Kleur per koersmoment (zelfde als de lijnstijl in het ontwerp).
 const MC = { pel: '#39ffb0', klim: '#ffb020', waaier: '#5cc8ff', kassei: '#b58cf0', jacht: '#ff8a3d', aanloop: '#ff6fa8', sprint: '#ff3fa4' };
@@ -51,7 +51,14 @@ export function initKoersPick(d, S) {
     $('kt-title').textContent = `${k.name} · ${x.len} min`;
     $('kt-intro').textContent = x.intro;
     $('kt-doel').textContent = x.doel;
-    $('kt-role').innerHTML = `<span>${k.role.icon}</span><div>Jouw rol: ${esc(k.role.name)}<div class="small">Kopman: ${esc(k.kop)}</div></div>`;
+    // Ploeg en tegenstanders (zelfde verdeling als bij de start, zie lineup)
+    const humans = S.room ? S.room.players : [{ id: 'p0', name: P.name }];
+    const nb = sel.botsOn ? Math.min(sel.bots, 6 - humans.length) : 0, l = lineup(k, humans, nb), [t0, t1] = l.teams || [];
+    const row = (ic, name, role, me) => `<div class="m${me ? ' me' : ''}"><span>${ic}</span>${esc(name)}<em>${esc(role)}</em></div>`;
+    $('kt-team').innerHTML = `<div style="--c:${t0?.color || '#ffd166'}"><b>Jouw ploeg${t0 ? ' · ' + esc(t0.name) : ''}</b>${row(k.role.icon, 'Jij', k.role.name.toLowerCase(), true)}`
+      + l.humans.slice(1).map((h) => row('🚴', h.name, 'knecht')).join('') + l.mates.map((m) => row(m.ic, m.name, m.role)).join('')
+      + (l.mates.length ? '' : row('🏆', k.kop, 'kopman (zet bots aan)')) + '</div>'
+      + (t1 ? `<div style="--c:${t1.color}"><b>Tegenstanders · ${esc(t1.name)}</b>${l.rivals.map((r) => row('🤖', r.name, '')).join('')}</div>` : '');
     drawProfile($('kt-prof'), tr);
     drawWorkout($('kt-wk'), x.workout, {});
     $('kt-stats').textContent = `${km(x.ride)} km · ↑ ${x.up} m · ${x.len} min · TSS ${Math.round(plannedTss(x.workout, P.ftp))}`;

@@ -4,6 +4,7 @@ import { $, clock, esc } from './dom.js';
 import { BOT_NAMES } from './game.js';
 import { COLORS, save, store } from './storage.js';
 import { estimate, shadowLimit } from './ftp.js';
+import { lineup } from './koers.js';
 import { BUILTIN, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts, zoneColor } from './workout.js';
 
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
@@ -150,7 +151,10 @@ export function initWorkoutPick(d, S) {
     if (sel.mode === 'training') Object.assign(cfg, { plan: sel.plan.map((s) => ({ track: s.track, laps: s.laps })), warm: sel.warm, cool: sel.cool });
     if (sel.mode === 'koers') { // koerstraining: een workout op een eigen baan, als race met bots (kopman voorop)
       const k = koersOf(), w = k.workout;
-      if (cfg.bots.length && !cfg.bots.some((b) => b.name === k.k.kop)) cfg.bots[0].name = k.k.kop;
+      const l = lineup(k.k, cfg.roster, cfg.bots.length); // jouw ploeg (kopman en knechten) tegen een andere ploeg
+      cfg.roster.forEach((r, i) => Object.assign(r, { team: l.humans[i].team, bib: l.humans[i].bib }));
+      cfg.bots = [...l.mates, ...l.rivals].map((b, i) => ({ ...cfg.bots[i], name: b.name, team: b.team, bib: b.bib }));
+      cfg.teams = l.teams;
       Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: 'game', wgame: true, zen: false, fair: true, laps: 999, jury: true,
         track: k.def.id, wkFinish: raceEnd(w, P.ftp).t, koers: { def: k.def, erg: !!store.ktErg } });
     }
