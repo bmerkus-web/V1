@@ -27,9 +27,25 @@ export const MOMENTS = {
 const B = (dur, p, m, x = {}) => ({ dur, p, m, ...x });
 const rep = (n, ...bs) => Array.from({ length: n }, () => bs.map((b) => ({ ...b }))).flat();
 
-// Focus-filters (zelfde namen als in het ontwerp); voorlopig alleen Mix.
-export const FOCUS = { mix: { icon: '🎲', name: 'Mix', train: 'combitraining' } };
+// Focus-filters (zelfde namen als in het ontwerp).
+export const FOCUS = {
+  duur: { icon: '🚴', name: 'Duur', train: 'duurtraining' },
+  tempo: { icon: '💨', name: 'Tempo', train: 'tempotraining' },
+  threshold: { icon: '⛰️', name: 'Threshold', train: 'thresholdtraining' },
+  vo2: { icon: '🔥', name: 'VO2max', train: 'VO2max-training' },
+  sprint: { icon: '⚡', name: 'Sprint', train: 'sprinttraining' },
+  kracht: { icon: '💪', name: 'Kracht', train: 'krachttraining' },
+  mix: { icon: '🎲', name: 'Mix', train: 'combitraining' },
+};
 export const LENGTHS = [30, 45, 60];
+
+// Tussensprint: kort aantrekken, sprinten, herstellen. Eigen berichten: het is nog niet de finale.
+const tussen = (names) => names.flatMap((naam) => [
+  B(30, 0.95, 'aanloop', { say: 'Tussensprint! Zet {kop} af.', alt: 'Tussensprint, maar je bent te ver weg. Rustig terugkomen.' }),
+  B(20, 1.5, 'sprint', { naam, say: 'Nu! Volle bak tot de streep!' }), B(160, 0.55, 'vlak'),
+]);
+// Steile muur: zwaar verzet en lage cadans.
+const muur = (naam, g) => ({ naam, g, say: 'Daar is de {naam}! Zwaar verzet, lage cadans. {kop} zit bij je.' });
 
 export const KOERSEN = [
   {
@@ -63,6 +79,154 @@ export const KOERSEN = [
         B(180, 1.05, 'klim', { naam: 'Dijkmuur', g: 7 }), B(150, 0.55, 'afd'),
         B(150, 1.0, 'jacht'), B(90, 0.6, 'vlak'),
         B(45, 0.95, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(300, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+  {
+    id: 'duur', name: 'Dijkenronde', type: 'Vlakke rit', focus: 'duur', theme: 'polder',
+    desc: 'Lang en rustig in het peloton, één lange helling, een kasseistrook en een uitsprint.',
+    kop: 'Kopman Koen', role: { name: 'Knecht', icon: '🚴', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    rivals: [['Sprint Sanne', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Turbo Tess', '⚔️', 'aanvaller']],
+    intro: 'Een lange dag in het peloton. Jij brengt {kop} zonder kleerscheuren naar de finale: rustig blijven, niets weggeven.',
+    doel: 'Duurtraining: lang in zone 2, met een paar tempostukken.',
+    versions: {
+      30: [
+        B(240, [0.5, 0.65], 'warm'), B(0, 0.65, 'vlak'), B(240, 0.75, 'pel'), B(240, 0.78, 'klim', { naam: 'Dijkopgang', g: 3 }), B(120, 0.6, 'afd'),
+        B(180, 0.68, 'vlak'), B(120, 0.8, 'kassei', { naam: 'Boerenkassei', stars: 2 }), B(90, 0.65, 'vlak'),
+        B(45, 0.85, 'aanloop'), B(20, 1.3, 'sprint', { naam: 'Dorpssprint' }), B(150, [0.6, 0.4], 'cool'),
+      ],
+      45: [
+        B(300, [0.5, 0.65], 'warm'), B(0, 0.65, 'vlak'), B(360, 0.75, 'pel'), B(420, 0.78, 'klim', { naam: 'Dijkopgang', g: 3 }), B(150, 0.6, 'afd'),
+        B(240, 0.68, 'vlak'), B(180, 0.8, 'kassei', { naam: 'Boerenkassei', stars: 2 }), B(120, 0.65, 'vlak'), B(300, 0.76, 'pel'),
+        B(60, 0.85, 'aanloop'), B(20, 1.3, 'sprint', { naam: 'Dorpssprint' }), B(180, [0.6, 0.4], 'cool'),
+      ],
+      60: [
+        B(360, [0.5, 0.65], 'warm'), B(0, 0.65, 'vlak'), B(420, 0.75, 'pel'), B(480, 0.78, 'klim', { naam: 'Dijkopgang', g: 3 }), B(180, 0.6, 'afd'),
+        B(300, 0.68, 'vlak'), B(180, 0.8, 'kassei', { naam: 'Boerenkassei', stars: 2 }), B(180, 0.65, 'vlak'), B(420, 0.76, 'pel'), B(180, 0.66, 'vlak'),
+        B(60, 0.85, 'aanloop'), B(20, 1.3, 'sprint', { naam: 'Dorpssprint' }), B(240, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+  {
+    id: 'tempo', name: 'Tempo op de Dijk', type: 'Vlakke rit', focus: 'tempo', theme: 'polder',
+    desc: 'Lange stukken op kop, een vlucht om terug te halen en een sprint.',
+    kop: 'Sprint Sanne', role: { name: 'Tempobeul', icon: '⏱️', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    intro: 'Vandaag rijden wij de koers. Jij houdt het tempo hoog zodat niemand weg kan, en {kop} doet de rest in de sprint.',
+    doel: 'Tempotraining: lange blokken net onder je drempel (sweet spot).',
+    versions: {
+      30: [
+        B(300, [0.5, 0.72], 'warm'), B(420, 0.88, 'pel'), B(120, 0.6, 'vlak'), B(420, 0.9, 'pel'), B(0, 0.6, 'vlak'),
+        B(120, 0.98, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.4, 'sprint', { naam: 'Dijksprint' }), B(150, [0.6, 0.4], 'cool'),
+      ],
+      45: [
+        B(360, [0.5, 0.72], 'warm'), B(600, 0.88, 'pel'), B(150, 0.6, 'vlak'), B(600, 0.9, 'pel'), B(0, 0.6, 'vlak'),
+        B(150, 0.98, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.4, 'sprint', { naam: 'Dijksprint' }), B(180, [0.6, 0.4], 'cool'),
+      ],
+      60: [
+        B(420, [0.5, 0.72], 'warm'), B(720, 0.88, 'pel'), B(180, 0.6, 'vlak'), B(720, 0.9, 'pel'), B(0, 0.6, 'vlak'), B(480, 0.92, 'pel'), B(120, 0.6, 'vlak'),
+        B(150, 0.98, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.4, 'sprint', { naam: 'Dijksprint' }), B(240, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+  {
+    id: 'threshold', name: 'Vulkaanpas', type: 'Bergrit', focus: 'threshold', theme: 'vulkaan',
+    desc: 'Lange klimmen op je drempel, met afdalingen om te herstellen.',
+    kop: 'Klim Kees', role: { name: 'Klimknecht', icon: '⛰️', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    rivals: [['Kopman Koen', '🏆', 'kopman'], ['Turbo Tess', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Sprint Sanne', '⚔️', 'aanvaller']],
+    intro: 'Bergop beslissen we de koers. Jij rijdt het tempo op de klimmen, {kop} blijft in je wiel tot de top.',
+    doel: 'Thresholdtraining: lange blokken op je FTP.',
+    versions: {
+      30: [
+        B(300, [0.5, 0.72], 'warm'), B(420, 0.97, 'klim', { naam: 'Vulkaanpas', g: 5 }), B(180, 0.55, 'afd'), B(0, 0.6, 'vlak'),
+        B(420, 0.97, 'klim', { naam: 'Kraterweg', g: 6 }), B(150, 0.55, 'afd'), B(45, 0.9, 'aanloop'), B(20, 1.3, 'sprint', { naam: 'Dalsprint' }), B(150, [0.6, 0.4], 'cool'),
+      ],
+      45: [
+        B(360, [0.5, 0.72], 'warm'), B(600, 0.97, 'klim', { naam: 'Vulkaanpas', g: 5 }), B(210, 0.55, 'afd'), B(0, 0.6, 'vlak'),
+        B(600, 0.98, 'klim', { naam: 'Kraterweg', g: 6 }), B(180, 0.55, 'afd'), B(120, 0.65, 'vlak'),
+        B(45, 0.9, 'aanloop'), B(20, 1.3, 'sprint', { naam: 'Dalsprint' }), B(180, [0.6, 0.4], 'cool'),
+      ],
+      60: [
+        B(420, [0.5, 0.72], 'warm'), B(600, 0.97, 'klim', { naam: 'Vulkaanpas', g: 5 }), B(210, 0.55, 'afd'), B(120, 0.65, 'vlak'),
+        B(600, 0.98, 'klim', { naam: 'Kraterweg', g: 6 }), B(210, 0.55, 'afd'), B(0, 0.6, 'vlak'),
+        B(480, 1.0, 'klim', { naam: 'Kratermuur', g: 7 }), B(180, 0.55, 'afd'), B(90, 0.65, 'vlak'),
+        B(45, 0.9, 'aanloop'), B(20, 1.3, 'sprint', { naam: 'Dalsprint' }), B(240, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+  {
+    id: 'vo2', name: 'Kustwaaiers', type: 'Waaierrit', focus: 'vo2', theme: 'polder',
+    desc: 'De wind staat op kop: lange waaiers boven je drempel, dan de jacht en de sprint.',
+    kop: 'Turbo Tess', role: { name: 'Waaierknecht', icon: '🌬️', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    rivals: [['Kopman Koen', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Sprint Sanne', '⚔️', 'aanvaller']],
+    intro: 'Harde wind langs de kust. Lava wil de koers breken in de waaiers: jij houdt {kop} uit de wind, elke keer weer.',
+    doel: 'VO2max-training: blokken van 2 à 3 minuten diep, met herstel ertussen.',
+    versions: {
+      30: [
+        B(360, [0.5, 0.72], 'warm'), B(180, 0.85, 'pel'), ...rep(4, B(120, 1.15, 'waaier'), B(90, 0.6, 'waaier', { off: true })), B(0, 0.6, 'vlak'),
+        B(90, 1.05, 'jacht'), B(45, 0.92, 'aanloop'), B(20, 1.4, 'sprint', { naam: 'Kustsprint' }), B(150, [0.6, 0.4], 'cool'),
+      ],
+      45: [
+        B(420, [0.5, 0.72], 'warm'), B(240, 0.85, 'pel'), ...rep(5, B(150, 1.12, 'waaier'), B(120, 0.6, 'waaier', { off: true })), B(0, 0.6, 'vlak'),
+        B(120, 1.05, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.4, 'sprint', { naam: 'Kustsprint' }), B(180, [0.6, 0.4], 'cool'),
+      ],
+      60: [
+        B(480, [0.5, 0.72], 'warm'), B(300, 0.85, 'pel'), ...rep(6, B(180, 1.12, 'waaier'), B(150, 0.6, 'waaier', { off: true })), B(0, 0.6, 'vlak'),
+        B(150, 1.05, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.4, 'sprint', { naam: 'Kustsprint' }), B(240, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+  {
+    id: 'sprint', name: 'Sprintersrit', type: 'Vlakke rit', focus: 'sprint', theme: 'polder',
+    desc: 'Tussensprints om de paar minuten en een massasprint aan het eind.',
+    kop: 'Sprint Sanne', role: { name: 'Sprintaantrekker', icon: '🚀', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    intro: 'Een dag voor de sprinters. Bij elke tussensprint zet jij {kop} af, en in de finale trek je de sprint aan.',
+    doel: 'Sprinttraining: korte, maximale sprints met ruim herstel.',
+    versions: {
+      30: [
+        B(360, [0.5, 0.72], 'warm'), B(180, 0.85, 'pel'), ...tussen(['Molensprint', 'Kerksprint', 'Brugsprint']), B(0, 0.6, 'vlak'),
+        B(180, 0.88, 'pel'), B(45, 0.95, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(150, [0.6, 0.4], 'cool'),
+      ],
+      45: [
+        B(420, [0.5, 0.72], 'warm'), B(240, 0.85, 'pel'), ...tussen(['Molensprint', 'Kerksprint', 'Brugsprint', 'Sluissprint', 'Dorpssprint']), B(0, 0.6, 'vlak'),
+        B(240, 0.88, 'pel'), B(45, 0.95, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(180, [0.6, 0.4], 'cool'),
+      ],
+      60: [
+        B(480, [0.5, 0.72], 'warm'), B(300, 0.85, 'pel'), ...tussen(['Molensprint', 'Kerksprint', 'Brugsprint', 'Sluissprint', 'Dorpssprint', 'Polderspurt']), B(0, 0.6, 'vlak'),
+        B(120, 1.0, 'jacht'), B(90, 0.6, 'vlak'), ...tussen(['Havensprint', 'Kaaisprint']), B(45, 0.95, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(240, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+  {
+    id: 'kracht', name: 'Muren van de Vulkaan', type: 'Heuvelrit', focus: 'kracht', theme: 'vulkaan',
+    desc: 'Korte, steile muren en zware kasseien, met finish bergop.',
+    kop: 'Klim Kees', role: { name: 'Bergknecht', icon: '⛰️', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    rivals: [['Kopman Koen', '🏆', 'kopman'], ['Turbo Tess', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Sprint Sanne', '⚔️', 'aanvaller']],
+    intro: 'Steile muren vandaag. Zwaar verzet, lage cadans: jij brengt {kop} vooraan aan de voet van elke muur, en bergop naar de finish.',
+    doel: 'Krachttraining: steile klimmen met lage cadans (zo’n 60 rpm).',
+    versions: {
+      30: [
+        B(360, [0.5, 0.72], 'warm'), B(240, 0.9, 'klim', muur('Kratermuur', 8)), B(120, 0.55, 'afd'), B(0, 0.6, 'vlak'),
+        B(240, 0.9, 'klim', muur('Lavamuur', 9)), B(120, 0.55, 'afd'), B(150, 0.9, 'kassei', { naam: 'Asfaltloze Weg', stars: 4 }), B(90, 0.6, 'vlak'),
+        B(45, 0.95, 'aanloop', { g: 3 }), B(20, 1.3, 'sprint', { naam: 'Topfinish', g: 6 }), B(150, [0.6, 0.4], 'cool', { g: 'auto' }),
+      ],
+      45: [
+        B(420, [0.5, 0.72], 'warm'), B(300, 0.9, 'klim', muur('Kratermuur', 8)), B(150, 0.55, 'afd'), B(120, 0.65, 'vlak'),
+        B(300, 0.9, 'klim', muur('Lavamuur', 9)), B(150, 0.55, 'afd'), B(0, 0.6, 'vlak'), B(180, 0.9, 'kassei', { naam: 'Asfaltloze Weg', stars: 4 }), B(90, 0.6, 'vlak'),
+        B(240, 0.92, 'klim', muur('Askegel', 10)), B(150, 0.55, 'afd'), B(60, 0.65, 'vlak'),
+        B(45, 0.95, 'aanloop', { g: 3 }), B(20, 1.3, 'sprint', { naam: 'Topfinish', g: 6 }), B(180, [0.6, 0.4], 'cool', { g: 'auto' }),
+      ],
+      60: [
+        B(480, [0.5, 0.72], 'warm'), B(360, 0.88, 'klim', muur('Kratermuur', 8)), B(180, 0.55, 'afd'), B(150, 0.65, 'vlak'),
+        B(360, 0.9, 'klim', muur('Lavamuur', 9)), B(180, 0.55, 'afd'), B(0, 0.6, 'vlak'), B(180, 0.9, 'kassei', { naam: 'Asfaltloze Weg', stars: 4 }), B(120, 0.6, 'vlak'),
+        B(180, 0.9, 'kassei', { naam: 'Vulkaankassei', stars: 5 }), B(120, 0.6, 'vlak'),
+        B(300, 0.92, 'klim', muur('Askegel', 10)), B(180, 0.55, 'afd'), B(60, 0.65, 'vlak'),
+        B(45, 0.95, 'aanloop', { g: 3 }), B(20, 1.3, 'sprint', { naam: 'Topfinish', g: 6 }), B(240, [0.6, 0.4], 'cool', { g: 'auto' }),
       ],
     },
   },
@@ -119,8 +283,10 @@ export function buildKoers(id, len) {
     const prev = blocks[blocks.length - 2];
     // alt: wat de ploegleider zegt als je op dat moment achter de groep hangt (zie main.js)
     // with: andere tekst als die rol meerijdt (zie koersCast)
-    if (M.say && !b.off && (!prev || prev.m !== b.m)) {
-      const c = { t, text: '📻 ' + fill(M.say, { kop, _naam: b.naam }), dur: 9, alt: M.alt ? '📻 ' + M.alt : null };
+    // b.say / b.alt: eigen bericht voor dit blok (tussensprint, muur)
+    const say = b.say ?? M.say, alt = b.alt ?? M.alt;
+    if (say && !b.off && (!prev || prev.m !== b.m)) {
+      const c = { t, text: '📻 ' + fill(say, { kop, _naam: b.naam }), dur: 9, alt: alt ? '📻 ' + fill(alt, { kop, _naam: b.naam }) : null };
       if (M.with) c.with = Object.fromEntries(Object.entries(M.with).map(([r, x]) => [r, '📻 ' + fill(x, { kop, _naam: b.naam })]));
       cues.push(c);
     }

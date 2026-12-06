@@ -491,7 +491,7 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .pf-icon svg { width: 100%; height: 100%; }
 
 /* Koerstraining */
-.kt-foc { display: flex; gap: 8px; flex-wrap: wrap; }
+.kt-foc { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
 .kt-foc button { padding: 6px 12px; border-radius: 999px; }
 .kt-foc button.sel { border-color: var(--gold); color: var(--gold); }
 .kt-card .kt-st { color: var(--gold); font-size: 13px; font-weight: 700; }
