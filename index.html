@@ -72,8 +72,8 @@
     </div>
     <div class="menu" id="mode-row">
       <button id="m-race" class="ghost">🏁 Race</button>
+      <button id="m-training" class="ghost">☕ Vrije rit</button>
       <button id="m-koers" class="ghost">⚡ Koerstraining</button>
-      <button id="m-training" class="ghost">🏋️ Training</button>
       <button id="m-workout" class="ghost">📈 Workout</button>
     </div>
     <div id="kt-box" class="card hidden">
@@ -87,8 +87,7 @@
         <h2 id="kt-title"></h2>
         <div class="kt-pl"><b>📻 Ploegleider briefing</b><p id="kt-intro"></p><p class="small" id="kt-doel"></p></div>
         <div class="kt-team" id="kt-team"></div>
-        <canvas id="kt-prof" width="900" height="110"></canvas>
-        <canvas id="kt-wk" width="900" height="70"></canvas>
+        <canvas id="kt-prof" width="1200" height="260"></canvas>
         <p class="small" id="kt-stats"></p>
         <ol id="kt-plan" class="kt-plan"></ol>
         <div class="seg" id="kt-erg" role="radiogroup" aria-label="Weerstand"><button data-e="0" role="radio">⛰️ Helling</button><button data-e="1" role="radio">🎯 ERG</button></div>
@@ -241,7 +240,7 @@
       <p><b>Springen en afstappen (veldrit):</b> druk op <i>B</i> van je Zwift-knop, <i>J</i> of de knop op het scherm (🐇 springen, 🏃 afstappen, 🚲 opstappen: hij laat zien wat hij op dat moment doet). Snel genoeg (vanaf ~15 km/u) en op tijd: je springt eroverheen zonder snelheid te verliezen. Langzamer: je stapt af en rent met de fiets op je schouder – zwaar, en hoe minder vermogen hoe trager (hooguit 10 km/u, de trap op nog trager). Nog een keer drukken = weer opstappen; dat kan altijd, maar vlak voor een balk of de trap volgt dan gewoon de klap. De trap moet je altijd aflopen. Vergeet je te drukken, dan volgt een flinke klap. Het elleboogje zit op de veldrit op <i>💪</i> en op <i>↓</i> van je linker Zwift-knop (stuur je met de Sterzo of je telefoon, dan ook op <i>◀</i>).</p>
       <p><b>Obstakels:</b> op de banen liggen verkeerseilanden, paaltjes midden op de weg en wegwerkzaamheden – twee na elkaar zijn een chicane: snel links-rechts. Stuur eromheen; wie erop rijdt, zit net als in de berm. Een geel-zwarte drempel voel je even op je trainer.</p>
       <p><b>Kerbstones:</b> de blokjes langs de weg zijn de rand. Daarbuiten rijd je in de berm en rem je af; je trainer geeft dan een korte klap en blijft zwaarder zolang je erin rijdt. Elke baan heeft ook één geheime short cut – let goed op de kerbstones.</p>
-      <p><b>Training:</b> kies bij de start <i>Training</i> en stel je eigen parcours samen uit etappes (baan + aantal rondes), met 7 minuten warming-up en cooling-down. Aan het eind van een etappe rijd je door een teleportboog naar de volgende baan. Je hele rit komt als één bestand in je Strava-export.</p>
+      <p><b>Vrije rit:</b> kies bij de start <i>Vrije rit</i> en stel je eigen parcours samen uit etappes (baan + aantal rondes), met 7 minuten warming-up en cooling-down. Aan het eind van een etappe rijd je door een teleportboog naar de volgende baan. Je hele rit komt als één bestand in je Strava-export.</p>
       <p><b>Muziek:</b> elke baan heeft zijn eigen nummer: space disco op de Neon Polder, krautrock op de Vulkaanpas, electro op de Kosmodroom en techno in Zen. De muziek gaat mee met de race (sprints, klimmen, de laatste ronde) en met je workout (rustig in herstel, een aanloop en drop voor elk zwaar blok). Met de 🎵-knop of T ga je naar het volgende nummer. In de instellingen kies je tussen 🪩 Clubsound, de oude 🕹️ Arcade 8-bit en 📻 Radio: tien zenders (FIP Groove, FIP Rock, Intergalactic FM, Nightride Darksynth, KEXP, FIP Electro, FIP Jazz, FIP World, Nightride Chillsynth en Radio Paradise), met per baan een voorkeurszender; de 🎵-knop zapt dan naar de volgende zender. In een training over meerdere banen wisselt het nummer mee na elke teleport, maar de radiozender blijft staan. Met M zet je de muziek uit.</p>
       <p><b>Workout:</b> kies bij de start <i>Workout</i> en een workout uit de lijst, of importeer je eigen (.zwo van Zwift, .erg of .mrc). Met ERG aan houdt je trainer zelf het doelvermogen vast. In het midden zie je hoe lang het blok nog duurt, wat je trapt en wat je moet trappen (groen = binnen 5%), met cadans en hartslag. Voor elke blokwissel hoor je 3-2-1. Met de knoppen linksboven (−5%, +5%, ⏭), de toetsen E/Q of je Zwift-knoppen maak je het doel 5% zwaarder of lichter; ⏭ of N slaat een blok over (op het scherm tik je twee keer). Met R of via het pauzemenu zet je ERG uit of aan. Je kiest uit drie soorten: <i>Zen</i> (geen wereld, alleen je klok, wattages, cadans, hartslag en grafiek op een donkere achtergrond die meekleurt met de zone), <i>Ride</i> (alleen op de baan) en <i>Game</i>. In Game rijd je met bots of met je maten in een kamer dezelfde workout, ieder op zijn eigen FTP, met power-ups, jury en truien. Alles in het spel (berm, kasseien, hellingen, power-ups) raakt alleen je snelheid; je trainer doet gewoon de workout. Je snelheid volgt hoe goed je je doel haalt: harder trappen dan het doel helpt niet, minder kost snelheid. De race eindigt na het laatste zware blok (🏁 in de grafiek); daarna rijd je uit en volgt de uitslag. Na afloop zie je per blok hoe goed je in de zone bleef, plus NP, IF en TSS.</p>
       <p><b>Stuurgevoeligheid:</b> bij Instellingen staat één schuif. Die geldt voor het stuur dat je op dat moment gebruikt (Sterzo, sturen met deze telefoon, remote stuur, of toetsen en knoppen) en wordt per stuur onthouden. Hoger = minder ver draaien voor dezelfde bocht (bij toetsen en knoppen: sneller naar volle uitslag).</p>

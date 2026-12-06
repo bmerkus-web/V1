@@ -444,7 +444,7 @@ function renderSetup() {
   const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout', kt_ = sel.mode === 'koers';
   if (lobby) sel.wkMode = 'game'; // samen een workout = altijd de Game-modus
   const kind = sel.ttt ? (sel.teams && sel.teams !== '0' ? 'Ploegentijdrit' : 'Individuele tijdrit') : sel.teams && sel.teams !== '0' ? 'Ploegenrace' : 'Race';
-  $('setup-title').textContent = kt_ ? 'Koerstraining' : tr_ ? (sel.ttt ? 'Training · tijdrit' : 'Training') : wk_ ? 'Workout' : lobby ? `Kamer · ${kind}` : kind;
+  $('setup-title').textContent = kt_ ? 'Koerstraining' : tr_ ? (sel.ttt ? 'Vrije rit · tijdrit' : 'Vrije rit') : wk_ ? 'Workout' : lobby ? `Kamer · ${kind}` : kind;
   $('m-race').classList.toggle('sel', !tr_ && !wk_ && !kt_); $('m-training').classList.toggle('sel', tr_); $('m-workout').classList.toggle('sel', wk_); $('m-koers').classList.toggle('sel', kt_);
   $('m-race').disabled = $('m-training').disabled = $('m-koers').disabled = !canEdit;
   $('m-workout').disabled = !canEdit;
@@ -492,7 +492,7 @@ function renderSetup() {
   $('o-diff-l').classList.toggle('hidden', !botsShown && !teamsOn);
   renderTeams(canEdit);
   $('o-fair').parentElement.classList.toggle('hidden', wk_ || kt_); // een workout-game is altijd eerlijk (t.o.v. FTP)
-  $('o-rubber').parentElement.classList.toggle('hidden', wk_ ? !game : !!sel.ttt); // tijdrit: geen rubber banding
+  $('o-rubber').parentElement.classList.toggle('hidden', kt_ || (wk_ ? !game : !!sel.ttt)); // tijdrit: geen rubber banding
   $('o-jury').parentElement.classList.toggle('hidden', wk_ || kt_ || !!sel.ttt); // tijdrit en workout: er is geen jury
   $('o-fair-note').classList.toggle('hidden', wk_ || kt_);
   document.querySelector('.ghosts').classList.toggle('hidden', wk_ || kt_);
@@ -730,6 +730,7 @@ function emit(type, data) {
     case 'count': popCount(data); audio.sfx('count'); break;
     case 'go': popCount('GO!'); audio.sfx('go'); break;
     case 'banner': if (banners.length < 3) banners.push(data); break;
+    case 'radio': if (wk) { (wk.radioQ ||= []).push(data); if (wk.radioQ.length > 3) wk.radioQ.shift(); } break; // koerstraining: de ploegleider, één bericht tegelijk (zie wkHud)
     case 'sfx': audio.sfx(data); break;
     case 'shake': renderer.shake = Math.max(renderer.shake, data); break;
     case 'flash': renderer.flash = { color: data, a: 1 }; break;
@@ -869,9 +870,14 @@ function wkHud() {
   const tg = p.done ? null : targetW(w, b, p.tIn, P.ftp, wk.bias), f = blockFrac(w, b, P.ftp);
   const bias = wk.bias ? ` (${wk.bias > 0 ? '+' : ''}${Math.round(wk.bias * 100)}%)` : '';
   setText($('wk-blk'), `${blockName(b).toUpperCase()}${f != null ? ` · ${w.unit === 'w' ? Math.round((b.a + b.b) / 2) + ' W' : Math.round(f * 100) + '% FTP'}` : ''}${bias}${wk.erg && tg != null && trainer.connected ? '' : tg != null && trainer.connected ? ' · ERG uit' : ''}`);
-  const cue = cueAt(w, t);
+  const cue = cueAt(w, t), kt = wk.koers ? r.kt : null, tnow = performance.now();
+  // Ploegleider: berichten na elkaar, elk minstens 5 s in beeld. Zit je achter de groep, dan past het geplande bericht
+  // niet en zegt hij iets anders (cue.alt). Zonder bericht: of je in de groep zit.
+  if (wk.radioQ?.length && (!wk.radio || tnow > wk.radio.until - 3000)) { wk.radio = { text: wk.radioQ.shift(), until: tnow + 8000 }; audio.sfx('radio'); }
+  const radio = wk.radio && tnow < wk.radio.until ? wk.radio.text : null;
+  const groupTxt = kt && !r.me.finished && r.state === 'race' ? (kt.dropped ? `⚠️ ${Math.round(kt.gap / Math.max(3, kt.vP))} s achter de groep` : '👥 In de groep') : '';
   const shadowTxt = wk.ramp && !wk.rampDone && wk.shadowW ? (wk.shadowGone ? '👤 Schaduw afgehaakt: elke trede is winst' : `👤 Schaduw haakt af bij ${wk.shadowW} W`) : '';
-  setText($('wk-cue'), cue ? cue.text : shadowTxt || (b.a == null ? 'Vrij rijden: trap wat je wilt' : b.cad ? `Cadans rond de ${b.cad}` : ''));
+  setText($('wk-cue'), radio || (cue ? (cue.alt && kt?.dropped ? cue.alt : cue.text) : shadowTxt || groupTxt || (b.a == null ? 'Vrij rijden: trap wat je wilt' : b.cad ? `Cadans rond de ${b.cad}` : '')));
   setText($('wk-cd'), clock(p.left));
   $('wk-bar').style.width = `${(p.tIn / b.dur) * 100}%`;
   const pw = Math.round(wk.p3), now = $('wk-now');
@@ -977,6 +983,7 @@ function launch(cfg, carry) {
   }
   race = new Race({
     teams: training || (cfg.workout && !cfg.koers) ? null : cfg.teams || null, // koerstraining: jouw ploeg tegen een andere
+    koers: cfg.koers?.race || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
     jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (cfg.workout?.ramp ? store.rampAssist !== false : !!P.assist) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest standaard aan */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
@@ -1041,7 +1048,7 @@ function rideImages(r) {
   const st = r.stats, me = r.me, secs = st.secs.length;
   const avgP = secs ? st.secs.reduce((a, w) => a + w, 0) / secs : 0;
   const when = new Date(r.startedAt || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
-  const where = r.wkName ? `Workout · ${r.wkName}` : r.training ? `Training · ${training ? training.count : ''} etappes` : r.track.name;
+  const where = r.wkName ? `Workout · ${r.wkName}` : r.training ? `Vrije rit · ${training ? training.count : ''} etappes` : r.track.name;
   const stats = [[`${(st.km || 0).toFixed(1)} km`, 'afstand'], [fmtTime(secs, 0), 'tijd'], [`${Math.round(avgP)} W`, 'gemiddeld'], [`${Math.round(st.hm || 0)} m`, 'hoogtemeters']];
   if (me.finished && r.riders.length > 1) stats.push([`${me.rank}/${r.riders.length}`, 'plaats']);
   const shots = r.zenShot ? [r.zenShot] : rideShots.slice(0, 3);
@@ -1294,8 +1301,12 @@ function showResults(jump) {
       const myPens = res.find((x) => x.me)?.pens.length ? `<p class="small">⚖️ Jouw straffen: ${penList(res.find((x) => x.me))}</p>` : '';
       const tPlace = ts ? ts.findIndex((t) => t.id === me.team) + 1 : 0;
       const title = r.ttt && ts ? (tPlace === 1 && !ts.some((t) => !t.done) ? '🏆 PLOEG WINT!' : `Je ploeg: ${tPlace}e`) : win ? '🥇 GEWONNEN!' : me.rank + 'e plaats';
-      body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}Definitieve uitslag${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>
-        ${r.training ? `<p class="small">Training: ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km. De tijd is die van de etappes samen, zonder in- en uitrijden.</p>` : ''}
+      // Koerstraining: wie won er (jij, je kopman, je ploeg) en hoe goed deed je je werk.
+      const kr = r.kt?.result, myTeam = r.teams?.find((t) => t.id === r.me.team)?.name || '', pct = (v) => `${Math.round(v * 100)}%`;
+      const ktHtml = kr ? `<p class="kt-res">${[kr.meWon && '🥇 Jij wint', kr.kopWon && `🏆 ${esc(kr.kop)} wint dankzij jou`, kr.teamWon && `👥 Ploeg ${esc(myTeam)} wint`].filter(Boolean).join(' · ') || `❌ ${esc(kr.winner || '')} wint`}</p>
+        <p class="small">In je doelband ${pct(kr.band)} · bij de groep op de sleutelmomenten ${pct(kr.key)}</p>` : '';
+      body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}Definitieve uitslag${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>${ktHtml}
+        ${r.training ? `<p class="small">Vrije rit: ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km. De tijd is die van de etappes samen, zonder in- en uitrijden.</p>` : ''}
         ${r.ttt ? teamBlock : ''}<table class="rv-table">${rows}</table>${myPens}${r.ttt ? '' : teamBlock}
         ${jer ? `<p><b>Eindtruien</b></p><div class="jers">${jer}</div>` : ''}
         ${segs ? `<p><b>Segmenten</b></p><ul class="segs">${segs}</ul>` : ''}
@@ -1563,7 +1574,7 @@ window.addEventListener('keydown', () => audio.unlock(), { once: true });
 // Uitgesplitste onderdelen starten (na alles wat ze van main.js nodig hebben).
 Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast, koersOf: (...a) => M.koersOf(...a) }, S));
 Object.assign(M, initRecords({ trainer }, S));
-Object.assign(M, initKoersPick({ P, sel, drawProfile, drawWorkout, pushSettings }, S));
+Object.assign(M, initKoersPick({ P, sel, pushSettings }, S));
 
 // Start
 show('home');

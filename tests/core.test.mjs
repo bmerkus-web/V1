@@ -2076,3 +2076,64 @@ test('Koerstraining: ploeg met kopman en knechten, de rest is tegenstander', asy
   assert.equal(lineup(k, humans, 1).mates[0].name, k.kop, 'met één bot: alleen de kopman');
   assert.equal(lineup(k, humans, 0).teams, null, 'zonder bots geen ploegen');
 });
+
+// Koerstraining zonder beeld: jij (doel × effort(race)) met de ploegopstelling uit lineup.
+async function koersSim({ len = 30, nb = 5, diff = 'zwaar', effort = () => 1, onTick = null, seed = 3 } = {}) {
+  const { buildKoers, lineup, koersRace } = await import('../js/koers.js');
+  const { registerTrack } = await import('../js/track.js');
+  const { Race } = await import('../js/game.js');
+  const { raceEnd } = await import('../js/workout.js');
+  const x = buildKoers('mix', len), w = x.workout, l = lineup(x.k, [{ id: 'p0', name: 'Ik' }], nb);
+  const riders = [{ ...l.humans[0], color: '#fff', kind: 'me' }, ...[...l.mates, ...l.rivals].map((b, i) => ({ ...b, id: 'b' + i, color: '#000', kind: 'bot', skill: i / Math.max(1, nb - 1) }))];
+  const events = [];
+  const race = new Race({
+    track: registerTrack(x.def), laps: 999, seed, riders, room: null, isHost: true, ns: 'demo', teams: l.teams,
+    profile: { ftp: 250, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: diff, ghost: null, rubber: false, jury: false,
+    mode: 'workout', timed: w.total, wgame: true, wk: w, wkFinish: raceEnd(w, 250).t, koers: koersRace(x),
+    getPower: () => ({ power: (race._wkTarget() ?? 150) * effort(race), cadence: 90 }), getSteer: () => 0,
+    emit: (type, data) => events.push([type, data]),
+  });
+  const dt = 0.05;
+  while (!race.ended && race.state !== 'done' && race.time < w.total + 30) { race.update(dt); if (onTick) onTick(race); }
+  return { race, events, x };
+}
+const blockNow = (race) => race.wk.blocks.find((b) => race.time - race.t0 < b.t0 + b.dur);
+
+test('Koerstraining: wie zijn doel rijdt, blijft met iedereen in de groep', async () => {
+  let worst = 0;
+  await koersSim({ onTick: (race) => {
+    const b = blockNow(race);
+    if (!b || race.time - race.t0 < 60 || ['aanloop', 'sprint', 'cool'].includes(b.m)) return;
+    const ds = race.riders.map((r) => r.dist);
+    worst = Math.max(worst, Math.max(...ds) - Math.min(...ds) - (b.m === 'jacht' || race.wk.blocks[race.wk.blocks.indexOf(b) + 1]?.m === 'jacht' ? 1e9 : 0));
+  } });
+  assert.ok(worst < 45, `groep viel uit elkaar: ${Math.round(worst)} m`);
+});
+
+test('Koerstraining: wie onder zijn doel zakt, moet lossen; de groep blijft bij elkaar', async () => {
+  let gapEnd = 0, spread = 0;
+  await koersSim({ effort: (race) => (['klim', 'afd', 'waaier'].includes(blockNow(race)?.m) ? 0.82 : 1), onTick: (race) => {
+    const b = blockNow(race);
+    if (b?.m === 'waaier') { const bots = race.riders.filter((r) => r !== race.me).map((r) => r.dist); gapEnd = Math.min(...bots) - race.me.dist; spread = Math.max(spread, Math.max(...bots) - Math.min(...bots)); }
+  } });
+  assert.ok(gapEnd > 80, `niet gelost: ${Math.round(gapEnd)} m`);
+  assert.ok(spread < 45, `bots uit elkaar: ${Math.round(spread)} m`);
+});
+
+test('Koerstraining: de vlucht rijdt weg en wordt in de jacht teruggehaald', async () => {
+  let maxAhead = 0, endAhead = null;
+  await koersSim({ len: 45, onTick: (race) => {
+    const b = blockNow(race), br = race.riders.filter((r) => r.team !== race.me.team);
+    const ahead = Math.max(...br.map((r) => r.dist)) - race.me.dist;
+    if (b?.m === 'jacht') { maxAhead = Math.max(maxAhead, ahead); if (race.time - race.t0 > b.t0 + b.dur - 1) endAhead = ahead; }
+  } });
+  assert.ok(maxAhead > 60, `geen vlucht te zien: ${Math.round(maxAhead)} m`);
+  assert.ok(endAhead != null && endAhead < 25, `vlucht niet teruggehaald: ${Math.round(endAhead)} m`);
+});
+
+test('Koerstraining: goed werk = je kopman wint de sprint; slecht werk niet', async () => {
+  const good = (await koersSim({})).race.kt.result;
+  assert.ok(good.kopWon || good.meWon, `goed gewerkt maar ${good.winner} won`);
+  const bad = (await koersSim({ effort: (race) => (['waaier', 'kassei', 'klim'].includes(blockNow(race)?.m) ? 0.8 : 1) })).race.kt.result;
+  assert.ok(!bad.kopWon, 'slecht gewerkt en toch won de kopman');
+});

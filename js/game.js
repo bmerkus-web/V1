@@ -62,6 +62,13 @@ export const RUBBER = { from: 20, full: 150, max: 0.1 };
 const CUT_BONUS = 0.12; // extra voortgang op het short-cut-pad
 
 export const DIFFICULTY = { makkelijk: 0.7, normaal: 0.82, zwaar: 0.93, beul: 1.05 };
+// Koerstraining: doelband (binnen ±band rijd je mee in de groep), sprintkracht van de kopman van de andere ploeg,
+// hoe ver de vlucht wegrijdt (m), wanneer je gelost bent en weer aangesloten (m achter het peloton), hoe ver je voor
+// de groep uit mag (m), en de momenten waarop het telt dat je bij de groep zit.
+const KT_BAND = { makkelijk: 0.1, normaal: 0.07, zwaar: 0.05, beul: 0.04 };
+const KT_RIVAL = { makkelijk: 1.0, normaal: 1.04, zwaar: 1.06, beul: 1.08 };
+const KT_BREAK = 120, KT_LOST = 30, KT_BACK = 15, KT_FRONT = 12;
+const KT_KEY = ['waaier', 'kassei', 'klim', 'jacht', 'aanloop'];
 
 // Ploegentijdrit met power-ups: alleen wat iets voor jezelf of je ploeg doet.
 const TEAM_ITEMS = { turbo: 3, magnet: 2, scooter: 2, bottle: 1.5 };
@@ -132,6 +139,7 @@ export class Race {
       }
     }
     this.me = this.riders.find((r) => r.kind === 'me');
+    if (this.koers) this._ktInit(); // koerstraining: virtueel peloton, rollen en regels
     this.hazards = [];
     this.rockets = [];
     this.objCool = new Float32Array(this.track.objects.length);
@@ -287,6 +295,7 @@ export class Race {
     }
     this.time += dt;
     if (this.timed && !this.ended && this.time - this.t0 + this.wkOffset >= this.timed) { this.ended = true; this.emit('stage'); return; }
+    if (this.kt) this._ktStep(dt);
     this.portal = this.open && me.dist >= this.total - this.L ? this.portalArch : null;
 
     // Ik
@@ -294,6 +303,7 @@ export class Race {
     let eff = this.profile.fair ? (me.power * REF_FTP) / Math.max(80, this.profile.ftp) : (me.power * REF_KG) / clamp(this.profile.weight || REF_KG, 40, 150);
     // Workout-game: je snelheid volgt hoe goed je je doel haalt. Meer dan 3% boven het (geplande) doel levert niets op.
     if (this.wk && this.wgame) { const tg = this._wkTarget(); eff = (Math.min(me.power, tg != null ? tg * 1.03 : Infinity) * REF_FTP) / Math.max(80, this.profile.ftp); }
+    if (this.kt) me.kt = this._ktMe();
     if (this.wkFinish && !this.wkDone && this.time - this.t0 + this.wkOffset >= this.wkFinish) { this.wkDone = true; this._wkClassify(); }
     if (me.finished && !this.free) this._stepLocal(me, 110, clamp(-me.x * 2, -1, 1), dt, true);
     else {
@@ -470,7 +480,7 @@ export class Race {
       }
     }
     const prev = r.dist;
-    r.v = stepSpeed(r, power, seg.grade, dt, pull);
+    r.v = this.kt && r.kt != null && !r.finished ? this._ktSpeed(r, dt, pull) : stepSpeed(r, power, seg.grade, dt, pull); // koerstraining: snelheid t.o.v. het peloton
     // veldrit: springen, rennen, klap tegen balk of trap
     if (this.track.m7) this._cxStep(r, seg, dt, power);
     else {
@@ -489,7 +499,7 @@ export class Race {
       r.rubber = clamp((this.order[0].dist - r.dist - RUBBER.from) / (RUBBER.full - RUBBER.from), 0, 1) * RUBBER.max;
     // Opgeteld voordeel van de rubber band: zo weten we per ronde, segment en race of hij je echt hielp.
     if (r.rubber > 0) r.rubberSum = (r.rubberSum || 0) + r.rubber * dt;
-    const prog = (1 + r.rubber) * (1 + r.line) * (r.onCobble ? 1 - COBBLE_COST : 1) * (e.sprint > 0 ? 1 + SPRINT_BONUS : 1) * (e.kom > 0 ? 1 + SPRINT_BONUS : 1) *
+    const prog = (1 + r.rubber) * (1 + r.line) * (r.onCobble && !this.kt ? 1 - COBBLE_COST : 1) * (e.sprint > 0 ? 1 + SPRINT_BONUS : 1) * (e.kom > 0 ? 1 + SPRINT_BONUS : 1) *
       (r.towing ? 1 + TOW_BONUS : 1) * (e.flat > 0 ? 1 - FLAT : 1) * (e.wheel > 0 ? 0.05 : 1);
     r.prog = prog;
     r.dist += r.v * dt * prog;
@@ -512,7 +522,7 @@ export class Race {
     if (r.roulette > 0) {
       r.roulette -= dt;
       if (r.roulette <= 0) {
-        r.item = this.ttt ? pickTeamItem(this.rng, this.ttt.solo, this.track.m7) : pickItem(this.rng, r.rank, this.riders.length, this.track.m7);
+        r.item = this.kt ? (this.rng() < 0.6 ? 'turbo' : 'magnet') : this.ttt ? pickTeamItem(this.rng, this.ttt.solo, this.track.m7) : pickItem(this.rng, r.rank, this.riders.length, this.track.m7);
         if (r === this.me) this.emit('sfx', 'item');
       }
     }
@@ -915,7 +925,7 @@ export class Race {
     this.komId = id;
     this.komSeq = (this.jSeq = (this.jSeq || 0) + 1);
     if (!r) return true;
-    if (this.local(r)) r.fx.kom = SPRINT_SECS;
+    if (this.local(r) && !this.kt) r.fx.kom = SPRINT_SECS; // koerstraining: geen bonus, de groep blijft gelijk
     if (r === me) { this.emit('banner', { icon: 'polka', text: 'BOLLETJESTRUI!', sub: `${zone} in ${fmtTime(t)} · ${SPRINT_SECS} s lang 5% sneller`, color: '#ff5b5b' }); this.emit('sfx', 'pr'); }
     else {
       this.say(`${r.name} pakt de bolletjestrui (${zone} ${fmtTime(t)})`, 'polka');
@@ -956,7 +966,7 @@ export class Race {
     this.greenId = id;
     this.greenSeq = (this.jSeq = (this.jSeq || 0) + 1);
     if (!r) return true;
-    if (this.local(r)) r.fx.sprint = SPRINT_SECS;
+    if (this.local(r) && !this.kt) r.fx.sprint = SPRINT_SECS;
     if (r === me) { this.emit('banner', { icon: 'jersey', text: 'GROENE TRUI!', sub: `${zone} gewonnen · ${SPRINT_SECS} s lang 5% sneller`, color: '#39ffb0' }); this.emit('sfx', 'pr'); }
     else this.say(`${r.name} wint de ${zone}`, 'jersey');
     return true;
@@ -964,6 +974,7 @@ export class Race {
 
   // Lekke band: meestal dicht de tubeless sealant hem na een paar seconden, soms moet er een nieuw wiel in.
   _flat(r, why) {
+    if (this.kt) return; // koerstraining: niet lek
     if (r.fx.flat > 0 || r.fx.wheel > 0 || r.fx.antilek > 0) return; // antilekband: geen lek
     r.bermWear = 0;
     const wheel = !this.track.m7 && this.rng() < 0.25; // veldrit: geen ploegwagen (later: de materiaalpost)
@@ -1234,6 +1245,7 @@ export class Race {
       const w = r.popped ? tg * 0.4 : tg;
       p = this.profile.fair ? (w * REF_FTP) / ftp : (w * REF_KG) / clamp(this.profile.weight || REF_KG, 40, 150);
     }
+    if (this.kt && !r.finished) { r.kt = this._ktBot(r); p = REF_FTP * this.kt.f * r.kt; } // koerstraining: aan het elastiek van het peloton
     r.power = p;
     r.cadence = r.popped ? 40 : 85 + 10 * Math.sin(this.time * 0.2 + ai.ph);
 
@@ -1324,6 +1336,115 @@ export class Race {
     }
   }
 
+  // ---------- koerstraining ----------
+  // Een virtueel peloton (P) rijdt precies het doel over de koersbaan, zonder slipstream. Bots hangen aan een elastiek
+  // rond P, elk op een eigen plek in de groep. Jij rijdt mee zolang je binnen je doelband blijft. Gaten ontstaan alleen
+  // bij koersmomenten (vlucht en jacht, waaier, finale) of als je onder je doel zakt. De ploegleider zegt wat er gebeurt.
+  _ktInit() {
+    this.rubber = false; this.jury = false;
+    const me = this.me, bots = this.riders.filter((r) => r.ai);
+    const mates = bots.filter((r) => me.team != null && r.team === me.team), rivals = bots.filter((r) => !mates.includes(r));
+    const kop = mates.find((r) => r.name === this.koers.kop) || mates[0] || null, rivalKop = rivals[0] || null;
+    mates.forEach((r, i) => { r.ai.slot = [-3, -7, -11, -14][i % 4]; });
+    rivals.forEach((r, i) => { r.ai.slot = [4, 1, -5, -9, -12][i % 5]; });
+    // sprintkracht t.o.v. precies het doel; die van de kopman hangt af van jouw werk (zie _ktMoment)
+    for (const r of bots) r.ai.sprint = r === kop ? 1 : r === rivalKop ? KT_RIVAL[this.difficulty] ?? 1.05 : mates.includes(r) ? 0.96 : 0.99;
+    const breakers = rivals.filter((r) => r !== rivalKop).slice(0, 2);
+    this.kt = { P: 0, Pr: { v: 0, x: 0, bolts: 0, fx: {}, draft: false }, vP: 0, f: 0.5, gap: 0, band: KT_BAND[this.difficulty] ?? 0.06,
+      kop, rivalKop, breakers: breakers.length ? breakers : rivals.slice(0, 1), brk: 0, dropped: false, i: -1, b: null, finale: false,
+      workT: 0, bandT: 0, keyT: 0, keyIn: 0, momT: 0, momIn: 0, kopSprint: 1, score: null, result: null };
+  }
+  _ktStep(dt) {
+    const kt = this.kt, me = this.me, ftp = Math.max(80, this.profile.ftp), p = wkAt(this.wk, this.time - this.t0 + this.wkOffset);
+    const tg = p.done ? null : targetW(this.wk, p.b, p.tIn, ftp);
+    kt.f = tg != null ? tg / ftp : 0.6;
+    kt.Pr.v = stepSpeed(kt.Pr, REF_FTP * kt.f, this.track.segAt(kt.P).grade, dt);
+    kt.P += kt.Pr.v * dt; kt.vP = kt.Pr.v;
+    const b = p.done ? null : p.b, nb = this.wk.blocks[p.i + 1];
+    if (p.i !== kt.i) { this._ktMoment(kt.b, b); if (!b || !kt.b || b.m !== kt.b.m) { kt.momT = 0; kt.momIn = 0; } kt.i = p.i; kt.b = b; }
+    kt.finale = !!b && (b.m === 'aanloop' || b.m === 'sprint');
+    // >0: je rijdt achter het peloton
+    kt.gap = kt.P - me.dist;
+    // Vlucht: in de laatste 90 s vóór de jacht rijden er twee van de andere ploeg weg; in de jacht haalt de groep ze terug
+    // (binnen driekwart van het blok, zodat ze aan het eind echt terug zijn).
+    const brk = b?.m === 'jacht' ? KT_BREAK * clamp(1 - p.tIn / (b.dur * 0.75), 0, 1) : nb?.m === 'jacht' ? KT_BREAK * clamp(1 - p.left / 90, 0, 1) : 0;
+    if (brk > 0 && kt.brk === 0 && nb?.m === 'jacht') this._ktSay('breakGo');
+    kt.brk = brk;
+    if (me.finished) return;
+    // los of weer aangesloten, met speling zodat het niet heen en weer springt
+    if (!kt.dropped && kt.gap > KT_LOST) { kt.dropped = true; this._ktSay('lost'); }
+    else if (kt.dropped && kt.gap < KT_BACK) { kt.dropped = false; this._ktSay('back'); }
+    // werk voor de finale: tijd in je doelband, en bij de groep op de sleutelmomenten
+    if (b && tg != null && b.kind !== 'warm' && b.kind !== 'cool') {
+      kt.workT += dt; if (Math.abs(me.power / tg - 1) <= kt.band) kt.bandT += dt;
+      if (KT_KEY.includes(b.m)) { kt.keyT += dt; if (kt.gap < KT_BACK) kt.keyIn += dt; }
+      kt.momT += dt; if (kt.gap < KT_BACK) kt.momIn += dt;
+    }
+  }
+  // Wissel van blok: hoe ging het vorige moment, en bij de sprint: hoe sterk is je kopman dankzij jou.
+  _ktMoment(prev, next) {
+    const kt = this.kt, me = this.me;
+    if (next?.m === 'sprint') {
+      kt.score = 0.6 * (kt.workT ? kt.bandT / kt.workT : 0) + 0.4 * (kt.keyT ? kt.keyIn / kt.keyT : 1);
+      const lead = !kt.dropped && kt.kop && me.dist > kt.kop.dist && me.dist - kt.kop.dist < 15 ? 0.02 : 0;
+      kt.kopSprint = 0.98 + 0.1 * kt.score + lead;
+    }
+    if (!prev || me.finished || (next && next.m === prev.m)) return;
+    const ok = kt.momT > 0 && kt.momIn / kt.momT > 0.8 && !kt.dropped;
+    if (prev.m === 'jacht') this._ktSay(kt.dropped ? 'caughtNoMe' : 'caught');
+    else if (prev.m === 'waaier') this._ktSay(ok ? 'waaierOk' : 'waaierBad');
+    else if (prev.m === 'kassei') this._ktSay(ok ? 'kasseiOk' : 'kasseiBad');
+    else if (prev.m === 'klim') this._ktSay(ok ? 'klimOk' : 'klimBad');
+  }
+  _ktSay(key) { const t = this.koers.radio?.[key]; if (t) this.emit('radio', t); }
+  // Jouw snelheid t.o.v. het peloton: in je doelband rijd je mee; eronder verlies je terrein.
+  _ktMe() {
+    const kt = this.kt, me = this.me, tg = this._wkTarget();
+    if (me.finished) return null;
+    const c = tg ? me.power / tg : 1, b = kt.band;
+    let f;
+    if (c < 1 - b) f = c + b;
+    else if (kt.finale) f = 1 + clamp((c - 1) * 0.5, 0, 0.1);
+    else {
+      const calm = !KT_KEY.includes(kt.b?.m), back = calm ? clamp(0.01 + kt.gap * 0.0003, 0, 0.08) : clamp(kt.gap * 0.0015, 0, 0.025);
+      f = 1 + (kt.gap > 3 ? Math.max(back, c > 1 + b / 2 ? Math.min(0.06, (c - 1 - b / 2) * 0.5) : 0) : 0);
+    }
+    // Finale: harder rijden loont. Daarvoor: in je band schuif je vanzelf weer aan (een kwak of de berm kost je de groep
+    // niet). Gelost kom je in een rustig stuk (vlak, afdaling) terug, op een sleutelmoment amper; met wat extra gaat het
+    // sneller. Voor de groep uit wegrijden kan niet.
+    if (!kt.finale) f *= 1 - clamp((-kt.gap - KT_FRONT) / 30, 0, 0.25);
+    return f;
+  }
+  _ktBot(r) {
+    const kt = this.kt, me = this.me, ai = r.ai, b = kt.b, mate = this.mate(r, me), withMe = !kt.dropped && !me.finished;
+    if (b?.m === 'sprint') return clamp(ai.sprint * (r === kt.kop ? kt.kopSprint : 1), 0.8, 1.25);
+    let anchor = kt.P + (ai.slot || 0), cap = 0.12;
+    if (kt.brk > 0 && kt.breakers.includes(r)) { anchor += kt.brk; cap = 0.2; }
+    // waaier: de andere ploeg trekt vooraan door; je kopman zit in jouw wiel (ook op de kasseien en in de aanloop)
+    if (b?.m === 'waaier' && !mate) anchor += 5;
+    if (r === kt.kop && withMe && ['waaier', 'kassei', 'aanloop'].includes(b?.m)) anchor = me.dist - 2.5;
+    else if (b?.m === 'aanloop') anchor = r === kt.rivalKop ? kt.P + 1 : kt.P + (ai.slot || 0) * 0.5;
+    return 1 + clamp((anchor - r.dist) / 25, -cap, cap) + 0.006 * Math.sin(this.time * 0.3 + ai.ph);
+  }
+  _ktSpeed(r, dt, pull) {
+    const e = r.fx, kt = this.kt;
+    let f = r.kt * (r.draft ? 1.015 : 1) * (e.boost > 0 ? 1.2 : 1) * (pull ? 1.08 : 1) * (e.bump > 0 ? 0.85 : 1) * (e.kwak > 0 ? 0.9 : 1) * (e.spin > 0 ? 0.6 : 1);
+    // blitzjes: jouw voordeel in de sprint
+    if (kt.finale && !r.ai) f *= 1 + 0.005 * Math.min(10, r.bolts || 0);
+    return r.v + (kt.vP * f - r.v) * Math.min(1, dt * 1.5);
+  }
+  // Na de finish: wie won er (jij, je kopman, je ploeg) en wat zegt de ploegleider.
+  _ktResult() {
+    const kt = this.kt;
+    if (kt.result || !this.me.finished) return;
+    const w = this.riders.filter((r) => r.finished).sort((a, b) => a.finishTime - b.finishTime)[0];
+    const tt = this.teams ? this.teamStandings() : null;
+    const res = kt.result = { winner: w?.name, meWon: w === this.me, kopWon: !!kt.kop && w === kt.kop, teamWon: !!tt && tt.length > 1 && tt[0].id === this.me.team,
+      band: kt.workT ? kt.bandT / kt.workT : 0, key: kt.keyT ? kt.keyIn / kt.keyT : 1, score: kt.score ?? 0, kop: kt.kop?.name || null };
+    const R = this.koers.radio?.win;
+    if (R) this.emit('radio', res.meWon ? R.me : res.kopWon ? R.kop : res.teamWon ? R.team : R.lost);
+  }
+
   // Workout: het geplande doel (watt, zonder ±5%) op dit moment, of null bij vrij rijden / na afloop.
   _wkTarget() {
     const p = wkAt(this.wk, this.time - this.t0 + this.wkOffset);
@@ -1342,6 +1463,7 @@ export class Race {
       if (r !== this.me) this.say(`🏁 ${r.name}`);
     }
     this.rank();
+    if (this.kt) this._ktResult();
     if (this.me.finished && this.state !== 'done') { this.state = 'done'; this.emit('finish'); }
   }
 

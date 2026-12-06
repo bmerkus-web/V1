@@ -11,15 +11,15 @@ import { BOT_NAMES } from './game.js';
 export const MOMENTS = {
   warm: { g: 0, roll: 1, label: 'Inrijden' },
   vlak: { g: 0, roll: 1, label: 'Rustig in het peloton' },
-  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', say: 'Het tempo gaat omhoog. Blijf in het wiel van {kop}.' },
-  klim: { g: 5, label: 'Klim', zone: 'climb', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.' },
+  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', say: 'Het tempo gaat omhoog. Blijf vooraan bij {kop}.', alt: 'Het tempo gaat omhoog. Eerst terug naar de groep: hou je wattage vast.' },
+  klim: { g: 5, label: 'Klim', zone: 'climb', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.', alt: 'Daar is de klim. Je hangt achter: rij je eigen tempo en hou je wattage vast.' },
   afd: { g: 'auto', label: 'Afdaling', say: 'Bergaf: even herstellen.' },
-  waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.' },
-  kassei: { g: 0.6, label: 'Kasseien', cobble: true, say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.' },
-  jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!' },
-  aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste kilometer. Trek de sprint aan voor {kop}!' },
+  waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.', alt: 'Waaier! Jij hangt achter: hou je wattage vast, na de waaier kom je terug.' },
+  kassei: { g: 0.6, label: 'Kasseien', cobble: true, say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.', alt: 'Kasseien! Hou je wattage vast, na de kasseien kom je terug.' },
+  jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!' },
+  aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste stuk. Trek de sprint aan voor {kop}!', alt: 'Laatste stuk. Je bent te ver weg voor de sprint: rij je eigen finale.' },
   sprint: { g: 0, label: 'Sprint', zone: 'sprint', say: 'Nu! Alles geven tot de streep!' },
-  cool: { g: 0, roll: 1, label: 'Uitrijden', say: 'Top gereden! Rustig uitrijden.' },
+  cool: { g: 0, roll: 1, label: 'Uitrijden', say: 'Rustig uitrijden.' },
 };
 
 // Een blok: [seconden (0 = vult aan tot de gekozen lengte), %FTP (of [van, tot]), moment, extra].
@@ -79,12 +79,12 @@ export function koersBlocks(k, len) {
   return bs;
 }
 
-// Snelheid die je haalt als je het doel precies rijdt (eerlijke modus: watt t.o.v. FTP, zie game.js), met wat
-// slipstream in het peloton erbij. Gecachet: steadySpeed rekent even.
+// Snelheid die je haalt als je het doel precies rijdt (eerlijke modus: watt t.o.v. FTP), zoals
+// het virtuele peloton (zie game.js), zonder slipstream. Gecachet: steadySpeed rekent even.
 const vCache = new Map();
 function speedAt(f, g) {
   const key = `${Math.round(f * 100)}|${Math.round(g * 10)}`;
-  if (!vCache.has(key)) vCache.set(key, steadySpeed(REF_FTP * f, g) * 1.06);
+  if (!vCache.has(key)) vCache.set(key, steadySpeed(REF_FTP * f, g));
   return vCache.get(key);
 }
 const avgP = (b) => (Array.isArray(b.p) ? (b.p[0] + b.p[1]) / 2 : b.p);
@@ -104,14 +104,15 @@ export function buildKoers(id, len) {
     const label = b.off ? 'Herstel' : b.naam ? `${M.label} ${b.naam}` : M.label;
     blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m });
     const prev = blocks[blocks.length - 2];
-    if (M.say && !b.off && (!prev || prev.m !== b.m)) cues.push({ t, text: '📻 ' + fill(M.say, { kop, _naam: b.naam }), dur: 9 });
+    // alt: wat de ploegleider zegt als je op dat moment achter de groep hangt (zie main.js)
+    if (M.say && !b.off && (!prev || prev.m !== b.m)) cues.push({ t, text: '📻 ' + fill(M.say, { kop, _naam: b.naam }), dur: 9, alt: M.alt ? '📻 ' + M.alt : null });
     t += b.dur;
   }
   cues.unshift({ t: 0, text: `📻 Rustig inrijden. We bewaren alles voor de finale met ${kop}.`, dur: 10 });
   const workout = finish({ id: `k-${k.id}-${len}`, name: `${k.name} · ${len} min`, desc: k.desc, unit: 'ftp', blocks, cues });
   // ---------- baan ----------
   // Per blok: helling en afstand. Afdalingen geven precies de hoogte terug die de klimmen ervoor opbouwden.
-  const sections = [], cobbles = [], winds = [];
+  const sections = [], cobbles = [], winds = [], at = [0];
   let h = 0, dist = 0;
   for (const b of bs) {
     const M = MOMENTS[b.m], f = avgP(b);
@@ -139,6 +140,7 @@ export function buildKoers(id, len) {
     }
     h += (g / 100) * d;
     dist += d;
+    at.push(dist);
   }
   // Uitloop: wie sneller rijdt dan gepland, komt niet meteen weer bij de start uit.
   const tail = Math.round((dist * 0.12) / SEG) * SEG;
@@ -158,7 +160,8 @@ export function buildKoers(id, len) {
   }
   moments.forEach((x, i) => { x.n = i + 1; });
   const up = sections.reduce((s, x) => s + Math.max(0, x.grade) * x.len / 100, 0);
-  return { id: def.id, k, len, kop, workout, def, moments, km: (dist + tail) / 1000, ride: dist / 1000, up: Math.round(up),
+  // at[i]: waar blok i begint (m); zo passen profiel en intervallen op één tijdas (zie koerspick.js)
+  return { id: def.id, k, len, kop, workout, def, moments, at, km: (dist + tail) / 1000, ride: dist / 1000, up: Math.round(up),
     intro: fill(k.intro, { kop }), doel: k.doel };
 }
 
@@ -173,4 +176,27 @@ export function lineup(k, humans, n) {
   const taken = new Set(mates.map((m) => m.name));
   const rivals = BOT_NAMES.filter((x) => !taken.has(x)).slice(0, nr).map((name, i) => ({ name, team: 't1', bib: 21 + i }));
   return { teams: nr ? KOERS_TEAMS : KOERS_TEAMS.slice(0, 1), humans: humans.map((h, i) => ({ ...h, team: 't0', bib: 11 + i })), mates, rivals };
+}
+
+// Wat de race over de koers moet weten: kopman, en wat de ploegleider zegt als het anders loopt dan gepland.
+export function koersRace(x) {
+  const kop = x.kop, R = (s) => '📻 ' + s.replace(/\{kop\}/g, kop);
+  return {
+    kop: x.k.kop,
+    radio: {
+      lost: R('Je zakt af! Hou je wattage vast, de groep wacht niet.'),
+      back: R('Weer aangesloten. Mooi zo!'),
+      breakGo: R('Twee van Lava gaan in de aanval. Laat ze maar even gaan.'),
+      caught: R('Gat dicht! Knap werk.'),
+      caughtNoMe: R('De vlucht is terug, maar jij hangt nog achter de groep.'),
+      waaierOk: R('Goed in de waaier. {kop} zat veilig in jouw wiel.'),
+      waaierBad: R('{kop} moest alleen in de wind. Volgende keer vasthouden!'),
+      kasseiOk: R('Kasseien overleefd, mooi vooraan.'),
+      kasseiBad: R('Op de kasseien verloren we je. Terugkomen!'),
+      klimOk: R('Top geklommen, we zitten er allemaal nog bij.'),
+      klimBad: R('Je moest lossen op de klim. Hou je wattage vast, in de afdaling kom je terug.'),
+      alt: R('Eerst terug naar de groep: hou je wattage vast.'),
+      win: { me: R('JIJ WINT! Wat een sprint!'), kop: R('{kop} wint! Dankzij jouw werk!'), team: R('De ploeg wint het klassement!'), lost: R('Lava wint. Volgende keer beter.') },
+    },
+  };
 }
