@@ -2079,32 +2079,106 @@ test('Koerstraining: ploeg met kopman en knechten, de rest is tegenstander', asy
 
 // Koerstraining zonder beeld: jij (doel × effort(race)) met de ploegopstelling uit lineup.
 async function koersSim({ len = 30, nb = 5, diff = 'zwaar', effort = () => 1, onTick = null, seed = 3 } = {}) {
-  const { buildKoers, lineup, koersRace } = await import('../js/koers.js');
+  const { buildKoers, lineup, koersRace, koersCast } = await import('../js/koers.js');
   const { registerTrack } = await import('../js/track.js');
   const { Race } = await import('../js/game.js');
   const { raceEnd } = await import('../js/workout.js');
-  const x = buildKoers('mix', len), w = x.workout, l = lineup(x.k, [{ id: 'p0', name: 'Ik' }], nb);
+  const x = buildKoers('mix', len), l = lineup(x.k, [{ id: 'p0', name: 'Ik' }], nb), w = koersCast(x, l);
   const riders = [{ ...l.humans[0], color: '#fff', kind: 'me' }, ...[...l.mates, ...l.rivals].map((b, i) => ({ ...b, id: 'b' + i, color: '#000', kind: 'bot', skill: i / Math.max(1, nb - 1) }))];
   const events = [];
   const race = new Race({
     track: registerTrack(x.def), laps: 999, seed, riders, room: null, isHost: true, ns: 'demo', teams: l.teams,
     profile: { ftp: 250, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: diff, ghost: null, rubber: false, jury: false,
-    mode: 'workout', timed: w.total, wgame: true, wk: w, wkFinish: raceEnd(w, 250).t, koers: koersRace(x),
+    mode: 'workout', timed: w.total, wgame: true, wk: w, wkFinish: raceEnd(w, 250).t, koers: koersRace(x, l),
     getPower: () => ({ power: (race._wkTarget() ?? 150) * effort(race), cadence: 90 }), getSteer: () => 0,
     emit: (type, data) => events.push([type, data]),
   });
   const dt = 0.05;
   while (!race.ended && race.state !== 'done' && race.time < w.total + 30) { race.update(dt); if (onTick) onTick(race); }
-  return { race, events, x };
+  return { race, events, x, l };
 }
 const blockNow = (race) => race.wk.blocks.find((b) => race.time - race.t0 < b.t0 + b.dur);
+
+test('Koerstraining: rollen in de opstelling en berichten alleen als die rol meerijdt', async () => {
+  const { buildKoers, lineup, koersCast, koersRace } = await import('../js/koers.js');
+  const x = buildKoers('mix', 45), me = [{ id: 'p0', name: 'Ik' }];
+  const l5 = lineup(x.k, me, 5), l6 = lineup(x.k, me, 6);
+  assert.deepEqual(l5.mates.map((m) => m.role), ['kopman', 'bidonhaler']);
+  assert.deepEqual(l5.rivals.map((r) => r.role), ['kopman', 'klimmer', 'aanvaller']);
+  assert.deepEqual(l6.mates.map((m) => m.role), ['kopman', 'bidonhaler', 'controleur']);
+  const names = [...l6.mates, ...l6.rivals].map((b) => b.name);
+  assert.equal(new Set(names).size, names.length, 'dubbele naam');
+  const jacht = (l) => koersCast(x, l).cues.find((c) => /vlucht weg/.test(c.text)).text;
+  assert.ok(/Wout gaat op kop/.test(jacht(l6)), jacht(l6));
+  assert.ok(/Jij gaat op kop/.test(jacht(l5)) && !/Wout/.test(jacht(l5)), jacht(l5));
+  for (const c of koersCast(x, l5).cues) assert.ok(!c.with && !/\{/.test(c.text), c.text);
+  assert.equal(koersRace(x, l5).radio.caught.includes('Wout'), false);
+  assert.equal(koersRace(x, lineup(x.k, me, 1)).radio.lostHelp, null, 'zonder bidonhaler geen hulpbericht');
+});
+
+test('Koerstraining: de bidonhaler komt je halen als je gelost bent en brengt je terug', async () => {
+  let near = false, bram = null;
+  const { events } = await koersSim({ effort: (race) => (blockNow(race)?.m === 'klim' ? 0.82 : 1), onTick: (race) => {
+    const kt = race.kt;
+    if (kt.dropped && kt.helper && Math.abs(kt.helper.dist - race.me.dist) < 10) near = true;
+    bram = kt.helper?.name;
+  } });
+  const radio = events.filter(([t]) => t === 'radio').map(([, d]) => d);
+  assert.equal(bram, 'Bidon Bram');
+  assert.ok(radio.some((t) => /Bram komt je halen/.test(t)), 'geen hulpbericht: ' + radio.join(' | '));
+  assert.ok(near, 'Bram kwam niet terug naar jou');
+  assert.ok(radio.some((t) => /Bedankt Bram/.test(t)), 'niet terug met Bram: ' + radio.join(' | '));
+  assert.ok(!radio.some((t) => /Je zakt af!/.test(t)), 'gewone losmelding terwijl Bram meerijdt');
+});
+
+test('Koerstraining: kopman wint zonder jou = geen "dankzij jou"; al gelost = geen dubbele kritiek', async () => {
+  const { race, events } = await koersSim({ nb: 1, effort: (race) => (['klim', 'afd', 'waaier', 'vlak', 'kassei'].includes(blockNow(race)?.m) ? 0.8 : 1) });
+  const radio = events.filter(([t]) => t === 'radio').map(([, d]) => d);
+  assert.ok(race.kt.result.kopWon, 'zonder tegenstanders wint de kopman');
+  assert.ok(radio.some((t) => /zonder jouw hulp/.test(t)) && !radio.some((t) => /Dankzij jouw werk/.test(t)), radio.join(' | '));
+  assert.ok(!radio.some((t) => /Op de kasseien verloren we je/.test(t)), 'kritiek op kasseien terwijl je er al niet bij was');
+});
+
+test('Koerstraining: zonder bidonhaler kom je langzamer terug dan met', async () => {
+  const back = async (nb) => {
+    let t0 = null, t1 = null;
+    await koersSim({ nb, effort: (race) => (blockNow(race)?.m === 'klim' ? 0.82 : 1), onTick: (race) => {
+      if (race.kt.dropped && t0 == null && blockNow(race)?.m !== 'klim') t0 = race.time;
+      if (t0 != null && t1 == null && !race.kt.dropped) t1 = race.time;
+    } });
+    assert.ok(t0 != null && t1 != null, `nb ${nb}: niet gelost of nooit terug`);
+    return t1 - t0;
+  };
+  const with_ = await back(5), without = await back(1);
+  assert.ok(with_ < without, `met Bram ${Math.round(with_)} s, zonder ${Math.round(without)} s`);
+});
+
+test('Koerstraining: de klimmer van Lava valt aan en is boven terug; de controleur rijdt op kop in de jacht', async () => {
+  let klimMax = 0, klimEnd = null, ctlFront = 0, jachtT = 0;
+  const { events } = await koersSim({ len: 45, nb: 6, onTick: (race) => {
+    const b = blockNow(race), kt = race.kt, tIn = race.time - race.t0 - (b?.t0 ?? 0);
+    if (b?.m === 'klim') { klimMax = Math.max(klimMax, kt.climber.dist - kt.P); if (tIn > b.dur - 1) klimEnd = kt.climber.dist - kt.P; }
+    if (b?.m === 'jacht' && tIn > 20) {
+      jachtT++;
+      const chasers = race.riders.filter((r) => r.team === race.me.team && r !== kt.ctl).map((r) => r.dist);
+      if (kt.ctl.dist >= Math.max(...chasers)) ctlFront++;
+    }
+  } });
+  assert.ok(klimMax > 30, `geen aanval: ${Math.round(klimMax)} m`);
+  assert.ok(klimEnd != null && klimEnd < 15, `klimmer niet terug: ${Math.round(klimEnd)} m`);
+  assert.ok(ctlFront / jachtT > 0.8, `controleur niet vooraan: ${Math.round((100 * ctlFront) / jachtT)}%`);
+  const radio = events.filter(([t]) => t === 'radio').map(([, d]) => d);
+  assert.ok(radio.some((t) => /Kees van Lava valt aan/.test(t)), radio.join(' | '));
+  assert.ok(radio.some((t) => /Top geklommen/.test(t)), 'klim niet goed afgesloten: ' + radio.join(' | '));
+});
 
 test('Koerstraining: wie zijn doel rijdt, blijft met iedereen in de groep', async () => {
   let worst = 0;
   await koersSim({ onTick: (race) => {
     const b = blockNow(race);
     if (!b || race.time - race.t0 < 60 || ['aanloop', 'sprint', 'cool'].includes(b.m)) return;
-    const ds = race.riders.map((r) => r.dist);
+    // de klimmer van Lava valt op de klim aan (eigen test hieronder)
+    const ds = race.riders.filter((r) => !(b.m === 'klim' && r === race.kt.climber)).map((r) => r.dist);
     worst = Math.max(worst, Math.max(...ds) - Math.min(...ds) - (b.m === 'jacht' || race.wk.blocks[race.wk.blocks.indexOf(b) + 1]?.m === 'jacht' ? 1e9 : 0));
   } });
   assert.ok(worst < 45, `groep viel uit elkaar: ${Math.round(worst)} m`);
@@ -2114,7 +2188,8 @@ test('Koerstraining: wie onder zijn doel zakt, moet lossen; de groep blijft bij 
   let gapEnd = 0, spread = 0;
   await koersSim({ effort: (race) => (['klim', 'afd', 'waaier'].includes(blockNow(race)?.m) ? 0.82 : 1), onTick: (race) => {
     const b = blockNow(race);
-    if (b?.m === 'waaier') { const bots = race.riders.filter((r) => r !== race.me).map((r) => r.dist); gapEnd = Math.min(...bots) - race.me.dist; spread = Math.max(spread, Math.max(...bots) - Math.min(...bots)); }
+    // de groep zonder de bidonhaler (die komt jou halen)
+    if (b?.m === 'waaier') { const bots = race.riders.filter((r) => r !== race.me && r !== race.kt.helper).map((r) => r.dist); gapEnd = Math.min(...bots) - race.me.dist; spread = Math.max(spread, Math.max(...bots) - Math.min(...bots)); }
   } });
   assert.ok(gapEnd > 80, `niet gelost: ${Math.round(gapEnd)} m`);
   assert.ok(spread < 45, `bots uit elkaar: ${Math.round(spread)} m`);

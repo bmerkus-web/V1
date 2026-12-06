@@ -104,7 +104,7 @@ export function initKoersPick(d, S) {
     $('kt-team').innerHTML = `<div style="--c:${t0?.color || '#ffd166'}"><b>Jouw ploeg${t0 ? ' · ' + esc(t0.name) : ''}</b>${row(k.role.icon, 'Jij', k.role.name.toLowerCase(), true)}`
       + l.humans.slice(1).map((h) => row('🚴', h.name, 'knecht')).join('') + l.mates.map((m) => row(m.ic, m.name, m.role)).join('')
       + (l.mates.length ? '' : row('🏆', k.kop, 'kopman (zet bots aan)')) + '</div>'
-      + (t1 ? `<div style="--c:${t1.color}"><b>Tegenstanders · ${esc(t1.name)}</b>${l.rivals.map((r, i) => row(i ? '🤖' : '🏆', r.name, i ? '' : 'kopman')).join('')}</div>` : '');
+      + (t1 ? `<div style="--c:${t1.color}"><b>Tegenstanders · ${esc(t1.name)}</b>${l.rivals.map((r) => row(r.ic || '🤖', r.name, r.role || '')).join('')}</div>` : '');
     drawKoers($('kt-prof'), x, tr, true);
     $('kt-stats').textContent = `${km(x.ride)} km · ↑ ${x.up} m · ${x.len} min · TSS ${Math.round(plannedTss(x.workout, P.ftp))}`;
     $('kt-plan').innerHTML = x.moments.map((m) => {

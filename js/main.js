@@ -1303,7 +1303,7 @@ function showResults(jump) {
       const title = r.ttt && ts ? (tPlace === 1 && !ts.some((t) => !t.done) ? '🏆 PLOEG WINT!' : `Je ploeg: ${tPlace}e`) : win ? '🥇 GEWONNEN!' : me.rank + 'e plaats';
       // Koerstraining: wie won er (jij, je kopman, je ploeg) en hoe goed deed je je werk.
       const kr = r.kt?.result, myTeam = r.teams?.find((t) => t.id === r.me.team)?.name || '', pct = (v) => `${Math.round(v * 100)}%`;
-      const ktHtml = kr ? `<p class="kt-res">${[kr.meWon && '🥇 Jij wint', kr.kopWon && `🏆 ${esc(kr.kop)} wint dankzij jou`, kr.teamWon && `👥 Ploeg ${esc(myTeam)} wint`].filter(Boolean).join(' · ') || `❌ ${esc(kr.winner || '')} wint`}</p>
+      const ktHtml = kr ? `<p class="kt-res">${[kr.meWon && '🥇 Jij wint', kr.kopWon && `🏆 ${esc(kr.kop)} wint${kr.score >= 0.7 ? ' dankzij jou' : ''}`, kr.teamWon && `👥 Ploeg ${esc(myTeam)} wint`].filter(Boolean).join(' · ') || `❌ ${esc(kr.winner || '')} wint`}</p>
         <p class="small">In je doelband ${pct(kr.band)} · bij de groep op de sleutelmomenten ${pct(kr.key)}</p>` : '';
       body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}Definitieve uitslag${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>${ktHtml}
         ${r.training ? `<p class="small">Vrije rit: ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km. De tijd is die van de etappes samen, zonder in- en uitrijden.</p>` : ''}
