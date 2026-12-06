@@ -76,10 +76,13 @@ export function initKoersPick(d, S) {
 
   function renderPick() {
     $('kt-len').innerHTML = LENGTHS.map((l) => `<button data-l="${l}" role="radio" class="${l === sel.ktLen ? 'sel' : ''}" aria-checked="${l === sel.ktLen}">${l} min</button>`).join('');
-    const focs = Object.entries(FOCUS);
-    $('kt-foc').innerHTML = focs.map(([id, f]) => `<button class="ghost sel" data-f="${id}">${f.icon} ${esc(f.name)}</button>`).join('');
+    // filter op type (geen keuze = alles), kaartjes in de volgorde van de types
+    const focs = Object.entries(FOCUS), fo = FOCUS[sel.ktFoc] ? sel.ktFoc : null, order = Object.keys(FOCUS);
+    $('kt-foc').innerHTML = `<button class="ghost${fo ? '' : ' sel'}" data-f="">Alle</button>`
+      + focs.map(([id, f]) => `<button class="ghost${id === fo ? ' sel' : ''}" data-f="${id}">${f.icon} ${esc(f.name)}</button>`).join('');
     $('kt-list').innerHTML = '';
-    for (const k of KOERSEN) {
+    const list = KOERSEN.filter((k) => !fo || k.focus === fo).sort((a, b) => order.indexOf(a.focus) - order.indexOf(b.focus));
+    for (const k of list) {
       const x = get(k.id, sel.ktLen), tr = registerTrack(x.def);
       const b = document.createElement('button');
       b.className = 'track kt-card';
@@ -115,6 +118,7 @@ export function initKoersPick(d, S) {
     $('kt-erg-note').textContent = erg ? 'De trainer houdt het doelvermogen vast.' : 'De trainer volgt de helling. Schakel zelf naar je doel.';
   }
 
+  $('kt-foc').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || !canEdit()) return; sel.ktFoc = store.ktFoc = b.dataset.f || null; save(); pushSettings(); };
   $('kt-len').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b || !canEdit()) return; sel.ktLen = store.ktLen = +b.dataset.l; save(); pushSettings(); };
   $('kt-back').onclick = () => { sel.ktStep = 'pick'; pushSettings(); };
   $('kt-erg').onclick = (e) => { const b = e.target.closest('[data-e]'); if (!b) return; store.ktErg = b.dataset.e === '1'; save(); renderBrief(); };

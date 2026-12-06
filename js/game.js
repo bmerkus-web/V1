@@ -522,7 +522,8 @@ export class Race {
     if (r.roulette > 0) {
       r.roulette -= dt;
       if (r.roulette <= 0) {
-        r.item = this.kt ? (this.rng() < 0.6 ? 'turbo' : 'magnet') : this.ttt ? pickTeamItem(this.rng, this.ttt.solo, this.track.m7) : pickItem(this.rng, r.rank, this.riders.length, this.track.m7);
+        // koers: alleen jij krijgt power-ups (turbo of magneet), anders beslist een bot-turbo de sprint
+        r.item = this.kt ? (r.ai ? null : this.rng() < 0.6 ? 'turbo' : 'magnet') : this.ttt ? pickTeamItem(this.rng, this.ttt.solo, this.track.m7) : pickItem(this.rng, r.rank, this.riders.length, this.track.m7);
         if (r === this.me) this.emit('sfx', 'item');
       }
     }
@@ -1399,7 +1400,7 @@ export class Race {
     if (next?.m === 'sprint') {
       kt.score = 0.6 * (kt.workT ? kt.bandT / kt.workT : 0) + 0.4 * (kt.keyT ? kt.keyIn / kt.keyT : 1);
       const lead = !kt.dropped && kt.kop && me.dist > kt.kop.dist && me.dist - kt.kop.dist < 15 ? 0.02 : 0;
-      kt.kopSprint = 0.98 + 0.1 * kt.score + lead;
+      kt.kopSprint = 0.92 + 0.16 * kt.score + lead;
     }
     if (!prev || me.finished || (next && next.m === prev.m)) return;
     const ok = kt.momT > 0 && kt.momIn / kt.momT > 0.8 && !kt.dropped;
@@ -1417,6 +1418,8 @@ export class Race {
     const c = tg ? me.power / tg : 1, b = kt.band;
     let f;
     if (c < 1 - b) f = c + b;
+    // aanloop: in je band schuif je naar voren (4 m voor het peloton) om de sprint aan te trekken
+    else if (kt.b?.m === 'aanloop' && !kt.dropped) f = 1 + clamp((4 + kt.gap) * 0.004, -0.03, 0.04) + clamp((c - 1) * 0.5, 0, 0.1);
     else if (kt.finale) f = 1 + clamp((c - 1) * 0.5, 0, 0.1);
     else {
       // in het wiel van de bidonhaler kom je sneller terug
@@ -1442,7 +1445,9 @@ export class Race {
     if (r === kt.ctl && b?.m === 'jacht') anchor = kt.P + 6;
     // waaier: de andere ploeg trekt vooraan door; je kopman zit in jouw wiel (ook op de kasseien en in de aanloop)
     if (b?.m === 'waaier' && !mate) anchor += 5;
-    if (r === kt.kop && withMe && ['waaier', 'kassei', 'aanloop'].includes(b?.m)) anchor = me.dist - 2.5;
+    if (r === kt.kop && withMe && ['waaier', 'kassei'].includes(b?.m)) anchor = me.dist - 2.5;
+    // aanloop: jij zet je kopman af; zit je bij de groep, dan brengt je haar vooraan (voor de kopman van Lava)
+    else if (r === kt.kop && withMe && b?.m === 'aanloop') anchor = Math.max(me.dist - 2.5, kt.P + 2);
     else if (b?.m === 'aanloop') anchor = r === kt.rivalKop ? kt.P + 1 : kt.P + (ai.slot || 0) * 0.5;
     return 1 + clamp((anchor - r.dist) / 25, -cap, cap) + 0.006 * Math.sin(this.time * 0.3 + ai.ph);
   }

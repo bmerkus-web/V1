@@ -2078,12 +2078,12 @@ test('Koerstraining: ploeg met kopman en knechten, de rest is tegenstander', asy
 });
 
 // Koerstraining zonder beeld: jij (doel × effort(race)) met de ploegopstelling uit lineup.
-async function koersSim({ len = 30, nb = 5, diff = 'zwaar', effort = () => 1, onTick = null, seed = 3 } = {}) {
+async function koersSim({ id = 'mix', len = 30, nb = 5, diff = 'zwaar', effort = () => 1, onTick = null, seed = 3 } = {}) {
   const { buildKoers, lineup, koersRace, koersCast } = await import('../js/koers.js');
   const { registerTrack } = await import('../js/track.js');
   const { Race } = await import('../js/game.js');
   const { raceEnd } = await import('../js/workout.js');
-  const x = buildKoers('mix', len), l = lineup(x.k, [{ id: 'p0', name: 'Ik' }], nb), w = koersCast(x, l);
+  const x = buildKoers(id, len), l = lineup(x.k, [{ id: 'p0', name: 'Ik' }], nb), w = koersCast(x, l);
   const riders = [{ ...l.humans[0], color: '#fff', kind: 'me' }, ...[...l.mates, ...l.rivals].map((b, i) => ({ ...b, id: 'b' + i, color: '#000', kind: 'bot', skill: i / Math.max(1, nb - 1) }))];
   const events = [];
   const race = new Race({
@@ -2204,6 +2204,16 @@ test('Koerstraining: de vlucht rijdt weg en wordt in de jacht teruggehaald', asy
   } });
   assert.ok(maxAhead > 60, `geen vlucht te zien: ${Math.round(maxAhead)} m`);
   assert.ok(endAhead != null && endAhead < 25, `vlucht niet teruggehaald: ${Math.round(endAhead)} m`);
+});
+
+test('Koerstraining: in elke koers wint je kopman (of jij) als je goed werkt; bots pakken geen power-ups', async () => {
+  const { KOERSEN } = await import('../js/koers.js');
+  for (const k of KOERSEN) for (const len of [30, 60]) {
+    let botItem = null;
+    const res = (await koersSim({ id: k.id, len, nb: 6, onTick: (race) => { for (const r of race.riders) if (r.ai && r.item) botItem = r.name + ' ' + r.item; } })).race.kt.result;
+    assert.equal(botItem, null, `${k.id} ${len}: bot met power-up`);
+    assert.ok(res.kopWon || res.meWon, `${k.id} ${len}: goed gewerkt maar ${res.winner} won (score ${res.score.toFixed(2)})`);
+  }
 });
 
 test('Koerstraining: goed werk = je kopman wint de sprint; slecht werk niet', async () => {
