@@ -2060,3 +2060,19 @@ test('Koerstraining: precies de gekozen lengte, baan sluit, momenten op de baan'
     }
   }
 });
+
+test('Koerstraining: ploeg met kopman en knechten, de rest is tegenstander', async () => {
+  const { lineup, KOERSEN } = await import('../js/koers.js');
+  const k = KOERSEN[0];
+  const humans = [{ id: 'p0', name: 'Jij' }];
+  const l = lineup(k, humans, 5);
+  assert.equal(l.teams.length, 2);
+  assert.equal(l.mates[0].name, k.kop, 'de kopman rijdt altijd in je ploeg');
+  assert.equal(l.humans[0].team, 't0');
+  assert.equal(l.mates.length + 1, l.rivals.length, 'even grote ploegen bij 5 bots');
+  assert.ok(l.rivals.every((r) => r.team === 't1') && l.mates.every((m) => m.team === 't0'));
+  const names = [...l.mates, ...l.rivals].map((b) => b.name);
+  assert.equal(new Set(names).size, names.length, 'geen dubbele namen');
+  assert.equal(lineup(k, humans, 1).mates[0].name, k.kop, 'met één bot: alleen de kopman');
+  assert.equal(lineup(k, humans, 0).teams, null, 'zonder bots geen ploegen');
+});

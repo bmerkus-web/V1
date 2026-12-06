@@ -497,8 +497,13 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .kt-card .kt-st { color: var(--gold); font-size: 13px; font-weight: 700; }
 .kt-pl { background: rgba(255, 255, 255, .04); border-left: 3px solid var(--gold); border-radius: 8px; padding: 10px 12px; }
 .kt-pl p { margin: 6px 0 0; }
-.kt-role { display: flex; gap: 10px; align-items: center; font-weight: 700; }
-.kt-role span { font-size: 26px; }
+.kt-team { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kt-team > div { border-left: 4px solid var(--c); border-radius: 8px; padding: 6px 10px; background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; gap: 4px; }
+.kt-team b { color: var(--c); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.kt-team .m { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+.kt-team .m em { margin-left: auto; color: var(--dim); font-style: normal; font-weight: 400; font-size: 13px; }
+.kt-team .m.me { color: var(--gold); }
+@media (max-width: 560px) { .kt-team { grid-template-columns: 1fr; } }
 #kt-prof, #kt-wk { width: 100%; border-radius: 8px; }
 #kt-prof { height: 110px; } #kt-wk { height: 70px; }
 .kt-plan { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }

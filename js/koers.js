@@ -5,6 +5,7 @@ import { finish } from './workout.js';
 import { TRACK_DEFS, SEG } from './track.js';
 import { steadySpeed, REF_FTP } from './physics.js';
 import { mulberry, hashStr } from './util.js';
+import { BOT_NAMES } from './game.js';
 
 // Koersmomenten: helling, ondergrond en wat de ploegleider zegt. g = helling (%), 'auto' = afdaling die de klim teruggeeft.
 export const MOMENTS = {
@@ -34,6 +35,7 @@ export const KOERSEN = [
     id: 'mix', name: 'Polderklassieker', type: 'Klassieker', focus: 'mix', theme: 'polder',
     desc: 'Van alles wat: tempo, een klim, de waaier, kasseien en een sprint.',
     kop: 'Sprint Sanne', role: { name: 'Sprintaantrekker', icon: '🚀', knecht: true },
+    mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
     intro: 'Vandaag gaan we met {kop} voor de winst. Jij bent cruciaal: haar uit de wind houden in de waaier, de kasseien vooraan nemen en de sprint aantrekken.',
     doel: 'Combitraining: blok, VO2max en een sprint in één rit.',
     versions: {
@@ -158,4 +160,17 @@ export function buildKoers(id, len) {
   const up = sections.reduce((s, x) => s + Math.max(0, x.grade) * x.len / 100, 0);
   return { id: def.id, k, len, kop, workout, def, moments, km: (dist + tail) / 1000, ride: dist / 1000, up: Math.round(up),
     intro: fill(k.intro, { kop }), doel: k.doel };
+}
+
+// Ploegen: jij (en je vrienden) met de kopman en knechten tegen een andere ploeg. Bij n bots: de helft (minstens de
+// kopman) in jouw ploeg, de rest tegenstander. Met 5 bots dus 3 tegen 3. Zonder bots: geen ploegen.
+export const KOERS_TEAMS = [{ id: 't0', name: 'Blitz', color: '#ffd166' }, { id: 't1', name: 'Lava', color: '#ff5a3c' }];
+export function lineup(k, humans, n) {
+  if (!n) return { teams: null, humans: humans.map((h) => ({ ...h })), mates: [], rivals: [] };
+  const nm = Math.max(1, Math.floor(n / 2)), nr = n - nm;
+  const pool = [[k.kop, '🏆', 'kopman'], ...k.mates];
+  const mates = pool.slice(0, nm).map(([name, ic, role], i) => ({ name, ic, role, team: 't0', bib: 10 + humans.length + i + 1 }));
+  const taken = new Set(mates.map((m) => m.name));
+  const rivals = BOT_NAMES.filter((x) => !taken.has(x)).slice(0, nr).map((name, i) => ({ name, team: 't1', bib: 21 + i }));
+  return { teams: nr ? KOERS_TEAMS : KOERS_TEAMS.slice(0, 1), humans: humans.map((h, i) => ({ ...h, team: 't0', bib: 11 + i })), mates, rivals };
 }

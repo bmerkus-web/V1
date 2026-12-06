@@ -976,7 +976,7 @@ function launch(cfg, carry) {
     if (carry) { renderer.flash = { color: '#ffffff', a: 1.4 }; audio.sfx('boost'); }
   }
   race = new Race({
-    teams: training || cfg.workout ? null : cfg.teams || null,
+    teams: training || (cfg.workout && !cfg.koers) ? null : cfg.teams || null, // koerstraining: jouw ploeg tegen een andere
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
     jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (cfg.workout?.ramp ? store.rampAssist !== false : !!P.assist) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest standaard aan */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
