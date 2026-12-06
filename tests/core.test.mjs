@@ -2206,14 +2206,47 @@ test('Koerstraining: de vlucht rijdt weg en wordt in de jacht teruggehaald', asy
   assert.ok(endAhead != null && endAhead < 25, `vlucht niet teruggehaald: ${Math.round(endAhead)} m`);
 });
 
-test('Koerstraining: in elke koers wint je kopman (of jij) als je goed werkt; bots pakken geen power-ups', async () => {
+test('Koerstraining: goed werk wint meestal (kopman of jijzelf), maar niet altijd; bots pakken ook power-ups', async () => {
   const { KOERSEN } = await import('../js/koers.js');
+  const won = { knecht: [0, 0], kop: [0, 0] };
+  let botItem = false;
   for (const k of KOERSEN) for (const len of [30, 60]) {
-    let botItem = null;
-    const res = (await koersSim({ id: k.id, len, nb: 6, onTick: (race) => { for (const r of race.riders) if (r.ai && r.item) botItem = r.name + ' ' + r.item; } })).race.kt.result;
-    assert.equal(botItem, null, `${k.id} ${len}: bot met power-up`);
-    assert.ok(res.kopWon || res.meWon, `${k.id} ${len}: goed gewerkt maar ${res.winner} won (score ${res.score.toFixed(2)})`);
+    const res = (await koersSim({ id: k.id, len, nb: 6, onTick: (race) => { if (race.riders.some((r) => r.ai && r.item)) botItem = true; } })).race.kt.result;
+    const w = won[k.lead ? 'kop' : 'knecht'];
+    w[1]++; if (k.lead ? res.meWon : res.kopWon || res.meWon) w[0]++;
   }
+  assert.ok(botItem, 'geen enkele bot met een power-up');
+  assert.ok(won.knecht[0] / won.knecht[1] >= 0.8, `kopman won ${won.knecht.join('/')}`);
+  assert.ok(won.kop[0] / won.kop[1] >= 0.7, `als kopman won je ${won.kop.join('/')}`);
+});
+
+test('Koerstraining als kopman: ploeg werkt voor jou, zelf een gat dichtrijden, en zonder sprint geen winst', async () => {
+  const { buildKoers, lineup, koersCast } = await import('../js/koers.js');
+  const x = buildKoers('mix-k', 45), me = [{ id: 'p0', name: 'Ik' }];
+  const l5 = lineup(x.k, me, 5);
+  assert.deepEqual(l5.mates.map((m) => m.role), ['aantrekker', 'bidonhaler'], 'geen bot-kopman als jij kopman bent');
+  const cues = koersCast(x, l5).cues.map((c) => c.text);
+  assert.ok(cues.some((t) => /Sanne zet je af/.test(t)), cues.join(' | '));
+  assert.ok(cues.some((t) => /Zelf dichtrijden/.test(t)), 'geen eigen jacht');
+  assert.ok(cues.every((t) => !/[{}]/.test(t) && !/voor jou\b.*\{/.test(t)), cues.join(' | '));
+  // goed: in de waaier rijdt je ploeg vóór je, in de eigen jacht rijdt de controleur niet op kop
+  let shelter = 0, wT = 0, ctlFront = 0, jT = 0;
+  const good = await koersSim({ id: 'mix-k', len: 45, nb: 6, onTick: (race) => {
+    const b = blockNow(race), kt = race.kt;
+    if (b?.m === 'waaier' && !kt.dropped) { wT++; if (race.riders.some((r) => r.team === race.me.team && r !== race.me && r.dist - race.me.dist > 1 && r.dist - race.me.dist < 8)) shelter++; }
+    if (b?.m === 'jacht' && b.self) { jT++; if (kt.ctl.dist > kt.P + 4) ctlFront++; }
+  } });
+  const radio = good.events.filter(([t]) => t === 'radio').map(([, d]) => d);
+  assert.ok(shelter / wT > 0.8, `in de waaier niemand van je ploeg vóór je: ${Math.round((100 * shelter) / wT)}%`);
+  assert.ok(jT > 0 && ctlFront / jT < 0.2, 'controleur op kop terwijl jij het zelf moest doen');
+  assert.ok(radio.some((t) => /helemaal zelf/.test(t)), radio.join(' | '));
+  assert.ok(good.race.kt.result.meWon, `goed gereden maar ${good.race.kt.result.winner} won`);
+  // slap gesprint (80% van het doel): dan win je niet
+  const weak = await koersSim({ id: 'mix-k', len: 45, nb: 6, effort: (race) => (blockNow(race)?.m === 'sprint' ? 0.8 : 1) });
+  assert.ok(!weak.race.kt.result.meWon, 'gewonnen zonder sprint');
+  // verliezen na goed werk: de ploegleider zegt wie sneller was
+  const wr = weak.events.filter(([t]) => t === 'radio').map(([, d]) => d).at(-1);
+  assert.ok(/was sneller/.test(wr), wr);
 });
 
 test('Koerstraining: goed werk = je kopman wint de sprint; slecht werk niet', async () => {
