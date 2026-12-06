@@ -2032,3 +2032,31 @@ test('Profiel: opgegeven FTP-waarden worden bijgehouden', async () => {
   assert.equal(addFtpLog(Array.from({ length: 40 }, (_, i) => ({ date: i, ftp: 100 + i })), 300, 99).length, 40);
   assert.deepEqual(addFtpLog(undefined, 180, 5), [{ date: 5, ftp: 180 }]);
 });
+
+test('Koerstraining: precies de gekozen lengte, baan sluit, momenten op de baan', async () => {
+  const { buildKoers, LENGTHS, KOERSEN } = await import('../js/koers.js');
+  const { registerTrack } = await import('../js/track.js');
+  const { raceEnd } = await import('../js/workout.js');
+  for (const k of KOERSEN) for (const len of LENGTHS) {
+    const x = buildKoers(k.id, len), t = registerTrack(x.def), w = x.workout;
+    assert.equal(w.total, len * 60, `${k.id} ${len}: duur`);
+    assert.ok(w.blocks.every((b) => b.dur >= 20), `${k.id} ${len}: geen piepkleine blokken`);
+    assert.ok(Math.abs(t.segs.at(-1).y2) < 0.01, `${k.id} ${len}: lus sluit`);
+    for (const c of [...t.cobbles, ...t.winds]) { assert.equal(c.start % SEG, 0); assert.ok(c.start + c.len <= t.length); }
+    assert.ok(w.cues.every((c) => !/[{}]/.test(c.text)), 'geen losse {placeholders} in de berichten');
+    // finale: de race eindigt na de sprint
+    const sprint = w.blocks.findLast((b) => b.m === 'sprint');
+    assert.equal(raceEnd(w, 250).t, sprint.t0 + sprint.dur, `${k.id} ${len}: finish na de sprint`);
+    // wie het doel precies rijdt, is bij elk moment ongeveer op de plek van dat moment (binnen 10%)
+    const zones = t.zones.filter((z) => z.type === 'climb' || z.type === 'sprint');
+    const r = { v: 8, x: 0, bolts: 0, fx: {}, draft: false };
+    let d = 0, s = 0;
+    const { stepSpeed, REF_FTP } = await import('../js/physics.js');
+    for (const z of zones) {
+      const b = w.blocks.find((bb) => bb.label.endsWith(z.name) && bb.m === (z.type === 'climb' ? 'klim' : 'sprint'));
+      while (s < b.t0) { const p = w.blocks.find((bb) => s < bb.t0 + bb.dur); const f = p.a + (p.b - p.a) * ((s - p.t0) / p.dur);
+        for (let i = 0; i < 4; i++) { r.v = stepSpeed(r, REF_FTP * f, t.segAt(d).grade, 0.25); d += r.v * 0.25; } s++; }
+      assert.ok(Math.abs(d - z.start) / z.start < 0.1, `${k.id} ${len}: ${z.name} op ${Math.round(d)} m, gepland ${z.start} m`);
+    }
+  }
+});

@@ -131,6 +131,12 @@ export function getTrack(id) {
   return cache.get(id);
 }
 
+// Een baan die niet in TRACK_DEFS staat (zoals de baan van een koerstraining) bouwen en onder zijn id bewaren.
+export function registerTrack(def) {
+  if (!cache.has(def.id)) { const t = build(def); t.music = def.music; cache.set(def.id, t); }
+  return cache.get(def.id);
+}
+
 function build(def) {
   const rng = mulberry(hashStr(def.id));
   const total = def.sections.reduce((s, x) => s + x.len, 0);

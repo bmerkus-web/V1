@@ -1,0 +1,161 @@
+// Koerstraining: een workout die als koers verloopt. Elk blok is een koersmoment (klim, kasseien, waaier, sprint …).
+// Uit een koers maken we drie dingen: de workout (blokken en ploegleider-berichten), een eigen baan waarop elk
+// moment precies valt waar dat blok gereden wordt, en de briefing van de ploegleider.
+import { finish } from './workout.js';
+import { TRACK_DEFS, SEG } from './track.js';
+import { steadySpeed, REF_FTP } from './physics.js';
+import { mulberry, hashStr } from './util.js';
+
+// Koersmomenten: helling, ondergrond en wat de ploegleider zegt. g = helling (%), 'auto' = afdaling die de klim teruggeeft.
+export const MOMENTS = {
+  warm: { g: 0, roll: 1, label: 'Inrijden' },
+  vlak: { g: 0, roll: 1, label: 'Rustig in het peloton' },
+  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', say: 'Het tempo gaat omhoog. Blijf in het wiel van {kop}.' },
+  klim: { g: 5, label: 'Klim', zone: 'climb', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.' },
+  afd: { g: 'auto', label: 'Afdaling', say: 'Bergaf: even herstellen.' },
+  waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.' },
+  kassei: { g: 0.6, label: 'Kasseien', cobble: true, say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.' },
+  jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!' },
+  aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste kilometer. Trek de sprint aan voor {kop}!' },
+  sprint: { g: 0, label: 'Sprint', zone: 'sprint', say: 'Nu! Alles geven tot de streep!' },
+  cool: { g: 0, roll: 1, label: 'Uitrijden', say: 'Top gereden! Rustig uitrijden.' },
+};
+
+// Een blok: [seconden (0 = vult aan tot de gekozen lengte), %FTP (of [van, tot]), moment, extra].
+const B = (dur, p, m, x = {}) => ({ dur, p, m, ...x });
+const rep = (n, ...bs) => Array.from({ length: n }, () => bs.map((b) => ({ ...b }))).flat();
+
+// Focus-filters (zelfde namen als in het ontwerp); voorlopig alleen Mix.
+export const FOCUS = { mix: { icon: '🎲', name: 'Mix', train: 'combitraining' } };
+export const LENGTHS = [30, 45, 60];
+
+export const KOERSEN = [
+  {
+    id: 'mix', name: 'Polderklassieker', type: 'Klassieker', focus: 'mix', theme: 'polder',
+    desc: 'Van alles wat: tempo, een klim, de waaier, kasseien en een sprint.',
+    kop: 'Sprint Sanne', role: { name: 'Sprintaantrekker', icon: '🚀', knecht: true },
+    intro: 'Vandaag gaan we met {kop} voor de winst. Jij bent cruciaal: haar uit de wind houden in de waaier, de kasseien vooraan nemen en de sprint aantrekken.',
+    doel: 'Combitraining: blok, VO2max en een sprint in één rit.',
+    versions: {
+      30: [
+        B(300, [0.5, 0.72], 'warm'), B(240, 0.85, 'pel'), B(240, 0.97, 'klim', { naam: 'Kuitenbijter' }), B(120, 0.55, 'afd'),
+        ...rep(4, B(30, 1.2, 'waaier'), B(30, 0.7, 'waaier', { off: true })), B(0, 0.6, 'vlak'),
+        B(180, 0.95, 'kassei', { naam: 'Hel van de Dijk', stars: 3 }), B(90, 0.6, 'vlak'),
+        B(60, 0.92, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(210, [0.6, 0.4], 'cool'),
+      ],
+      45: [
+        B(420, [0.5, 0.72], 'warm'), B(300, 0.85, 'pel'), B(300, 0.95, 'klim', { naam: 'Kuitenbijter' }), B(150, 0.55, 'afd'),
+        ...rep(6, B(30, 1.2, 'waaier'), B(30, 0.7, 'waaier', { off: true })), B(0, 0.6, 'vlak'),
+        B(150, 0.97, 'kassei', { naam: 'Hel van de Dijk', stars: 3 }), B(90, 0.6, 'vlak'),
+        B(150, 0.97, 'kassei', { naam: 'Molenkassei', stars: 4 }), B(90, 0.6, 'vlak'),
+        B(120, 1.05, 'jacht'), B(90, 0.6, 'vlak'),
+        B(45, 0.95, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(240, [0.6, 0.4], 'cool'),
+      ],
+      60: [
+        B(480, [0.5, 0.72], 'warm'), B(360, 0.85, 'pel'), B(360, 0.95, 'klim', { naam: 'Kuitenbijter' }), B(180, 0.55, 'afd'), B(120, 0.65, 'vlak'),
+        ...rep(8, B(30, 1.2, 'waaier'), B(30, 0.7, 'waaier', { off: true })), B(0, 0.6, 'vlak'),
+        B(180, 0.97, 'kassei', { naam: 'Hel van de Dijk', stars: 3 }), B(120, 0.6, 'vlak'),
+        B(180, 0.97, 'kassei', { naam: 'Molenkassei', stars: 4 }), B(120, 0.6, 'vlak'),
+        B(180, 1.05, 'klim', { naam: 'Dijkmuur', g: 7 }), B(150, 0.55, 'afd'),
+        B(150, 1.0, 'jacht'), B(90, 0.6, 'vlak'),
+        B(45, 0.95, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Dijksprint' }), B(300, [0.6, 0.4], 'cool'),
+      ],
+    },
+  },
+];
+
+const fill = (s, k) => s.replace(/\{kop\}/g, k.kop).replace(/\{naam\}/g, (k._naam || '').trim());
+const short = (n) => n.split(' ').pop();
+
+// Blokken van een koers op lengte len (minuten): vul-blok aanvullen tot precies len minuten.
+export function koersBlocks(k, len) {
+  const v = k.versions[len] || k.versions[LENGTHS.find((l) => k.versions[l])];
+  const bs = v.map((b) => ({ ...b }));
+  const rest = len * 60 - bs.reduce((s, b) => s + b.dur, 0);
+  const f = bs.find((b) => !b.dur);
+  if (f) f.dur = Math.max(30, rest);
+  return bs;
+}
+
+// Snelheid die je haalt als je het doel precies rijdt (eerlijke modus: watt t.o.v. FTP, zie game.js), met wat
+// slipstream in het peloton erbij. Gecachet: steadySpeed rekent even.
+const vCache = new Map();
+function speedAt(f, g) {
+  const key = `${Math.round(f * 100)}|${Math.round(g * 10)}`;
+  if (!vCache.has(key)) vCache.set(key, steadySpeed(REF_FTP * f, g) * 1.06);
+  return vCache.get(key);
+}
+const avgP = (b) => (Array.isArray(b.p) ? (b.p[0] + b.p[1]) / 2 : b.p);
+
+// De hele koers: { id, k, len, workout, def (baan), moments (voor de briefing), km, up }.
+export function buildKoers(id, len) {
+  const k = KOERSEN.find((x) => x.id === id) || KOERSEN[0];
+  const bs = koersBlocks(k, len);
+  const rng = mulberry(hashStr(`${k.id}|${len}`));
+  const kop = short(k.kop);
+  // ---------- workout ----------
+  const blocks = [], cues = [];
+  let t = 0;
+  for (const b of bs) {
+    const M = MOMENTS[b.m], [a, z] = Array.isArray(b.p) ? b.p : [b.p, b.p];
+    const kind = b.m === 'warm' ? 'warm' : b.m === 'cool' ? 'cool' : b.off ? 'off' : b.m === 'waaier' ? 'on' : 'steady';
+    const label = b.off ? 'Herstel' : b.naam ? `${M.label} ${b.naam}` : M.label;
+    blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m });
+    const prev = blocks[blocks.length - 2];
+    if (M.say && !b.off && (!prev || prev.m !== b.m)) cues.push({ t, text: '📻 ' + fill(M.say, { kop, _naam: b.naam }), dur: 9 });
+    t += b.dur;
+  }
+  cues.unshift({ t: 0, text: `📻 Rustig inrijden. We bewaren alles voor de finale met ${kop}.`, dur: 10 });
+  const workout = finish({ id: `k-${k.id}-${len}`, name: `${k.name} · ${len} min`, desc: k.desc, unit: 'ftp', blocks, cues });
+  // ---------- baan ----------
+  // Per blok: helling en afstand. Afdalingen geven precies de hoogte terug die de klimmen ervoor opbouwden.
+  const sections = [], cobbles = [], winds = [];
+  let h = 0, dist = 0;
+  for (const b of bs) {
+    const M = MOMENTS[b.m], f = avgP(b);
+    let g = b.g ?? M.g, d = 0;
+    if (g === 'auto') { g = -5; for (let i = 0; i < 4; i++) { d = speedAt(f, g) * b.dur; g = Math.max(-9, Math.min(-1, (-h / d) * 100)); } }
+    d = Math.max(SEG * 4, Math.round((speedAt(f, g) * b.dur) / SEG) * SEG);
+    // In stukken van zo'n 250–450 m, met bochten; vlakke stukken golven een beetje (op en neer, netto vlak).
+    const parts = Math.max(1, Math.round(d / 350));
+    let used = 0;
+    for (let i = 0; i < parts; i++) {
+      const len_ = i === parts - 1 ? d - used : Math.round(d / parts / SEG) * SEG;
+      used += len_;
+      const straight = b.m === 'sprint' || b.m === 'aanloop' || b.m === 'waaier';
+      const curve = straight ? (rng() - 0.5) * 0.6 : (rng() < 0.5 ? -1 : 1) * (1 + rng() * (b.m === 'klim' ? 4 : 2.5));
+      const roll = M.roll && !(parts % 2 && i === parts - 1) ? (i % 2 ? -1 : 1) * M.roll : 0;
+      const zone = M.zone ? { type: M.zone, name: b.naam || M.label } : null;
+      sections.push({ len: len_, curve, grade: g + roll, zone });
+    }
+    if (M.cobble) cobbles.push({ name: b.naam || 'Kasseien', start: dist, len: d, stars: b.stars || 3 });
+    if (M.wind && !b.off) {
+      // waaier: aaneengesloten stuk wind over alle herhalingen
+      const last = winds[winds.length - 1];
+      if (last && last.start + last.len >= dist - 400) last.len = dist + d - last.start;
+      else winds.push({ name: 'Waaier', start: dist, len: d, dir: rng() < 0.5 ? 1 : -1 });
+    }
+    h += (g / 100) * d;
+    dist += d;
+  }
+  // Uitloop: wie sneller rijdt dan gepland, komt niet meteen weer bij de start uit.
+  const tail = Math.round((dist * 0.12) / SEG) * SEG;
+  sections.push({ len: tail, curve: 0, grade: 0, zone: null });
+  const base = TRACK_DEFS.find((d) => d.id === k.theme) || TRACK_DEFS[0];
+  const def = {
+    id: `koers-${k.id}-${len}`, name: k.name, desc: k.desc, theme: base.theme, music: base.music || base.id,
+    sections, cobbles, winds, obstacles: [],
+  };
+  // ---------- momenten voor de briefing (opeenvolgende blokken van hetzelfde moment samen) ----------
+  const moments = [];
+  for (const b of workout.blocks) {
+    const last = moments[moments.length - 1];
+    if (last && last.m === b.m && b.m === 'waaier') { last.dur += b.dur; if (b.kind === 'on') last.reps++; continue; }
+    if (['warm', 'cool', 'vlak', 'afd'].includes(b.m)) continue;
+    moments.push({ m: b.m, t0: b.t0, dur: b.dur, label: b.label, p: Math.max(b.a, b.b), reps: b.kind === 'on' ? 1 : 0 });
+  }
+  moments.forEach((x, i) => { x.n = i + 1; });
+  const up = sections.reduce((s, x) => s + Math.max(0, x.grade) * x.len / 100, 0);
+  return { id: def.id, k, len, kop, workout, def, moments, km: (dist + tail) / 1000, ride: dist / 1000, up: Math.round(up),
+    intro: fill(k.intro, { kop }), doel: k.doel };
+}

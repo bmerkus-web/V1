@@ -1,5 +1,5 @@
 // Watt Blitz – menu's, HUD en de hoofdlus.
-import { TRACK_DEFS, getTrack } from './track.js';
+import { TRACK_DEFS, getTrack, registerTrack } from './track.js';
 import { JUMP_V } from './cx.js';
 import { Race, ITEMS, BOT_NAMES, juryWhat, raceKind } from './game.js';
 import { Renderer } from './render.js';
@@ -16,6 +16,7 @@ import { store, save, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } f
 import { Room, makeCode } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
+import { initKoersPick } from './koerspick.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
@@ -46,12 +47,14 @@ const S = { get race() { return race; }, get room() { return room; }, get wk() {
 // Functies uit de uitgesplitste modules (workoutpick.js, records.js); ingevuld bij 'Start' onderaan.
 const M = {};
 const allWorkouts = (...a) => M.allWorkouts(...a), drawWorkout = (...a) => M.drawWorkout(...a), pushSettings = (...a) => M.pushSettings(...a), renderWorkouts = (...a) => M.renderWorkouts(...a);
+const renderKoers = (...a) => M.renderKoers(...a);
 const renderBoard = (...a) => M.renderBoard(...a), renderRecords = (...a) => M.renderRecords(...a), saveTeamRecords = (...a) => M.saveTeamRecords(...a), shareBoard = (...a) => M.shareBoard(...a);
 // Workouts: ingebouwd + zelf geïmporteerd. wk = de lopende workout.
 // Ploegen (alleen bij een race): '0' = uit, of 'NxM' = N ploegen van M renners. Lege plekken worden bots.
 const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color: '#22d3ff' }, { name: 'Lava', color: '#ff8a1c' }, { name: 'Kosmos', color: '#9b5cff' }];
 Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off', jury: store.jury !== false });
 Object.assign(sel, { wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
+Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktStep: 'pick' });
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
 
 // ---------- hulpjes ----------
@@ -438,16 +441,18 @@ function drawProfile(cv, track, dots) {
 
 function renderSetup() {
   const lobby = !!room, canEdit = !room || room.isHost;
-  const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout';
+  const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout', kt_ = sel.mode === 'koers';
   if (lobby) sel.wkMode = 'game'; // samen een workout = altijd de Game-modus
   const kind = sel.ttt ? (sel.teams && sel.teams !== '0' ? 'Ploegentijdrit' : 'Individuele tijdrit') : sel.teams && sel.teams !== '0' ? 'Ploegenrace' : 'Race';
-  $('setup-title').textContent = tr_ ? (sel.ttt ? 'Training · tijdrit' : 'Training') : wk_ ? 'Workout' : lobby ? `Kamer · ${kind}` : kind;
-  $('m-race').classList.toggle('sel', !tr_ && !wk_); $('m-training').classList.toggle('sel', tr_); $('m-workout').classList.toggle('sel', wk_);
-  $('m-race').disabled = $('m-training').disabled = !canEdit;
+  $('setup-title').textContent = kt_ ? 'Koerstraining' : tr_ ? (sel.ttt ? 'Training · tijdrit' : 'Training') : wk_ ? 'Workout' : lobby ? `Kamer · ${kind}` : kind;
+  $('m-race').classList.toggle('sel', !tr_ && !wk_ && !kt_); $('m-training').classList.toggle('sel', tr_); $('m-workout').classList.toggle('sel', wk_); $('m-koers').classList.toggle('sel', kt_);
+  $('m-race').disabled = $('m-training').disabled = $('m-koers').disabled = !canEdit;
   $('m-workout').disabled = !canEdit;
   $('tracks').classList.toggle('hidden', tr_); $('plan-box').classList.toggle('hidden', !tr_);
   $('wk-box').classList.toggle('hidden', !wk_);
-  $('o-laps-l').classList.toggle('hidden', tr_ || wk_);
+  $('kt-box').classList.toggle('hidden', !kt_);
+  document.querySelector('.card.opts').classList.remove('hidden');
+  $('o-laps-l').classList.toggle('hidden', tr_ || wk_ || kt_);
   if (wk_) renderWorkouts();
   renderPlan(canEdit);
   $('lobby-box').classList.toggle('hidden', !lobby);
@@ -486,11 +491,11 @@ function renderSetup() {
   $('o-bots-l').classList.toggle('hidden', !botsShown || teamsOn);
   $('o-diff-l').classList.toggle('hidden', !botsShown && !teamsOn);
   renderTeams(canEdit);
-  $('o-fair').parentElement.classList.toggle('hidden', wk_); // een workout-game is altijd eerlijk (t.o.v. FTP)
+  $('o-fair').parentElement.classList.toggle('hidden', wk_ || kt_); // een workout-game is altijd eerlijk (t.o.v. FTP)
   $('o-rubber').parentElement.classList.toggle('hidden', wk_ ? !game : !!sel.ttt); // tijdrit: geen rubber banding
-  $('o-jury').parentElement.classList.toggle('hidden', wk_ || !!sel.ttt); // tijdrit en workout: er is geen jury
-  $('o-fair-note').classList.toggle('hidden', wk_);
-  document.querySelector('.ghosts').classList.toggle('hidden', wk_);
+  $('o-jury').parentElement.classList.toggle('hidden', wk_ || kt_ || !!sel.ttt); // tijdrit en workout: er is geen jury
+  $('o-fair-note').classList.toggle('hidden', wk_ || kt_);
+  document.querySelector('.ghosts').classList.toggle('hidden', wk_ || kt_);
   { const mo = $('more-opts'); mo.classList.toggle('hidden', ![...mo.children].some((el) => el.tagName !== 'SUMMARY' && !el.classList.contains('hidden'))); } // niets te kiezen: dan ook geen uitklapper
   $('o-erg').checked = store.wkErg ?? true; // ERG is een eigen keuze, ook in een kamer
   // Stuurhulp alleen bij rustig rijden (workout Ride, solo training). In races en multiplayer stuurt iedereen zelf.
@@ -507,7 +512,7 @@ function renderSetup() {
   for (const b of $('wk-modes').children) { b.classList.toggle('sel', b.dataset.m === sel.wkMode); b.setAttribute('aria-checked', b.dataset.m === sel.wkMode); b.disabled = !canEdit || (lobby && b.dataset.m !== 'game') || (rampSel && b.dataset.m === 'game'); }
   $('wk-mode-note').textContent = { zen: 'Zen: geen wereld, alleen je klok, wattages en grafiek.', ride: 'Ride: alleen op de baan, zonder bots en power-ups.',
     game: 'Game: samen (of met bots) dezelfde workout, ieder op zijn eigen FTP, met power-ups. Alles in het spel raakt alleen je snelheid; je trainer doet gewoon de workout. Je snelheid volgt hoe goed je je doel haalt. De race eindigt na het laatste zware blok (🏁).' }[sel.wkMode];
-  $('tracks').classList.toggle('hidden', tr_ || (wk_ && sel.wkMode === 'zen')); // zen: geen baan te kiezen
+  $('tracks').classList.toggle('hidden', tr_ || kt_ || (wk_ && sel.wkMode === 'zen')); // zen: geen baan te kiezen
   $('wk-track-note').classList.toggle('hidden', sel.wkMode === 'zen');
   $('wk-import').parentElement.classList.toggle('hidden', !canEdit);
   $('o-fair-note').textContent = sel.fair ? 'Iedereen die op zijn eigen FTP rijdt is even snel.' : 'Uit: snelheid volgt je watt per kilo (vul je gewicht in bij Renner).';
@@ -519,6 +524,7 @@ function renderSetup() {
   $('o-ghost-l').classList.toggle('hidden', tr_); // een training heeft geen race-PR
   $('b-start').classList.toggle('hidden', !canEdit);
   $('b-back').textContent = lobby ? '← Kamer verlaten' : '← Terug';
+  if (kt_) renderKoers(); // koerstraining: eerst kiezen, dan de briefing (met START)
 }
 // ---------- ploegen ----------
 const teamShape = () => { const m = /^(\d)x(\d)$/.exec(sel.teams || ''); return m && sel.mode === 'race' ? { n: +m[1], size: +m[2] } : null; };
@@ -638,6 +644,7 @@ $('t-add').onclick = () => { if (sel.plan.length < 8) { sel.plan.push({ track: T
 $('t-warm').onchange = (e) => { sel.warm = e.target.checked; planChanged(); };
 $('t-cool').onchange = (e) => { sel.cool = e.target.checked; planChanged(); };
 $('m-race').onclick = () => { sel.mode = 'race'; pushSettings(); };
+$('m-koers').onclick = () => { sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
 $('m-training').onclick = () => { sel.mode = 'training'; pushSettings(); };
 $('m-workout').onclick = () => { sel.mode = 'workout'; pushSettings(); };
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
@@ -879,7 +886,7 @@ function wkHud() {
   const cad = Math.round(me.cadence);
   setHTML($('wk-cad'), b.cad && Math.abs(cad - b.cad) > 8 ? `<span class="warn">${cad}</span>` : String(cad));
   setText($('wk-hr'), me.hr ? me.hr : '–');
-  setText($('wk-tot1'), `WORKOUT · ${clock(t)} / ${clock(w.total)}`);
+  setText($('wk-tot1'), `${wk.koers ? 'KOERS' : 'WORKOUT'} · ${clock(t)} / ${clock(w.total)}`);
   setText($('wk-tot2'), `nog ${clock(w.total - t)}`);
   setHTML($('wk-next'), p.next.map((n, i) => { const nt = targetW(w, n, 0, P.ftp, wk.bias), nt2 = targetW(w, n, n.dur, P.ftp, wk.bias);
     return `<div><i style="background:${zoneColor(blockFrac(w, n, P.ftp))}"></i>${i ? 'dan' : 'straks'} ${esc(blockName(n).toLowerCase())} · ${clock(n.dur)}${nt == null ? '' : ` · ${nt === nt2 ? nt : nt + '→' + nt2} W`}</div>`; }).join(''));
@@ -903,6 +910,7 @@ function startRace(cfg) {
   wk = cfg.workout ? { w: cfg.workout, mode: cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'), bias: 0, erg: store.wkErg ?? true, zen: !!cfg.zen, game: !!cfg.wgame,
     finish: cfg.wkFinish || 0, finalIdx: cfg.wkFinish ? cfg.workout.blocks.findIndex((b) => Math.abs(b.t0 + b.dur - cfg.wkFinish) < 0.5) : -1, log: [], sec: -1, bi: -1, p3: 0, beep: 4,
     ramp: !!cfg.workout.ramp, shadowFtp: cfg.shadowFtp || 0, shadowW: cfg.shadowW || 0, shadowGone: false, rampDone: false, rampRes: null } : null;
+  if (wk && cfg.koers) Object.assign(wk, { koers: true, erg: !!cfg.koers.erg }); // koerstraining: helling of ERG, eigen keuze
   $('hud').classList.toggle('zen', !!wk?.zen); document.body.classList.toggle('zen', !!wk?.zen);
   $('hud').classList.toggle('workout', !!wk); $('hud').classList.toggle('wkgame', !!wk && !!cfg.wgame);
   $('wk').classList.toggle('hidden', !wk);
@@ -934,6 +942,7 @@ function startRace(cfg) {
 // Start één race, of de huidige etappe van een training (carry = toestand uit de vorige etappe).
 function launch(cfg, carry) {
   const st = training ? training.stages[training.idx] : { kind: 'race', track: cfg.track, laps: cfg.laps };
+  if (cfg.koers) registerTrack(cfg.koers.def); // koerstraining: eigen baan, meegestuurd in cfg (ook naar de kamer)
   const track = getTrack(st.track);
   const meId = room ? room.me.id : 'p0';
   const iRunBots = !room || room.isHost;
@@ -1478,7 +1487,8 @@ function frame(now) {
   if (input.take('skip')) wkSkip();
   if (input.take('track')) nextTrack();
   if (input.take('erg')) wkErg();
-  if (wk && (gu || gd)) wkBias(gu ? 0.05 : -0.05); // workout: schakelknoppen maken het 5% zwaarder of lichter
+  const ktHill = !!wk?.koers && !wk.erg; // koerstraining op de helling: gewoon schakelen
+  if (wk && !ktHill && (gu || gd)) wkBias(gu ? 0.05 : -0.05); // workout: schakelknoppen maken het 5% zwaarder of lichter
   else if (P.vshift && (gu || gd) && shift(gu ? 1 : -1)) {
     audio.sfx('tick');
     const el = $('h-gear'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
@@ -1493,6 +1503,7 @@ function frame(now) {
     const wkOn = wk && !wk.ended && (race.state === 'race' || (wk.game && race.state === 'done'));
     const ergW = wkOn && wk.erg ? wkTarget() : null;
     if (ergW != null) trainer.setTargetPower(ergW); // ERG: de trainer houdt het doel vast
+    else if (wk?.koers) trainer.setGrade((race.state === 'race' ? race.trainerGrade : 0) + (P.vshift ? gearOffset() : 0)); // koerstraining: de trainer volgt de helling van de koers
     else trainer.setGrade(wk?.game ? 0 : (race.state === 'race' ? race.trainerGrade : 0) + (P.vshift && !wk ? gearOffset() : 0)); // game: het spel raakt nooit de weerstand
     wkTick(frameDt);
   }
@@ -1550,8 +1561,9 @@ window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
 
 // Uitgesplitste onderdelen starten (na alles wat ze van main.js nodig hebben).
-Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast }, S));
+Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast, koersOf: (...a) => M.koersOf(...a) }, S));
 Object.assign(M, initRecords({ trainer }, S));
+Object.assign(M, initKoersPick({ P, sel, drawProfile, drawWorkout, pushSettings }, S));
 
 // Start
 show('home');

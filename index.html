@@ -72,8 +72,28 @@
     </div>
     <div class="menu" id="mode-row">
       <button id="m-race" class="ghost">🏁 Race</button>
+      <button id="m-koers" class="ghost">⚡ Koerstraining</button>
       <button id="m-training" class="ghost">🏋️ Training</button>
       <button id="m-workout" class="ghost">📈 Workout</button>
+    </div>
+    <div id="kt-box" class="card hidden">
+      <div id="kt-pick">
+        <div class="seg" id="kt-len" role="radiogroup" aria-label="Lengte"></div>
+        <div class="kt-foc" id="kt-foc"></div>
+        <div id="kt-list" class="tracks"></div>
+      </div>
+      <div id="kt-brief" class="hidden">
+        <div class="row"><button id="kt-back" class="ghost">‹ Andere koers</button></div>
+        <h2 id="kt-title"></h2>
+        <div class="kt-pl"><b>📻 Ploegleider briefing</b><p id="kt-intro"></p><p class="small" id="kt-doel"></p></div>
+        <div class="kt-role" id="kt-role"></div>
+        <canvas id="kt-prof" width="900" height="110"></canvas>
+        <canvas id="kt-wk" width="900" height="70"></canvas>
+        <p class="small" id="kt-stats"></p>
+        <ol id="kt-plan" class="kt-plan"></ol>
+        <div class="seg" id="kt-erg" role="radiogroup" aria-label="Weerstand"><button data-e="0" role="radio">⛰️ Helling</button><button data-e="1" role="radio">🎯 ERG</button></div>
+        <p class="small" id="kt-erg-note"></p>
+      </div>
     </div>
     <div id="wk-box" class="card hidden">
       <h2>Workout kiezen</h2>
