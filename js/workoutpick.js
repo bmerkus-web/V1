@@ -4,7 +4,7 @@ import { $, clock, esc } from './dom.js';
 import { BOT_NAMES } from './game.js';
 import { COLORS, save, store } from './storage.js';
 import { estimate, shadowLimit } from './ftp.js';
-import { lineup } from './koers.js';
+import { koersRace, lineup } from './koers.js';
 import { BUILTIN, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts, zoneColor } from './workout.js';
 
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
@@ -155,8 +155,8 @@ export function initWorkoutPick(d, S) {
       cfg.roster.forEach((r, i) => Object.assign(r, { team: l.humans[i].team, bib: l.humans[i].bib }));
       cfg.bots = [...l.mates, ...l.rivals].map((b, i) => ({ ...cfg.bots[i], name: b.name, team: b.team, bib: b.bib }));
       cfg.teams = l.teams;
-      Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: 'game', wgame: true, zen: false, fair: true, laps: 999, jury: true,
-        track: k.def.id, wkFinish: raceEnd(w, P.ftp).t, koers: { def: k.def, erg: !!store.ktErg } });
+      Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: 'game', wgame: true, zen: false, fair: true, laps: 999, jury: false, rubber: false,
+        track: k.def.id, wkFinish: raceEnd(w, P.ftp).t, koers: { def: k.def, erg: !!store.ktErg, race: koersRace(k) } });
     }
     if (sel.mode === 'workout') {
       const w = allWorkouts().find((x) => x.id === sel.wk) || BUILTIN[0], mode = S.room ? 'game' : sel.wkMode;

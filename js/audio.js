@@ -54,6 +54,7 @@ const SFX = {
   bolt: (t) => { tone(1200, t, 0.06, 'square', 0.15); tone(1800, t + 0.05, 0.08, 'square', 0.15); },
   box: (t) => { for (let i = 0; i < 4; i++) tone(600 + i * 200, t + i * 0.05, 0.07, 'triangle', 0.25); },
   tick: (t) => tone(900, t, 0.03, 'square', 0.08),
+  radio: (t) => { noise(t, 0.16, 0.12, sfxGain, 2600); tone(1150, t + 0.18, 0.05, 'square', 0.1); },
   item: (t) => { tone(660, t, 0.1, 'square', 0.25); tone(990, t + 0.1, 0.2, 'square', 0.25); },
   boost: (t) => { tone(200, t, 0.6, 'sawtooth', 0.3, sfxGain, 1400); noise(t, 0.5, 0.15); },
   kwak: (t) => { tone(160, t, 0.18, 'square', 0.4, sfxGain, 70); noise(t, 0.12, 0.35, sfxGain, 800); tone(900, t + 0.05, 0.12, 'triangle', 0.2, sfxGain, 300); },
