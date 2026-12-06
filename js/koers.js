@@ -16,7 +16,8 @@ export const MOMENTS = {
   afd: { g: 'auto', label: 'Afdaling', say: 'Bergaf: even herstellen.' },
   waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.', alt: 'Waaier! Jij hangt achter: hou je wattage vast, na de waaier kom je terug.' },
   kassei: { g: 0.6, label: 'Kasseien', cobble: true, say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.', alt: 'Kasseien! Hou je wattage vast, na de kasseien kom je terug.' },
-  jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!' },
+  jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!',
+    with: { controleur: 'Er zit een vlucht weg. {wie} gaat op kop: ga mee en rij het gat dicht!' } },
   aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste stuk. Trek de sprint aan voor {kop}!', alt: 'Laatste stuk. Je bent te ver weg voor de sprint: rij je eigen finale.' },
   sprint: { g: 0, label: 'Sprint', zone: 'sprint', say: 'Nu! Alles geven tot de streep!' },
   cool: { g: 0, roll: 1, label: 'Uitrijden', say: 'Rustig uitrijden.' },
@@ -36,6 +37,7 @@ export const KOERSEN = [
     desc: 'Van alles wat: tempo, een klim, de waaier, kasseien en een sprint.',
     kop: 'Sprint Sanne', role: { name: 'Sprintaantrekker', icon: '🚀', knecht: true },
     mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
+    rivals: [['Kopman Koen', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Turbo Tess', '⚔️', 'aanvaller']],
     intro: 'Vandaag gaan we met {kop} voor de winst. Jij bent cruciaal: haar uit de wind houden in de waaier, de kasseien vooraan nemen en de sprint aantrekken.',
     doel: 'Combitraining: blok, VO2max en een sprint in één rit.',
     versions: {
@@ -65,6 +67,17 @@ export const KOERSEN = [
     },
   },
 ];
+
+// Rollen: elke rol heeft vast gedrag dat aan een koersmoment hangt (zie _ktBot in game.js). Een koers kiest alleen
+// wie welke rol heeft; een nieuwe koers met een klim of jacht krijgt het gedrag dus vanzelf.
+//   kopman      jouw ploeg: in jouw wiel bij waaier, kasseien en aanloop; sprint hangt af van jouw werk
+//               andere ploeg: vooraan in de aanloop, sterkere sprint op een hoger niveau
+//   bidonhaler  zakt terug als jij gelost bent, geeft je een wiel en een bidon (turbo)
+//   controleur  rijdt op kop in de jacht
+//   klimmer     (andere ploeg) valt aan op elke klim en is boven weer terug
+//   aanvaller   (andere ploeg) zit in de vlucht vóór de jacht
+export const ROLES = { kopman: '🏆', bidonhaler: '🍼', controleur: '🛡️', klimmer: '⛰️', aanvaller: '⚔️' };
+const RIVALS = [['Kopman Koen', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Turbo Tess', '⚔️', 'aanvaller']];
 
 const fill = (s, k) => s.replace(/\{kop\}/g, k.kop).replace(/\{naam\}/g, (k._naam || '').trim());
 const short = (n) => n.split(' ').pop();
@@ -105,7 +118,12 @@ export function buildKoers(id, len) {
     blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m });
     const prev = blocks[blocks.length - 2];
     // alt: wat de ploegleider zegt als je op dat moment achter de groep hangt (zie main.js)
-    if (M.say && !b.off && (!prev || prev.m !== b.m)) cues.push({ t, text: '📻 ' + fill(M.say, { kop, _naam: b.naam }), dur: 9, alt: M.alt ? '📻 ' + M.alt : null });
+    // with: andere tekst als die rol meerijdt (zie koersCast)
+    if (M.say && !b.off && (!prev || prev.m !== b.m)) {
+      const c = { t, text: '📻 ' + fill(M.say, { kop, _naam: b.naam }), dur: 9, alt: M.alt ? '📻 ' + M.alt : null };
+      if (M.with) c.with = Object.fromEntries(Object.entries(M.with).map(([r, x]) => [r, '📻 ' + fill(x, { kop, _naam: b.naam })]));
+      cues.push(c);
+    }
     t += b.dur;
   }
   cues.unshift({ t: 0, text: `📻 Rustig inrijden. We bewaren alles voor de finale met ${kop}.`, dur: 10 });
@@ -174,29 +192,52 @@ export function lineup(k, humans, n) {
   const pool = [[k.kop, '🏆', 'kopman'], ...k.mates];
   const mates = pool.slice(0, nm).map(([name, ic, role], i) => ({ name, ic, role, team: 't0', bib: 10 + humans.length + i + 1 }));
   const taken = new Set(mates.map((m) => m.name));
-  const rivals = BOT_NAMES.filter((x) => !taken.has(x)).slice(0, nr).map((name, i) => ({ name, team: 't1', bib: 21 + i }));
+  // tegenstanders: eerst de rollen van de koers (kopman, klimmer, aanvallers), dan de overige botnamen zonder rol
+  const rp = [...(k.rivals || RIVALS), ...BOT_NAMES.map((x) => [x, '🤖', null])].filter(([x]) => !taken.has(x) && taken.add(x));
+  const rivals = rp.slice(0, nr).map(([name, ic, role], i) => ({ name, ic, role, team: 't1', bib: 21 + i }));
   return { teams: nr ? KOERS_TEAMS : KOERS_TEAMS.slice(0, 1), humans: humans.map((h, i) => ({ ...h, team: 't0', bib: 11 + i })), mates, rivals };
 }
 
-// Wat de race over de koers moet weten: kopman, en wat de ploegleider zegt als het anders loopt dan gepland.
-export function koersRace(x) {
+// Wie rijdt welke rol (naam -> rol), uit de opstelling van lineup.
+const castOf = (l) => Object.fromEntries([...(l?.mates || []), ...(l?.rivals || [])].filter((b) => b.role).map((b) => [b.name, b.role]));
+const whoIs = (l, role) => [...(l?.mates || []), ...(l?.rivals || [])].find((b) => b.role === role);
+
+// De workout voor deze opstelling: berichten die een rol noemen alleen als die rol ook echt meerijdt.
+export function koersCast(x, l) {
+  const w = JSON.parse(JSON.stringify(x.workout));
+  for (const c of w.cues) {
+    const r = c.with && Object.keys(c.with).find((role) => l?.mates.some((m) => m.role === role));
+    if (r) c.text = c.with[r].replace(/\{wie\}/g, short(whoIs(l, r).name));
+    delete c.with;
+  }
+  return w;
+}
+
+// Wat de race over de koers moet weten: kopman, wie welke rol heeft, en wat de ploegleider zegt als het anders loopt
+// dan gepland.
+export function koersRace(x, l = null) {
   const kop = x.kop, R = (s) => '📻 ' + s.replace(/\{kop\}/g, kop);
+  const nm = (role) => (whoIs(l, role) ? short(whoIs(l, role).name) : null), helper = nm('bidonhaler'), ctl = nm('controleur'), climber = nm('klimmer');
   return {
     kop: x.k.kop,
+    roles: castOf(l),
     radio: {
       lost: R('Je zakt af! Hou je wattage vast, de groep wacht niet.'),
       back: R('Weer aangesloten. Mooi zo!'),
+      lostHelp: helper ? R(`Je zakt af. ${helper} komt je halen: pak het wiel van ${helper} en hou je wattage vast.`) : null,
+      backHelp: helper ? R(`Weer aangesloten. Bedankt ${helper}!`) : null,
+      klimAttack: climber ? R(`${climber} van Lava valt aan. Laat gaan en rij je eigen tempo: boven zit de groep weer samen.`) : null,
       breakGo: R('Twee van Lava gaan in de aanval. Laat ze maar even gaan.'),
-      caught: R('Gat dicht! Knap werk.'),
+      caught: R(ctl ? `Gat dicht! Knap werk met ${ctl}.` : 'Gat dicht! Knap werk.'),
       caughtNoMe: R('De vlucht is terug, maar jij hangt nog achter de groep.'),
       waaierOk: R('Goed in de waaier. {kop} zat veilig in jouw wiel.'),
       waaierBad: R('{kop} moest alleen in de wind. Volgende keer vasthouden!'),
       kasseiOk: R('Kasseien overleefd, mooi vooraan.'),
       kasseiBad: R('Op de kasseien verloren we je. Terugkomen!'),
       klimOk: R('Top geklommen, we zitten er allemaal nog bij.'),
-      klimBad: R('Je moest lossen op de klim. Hou je wattage vast, in de afdaling kom je terug.'),
+      klimBad: R('Je moest lossen op de klim. Hou je wattage vast, dan kom je terug.'),
       alt: R('Eerst terug naar de groep: hou je wattage vast.'),
-      win: { me: R('JIJ WINT! Wat een sprint!'), kop: R('{kop} wint! Dankzij jouw werk!'), team: R('De ploeg wint het klassement!'), lost: R('Lava wint. Volgende keer beter.') },
+      win: { me: R('JIJ WINT! Wat een sprint!'), kop: R('{kop} wint! Dankzij jouw werk!'), kopSolo: R('{kop} wint, maar vandaag zonder jouw hulp.'), team: R('De ploeg wint het klassement!'), lost: R('Lava wint. Volgende keer beter.') },
     },
   };
 }
