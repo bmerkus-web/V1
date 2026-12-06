@@ -441,6 +441,9 @@ function drawProfile(cv, track, dots) {
 
 function renderSetup() {
   const lobby = !!room, canEdit = !room || room.isHost;
+  // Koerstraining is alleen solo: de bots en berichten rekenen met één speler
+  if (lobby && sel.mode === 'koers') sel.mode = 'race';
+  $('m-koers').classList.toggle('hidden', lobby);
   const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout', kt_ = sel.mode === 'koers';
   if (lobby) sel.wkMode = 'game'; // samen een workout = altijd de Game-modus
   const kind = sel.ttt ? (sel.teams && sel.teams !== '0' ? 'Ploegentijdrit' : 'Individuele tijdrit') : sel.teams && sel.teams !== '0' ? 'Ploegenrace' : 'Race';
