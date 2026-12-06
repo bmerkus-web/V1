@@ -9,6 +9,7 @@ import { BUILTIN, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts,
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
 export function initWorkoutPick(d, S) {
   const { P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast } = d;
+  const koersOf = (...a) => d.koersOf(...a);
   let myWorkouts = loadWorkouts();
   const allWorkouts = () => [...BUILTIN, ...myWorkouts];
   // ---------- workouts kiezen en importeren ----------
@@ -147,6 +148,12 @@ export function initWorkoutPick(d, S) {
     }
     else if (sel.ttt && (sel.mode === 'race' || sel.mode === 'training')) { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; } // individuele tijdrit
     if (sel.mode === 'training') Object.assign(cfg, { plan: sel.plan.map((s) => ({ track: s.track, laps: s.laps })), warm: sel.warm, cool: sel.cool });
+    if (sel.mode === 'koers') { // koerstraining: een workout op een eigen baan, als race met bots (kopman voorop)
+      const k = koersOf(), w = k.workout;
+      if (cfg.bots.length && !cfg.bots.some((b) => b.name === k.k.kop)) cfg.bots[0].name = k.k.kop;
+      Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: 'game', wgame: true, zen: false, fair: true, laps: 999, jury: true,
+        track: k.def.id, wkFinish: raceEnd(w, P.ftp).t, koers: { def: k.def, erg: !!store.ktErg } });
+    }
     if (sel.mode === 'workout') {
       const w = allWorkouts().find((x) => x.id === sel.wk) || BUILTIN[0], mode = S.room ? 'game' : sel.wkMode;
       Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: mode, wgame: mode === 'game', zen: mode === 'zen', fair: true, laps: 999,
