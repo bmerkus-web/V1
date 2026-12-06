@@ -522,8 +522,8 @@ export class Race {
     if (r.roulette > 0) {
       r.roulette -= dt;
       if (r.roulette <= 0) {
-        // koers: alleen jij krijgt power-ups (turbo of magneet), anders beslist een bot-turbo de sprint
-        r.item = this.kt ? (r.ai ? null : this.rng() < 0.6 ? 'turbo' : 'magnet') : this.ttt ? pickTeamItem(this.rng, this.ttt.solo, this.track.m7) : pickItem(this.rng, r.rank, this.riders.length, this.track.m7);
+        // koers: kleine set (turbo of magneet), ook voor de bots: zo kun je ook met perfect werk een sprint verliezen
+        r.item = this.kt ? (this.rng() < 0.6 ? 'turbo' : 'magnet') : this.ttt ? pickTeamItem(this.rng, this.ttt.solo, this.track.m7) : pickItem(this.rng, r.rank, this.riders.length, this.track.m7);
         if (r === this.me) this.emit('sfx', 'item');
       }
     }
@@ -1347,15 +1347,17 @@ export class Race {
     const mates = bots.filter((r) => me.team != null && r.team === me.team), rivals = bots.filter((r) => !mates.includes(r));
     // rollen uit de opstelling (zie ROLES in koers.js)
     const roles = this.koers.roles || {}, who = (list, role) => list.find((r) => roles[r.name] === role) || null;
-    const kop = mates.find((r) => r.name === this.koers.kop) || mates[0] || null, rivalKop = who(rivals, 'kopman') || rivals[0] || null;
-    mates.forEach((r, i) => { r.ai.slot = [-3, -7, -11, -14][i % 4]; });
+    // lead: jij bent de kopman; dan geen bot-kopman in je ploeg
+    const lead = !!this.koers.lead;
+    const kop = lead ? null : mates.find((r) => r.name === this.koers.kop) || mates[0] || null, rivalKop = who(rivals, 'kopman') || rivals[0] || null;
+    mates.forEach((r, i) => { r.ai.slot = [-3, -7, -11, -14][i % 4]; r.ai.mi = i; });
     rivals.forEach((r, i) => { r.ai.slot = [4, 1, -5, -9, -12][i % 5]; });
     // sprintkracht t.o.v. precies het doel; die van de kopman hangt af van jouw werk (zie _ktMoment)
     for (const r of bots) r.ai.sprint = r === kop ? 1 : r === rivalKop ? KT_RIVAL[this.difficulty] ?? 1.05 : mates.includes(r) ? 0.96 : 0.99;
     // vlucht: eerst de aanvallers, dan wie er verder nog is (niet de kopman)
     const breakers = rivals.filter((r) => r !== rivalKop).sort((a, b) => (roles[b.name] === 'aanvaller') - (roles[a.name] === 'aanvaller')).slice(0, 2);
     this.kt = { P: 0, Pr: { v: 0, x: 0, bolts: 0, fx: {}, draft: false }, vP: 0, f: 0.5, gap: 0, band: KT_BAND[this.difficulty] ?? 0.06,
-      kop, rivalKop, breakers: breakers.length ? breakers : rivals.slice(0, 1), brk: 0,
+      lead, kop, rivalKop, pilot: who(mates, 'aantrekker'), meSprint: 1, breakers: breakers.length ? breakers : rivals.slice(0, 1), brk: 0,
       helper: who(mates, 'bidonhaler'), ctl: who(mates, 'controleur'), climber: who(rivals, 'klimmer'), helping: false, bidon: false, atk: 0, atkSaid: false, dropped: false, i: -1, b: null, finale: false,
       workT: 0, bandT: 0, keyT: 0, keyIn: 0, momT: 0, momIn: 0, kopSprint: 1, score: null, result: null };
   }
@@ -1401,10 +1403,13 @@ export class Race {
       kt.score = 0.6 * (kt.workT ? kt.bandT / kt.workT : 0) + 0.4 * (kt.keyT ? kt.keyIn / kt.keyT : 1);
       const lead = !kt.dropped && kt.kop && me.dist > kt.kop.dist && me.dist - kt.kop.dist < 15 ? 0.02 : 0;
       kt.kopSprint = 0.92 + 0.16 * kt.score + lead;
+      // jij als kopman: wat je bespaarde door je werk goed te doen, plus een goede lead-out (aantrekker vlak voor je)
+      const out = !kt.dropped && kt.pilot && kt.pilot.dist > me.dist && kt.pilot.dist - me.dist < 15 ? 0.02 : 0;
+      kt.meSprint = 0.92 + 0.16 * kt.score + out;
     }
     if (!prev || me.finished || (next && next.m === prev.m)) return;
     const ok = kt.momT > 0 && kt.momIn / kt.momT > 0.8 && !kt.dropped;
-    if (prev.m === 'jacht') this._ktSay(kt.dropped ? 'caughtNoMe' : 'caught');
+    if (prev.m === 'jacht') this._ktSay(kt.dropped ? 'caughtNoMe' : prev.self ? 'caughtSelf' : 'caught');
     else if (prev.m === 'waaier') this._ktSay(ok ? 'waaierOk' : 'waaierBad');
     // hing je al achter toen het begon, dan zei de ploegleider dat al (alt-bericht); niet nog eens
     else if (prev.m === 'kassei' && !kt.drop0) this._ktSay(ok ? 'kasseiOk' : 'kasseiBad');
@@ -1419,8 +1424,10 @@ export class Race {
     let f;
     if (c < 1 - b) f = c + b;
     // aanloop: in je band schuif je naar voren (4 m voor het peloton) om de sprint aan te trekken
-    else if (kt.b?.m === 'aanloop' && !kt.dropped) f = 1 + clamp((4 + kt.gap) * 0.004, -0.03, 0.04) + clamp((c - 1) * 0.5, 0, 0.1);
-    else if (kt.finale) f = 1 + clamp((c - 1) * 0.5, 0, 0.1);
+    // (als kopman: 2 m voor het peloton, in het wiel van je aantrekker)
+    else if (kt.b?.m === 'aanloop' && !kt.dropped) f = 1 + clamp(((kt.lead ? 2 : 4) + kt.gap) * 0.004, -0.03, 0.04) + clamp((c - 1) * 0.5, 0, 0.1);
+    // sprint: harder loont; als kopman telt ook je werk eerder in de koers (meSprint, zie _ktMoment)
+    else if (kt.finale) f = (kt.lead && kt.b?.m === 'sprint' ? kt.meSprint : 1) + clamp((c - 1) * 0.5, 0, 0.1);
     else {
       // in het wiel van de bidonhaler kom je sneller terug
       const d = kt.helping ? kt.helper.dist - me.dist : -99, tow = d > -2 && d < 12;
@@ -1441,12 +1448,15 @@ export class Race {
     if (r === kt.helper && kt.helping) return 1 + clamp((me.dist + 4 - r.dist) / 25, -0.2, 0.2);
     if (kt.brk > 0 && kt.breakers.includes(r)) { anchor += kt.brk; cap = 0.2; }
     if (r === kt.climber && kt.atk > 0) { anchor += kt.atk; cap = 0.2; }
-    // controleur: op kop van de groep in de jacht
-    if (r === kt.ctl && b?.m === 'jacht') anchor = kt.P + 6;
+    // controleur: op kop van de groep in de jacht (behalve als jij het zelf moet doen)
+    if (r === kt.ctl && b?.m === 'jacht' && !b.self) anchor = kt.P + 6;
+    // jij als kopman: je ploeg rijdt vóór je in de waaier en op de kasseien; je aantrekker zet je af in de aanloop
+    if (kt.lead && mate && withMe && ['waaier', 'kassei'].includes(b?.m)) anchor = me.dist + 2.5 + 2 * (ai.mi || 0);
+    if (kt.lead && r === kt.pilot && withMe && b?.m === 'aanloop') return 1 + clamp((me.dist + 3 - r.dist) / 25, -0.2, 0.2);
     // waaier: de andere ploeg trekt vooraan door; je kopman zit in jouw wiel (ook op de kasseien en in de aanloop)
     if (b?.m === 'waaier' && !mate) anchor += 5;
     if (r === kt.kop && withMe && ['waaier', 'kassei'].includes(b?.m)) anchor = me.dist - 2.5;
-    // aanloop: jij zet je kopman af; zit je bij de groep, dan brengt je haar vooraan (voor de kopman van Lava)
+    // aanloop: jij zet je kopman af; zit je bij de groep, dan breng je de kopman vooraan (voor die van Lava)
     else if (r === kt.kop && withMe && b?.m === 'aanloop') anchor = Math.max(me.dist - 2.5, kt.P + 2);
     else if (b?.m === 'aanloop') anchor = r === kt.rivalKop ? kt.P + 1 : kt.P + (ai.slot || 0) * 0.5;
     return 1 + clamp((anchor - r.dist) / 25, -cap, cap) + 0.006 * Math.sin(this.time * 0.3 + ai.ph);
@@ -1468,7 +1478,9 @@ export class Race {
       band: kt.workT ? kt.bandT / kt.workT : 0, key: kt.keyT ? kt.keyIn / kt.keyT : 1, score: kt.score ?? 0, kop: kt.kop?.name || null };
     const R = this.koers.radio?.win;
     // kopman wint zonder dat jij hielp (gelost, weinig werk): dan geen "dankzij jou"
-    if (R) this.emit('radio', res.meWon ? R.me : res.kopWon ? (res.score >= 0.7 ? R.kop : R.kopSolo) : res.teamWon ? R.team : R.lost);
+    // verloren terwijl je goed werkte: dat kan in de koers ook (lostGood, met de naam van de winnaar)
+    const good = R && (res.score >= 0.8 ? R.lostGood?.replace('{wie}', (w?.name || '').split(' ').pop()) : null);
+    if (R) this.emit('radio', res.meWon ? R.me : res.kopWon ? (res.score >= 0.7 ? R.kop : R.kopSolo) : res.teamWon ? R.team : good || R.lost);
   }
 
   // Workout: het geplande doel (watt, zonder ±5%) op dit moment, of null bij vrij rijden / na afloop.

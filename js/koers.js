@@ -11,15 +11,17 @@ import { BOT_NAMES } from './game.js';
 export const MOMENTS = {
   warm: { g: 0, roll: 1, label: 'Inrijden' },
   vlak: { g: 0, roll: 1, label: 'Rustig in het peloton' },
-  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', say: 'Het tempo gaat omhoog. Blijf vooraan bij {kop}.', alt: 'Het tempo gaat omhoog. Eerst terug naar de groep: hou je wattage vast.' },
-  klim: { g: 5, label: 'Klim', zone: 'climb', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.', alt: 'Daar is de klim. Je hangt achter: rij je eigen tempo en hou je wattage vast.' },
+  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', say: 'Het tempo gaat omhoog. Blijf vooraan bij {kop}.', lead: { say: 'Het tempo gaat omhoog. Zit goed in het wiel van je ploeg.' }, alt: 'Het tempo gaat omhoog. Eerst terug naar de groep: hou je wattage vast.' },
+  klim: { g: 5, label: 'Klim', zone: 'climb', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.', lead: { say: 'Daar is de {naam}! Rij je eigen tempo, de ploeg blijft bij je.' }, alt: 'Daar is de klim. Je hangt achter: rij je eigen tempo en hou je wattage vast.' },
   afd: { g: 'auto', label: 'Afdaling', say: 'Bergaf: even herstellen.' },
-  waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.', alt: 'Waaier! Jij hangt achter: hou je wattage vast, na de waaier kom je terug.' },
+  waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.', lead: { say: 'Waaier! Kort en fel: blijf in het wiel van je ploegmaat.' }, alt: 'Waaier! Jij hangt achter: hou je wattage vast, na de waaier kom je terug.' },
   kassei: { g: 0.6, label: 'Kasseien', cobble: true, say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.', alt: 'Kasseien! Hou je wattage vast, na de kasseien kom je terug.' },
   jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!',
-    with: { controleur: 'Er zit een vlucht weg. {wie} gaat op kop: ga mee en rij het gat dicht!' } },
-  aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste stuk. Trek de sprint aan voor {kop}!', alt: 'Laatste stuk. Je bent te ver weg voor de sprint: rij je eigen finale.' },
-  sprint: { g: 0, label: 'Sprint', zone: 'sprint', say: 'Nu! Alles geven tot de streep!' },
+    with: { controleur: 'Er zit een vlucht weg. {wie} gaat op kop: ga mee en rij het gat dicht!' },
+    lead: { say: 'Er zit een vlucht weg. Help mee dichtrijden!', with: { controleur: 'Er zit een vlucht weg. {wie} rijdt het gat dicht: rij mee in het wiel.' } } },
+  aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste stuk. Trek de sprint aan voor {kop}!',
+    lead: { say: 'Laatste stuk. De ploeg zet je af: blijf in het wiel!', with: { aantrekker: 'Laatste stuk. {wie} zet je af: blijf in het wiel tot de sprint!' } }, alt: 'Laatste stuk. Je bent te ver weg voor de sprint: rij je eigen finale.' },
+  sprint: { g: 0, label: 'Sprint', zone: 'sprint', say: 'Nu! Alles geven tot de streep!', lead: { say: 'Nu! Jouw sprint: alles geven tot de streep!' } },
   cool: { g: 0, roll: 1, label: 'Uitrijden', say: 'Rustig uitrijden.' },
 };
 
@@ -47,6 +49,19 @@ const tussen = (names) => names.flatMap((naam) => [
 // Steile muur: zwaar verzet en lage cadans.
 const muur = (naam, g) => ({ naam, g, say: 'Daar is de {naam}! Zwaar verzet, lage cadans. {kop} zit bij je.' });
 
+// Kopman-versies: jij sprint zelf (bonificaties, tussensprints), muren met lage cadans, en soms zelf een gat dichtrijden.
+const bonus = (names, p = 1.5) => names.flatMap((naam) => [
+  B(30, 0.92, 'aanloop', { say: 'Tussensprint! De ploeg zet je af.', alt: 'Tussensprint, maar je hangt achter. Rustig terugkomen.' }),
+  B(20, p, 'sprint', { naam, say: 'Nu! Pak de seconden!' }), B(250, 0.62, 'vlak'),
+]);
+const muurL = (naam, g) => ({ naam, g, cad: 60, say: 'Daar is de {naam}! Zwaar verzet, lage cadans: rond de 60.' });
+const zelf = { self: true, say: 'Niemand rijdt meer. Zelf dichtrijden, nu!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!' };
+const LEAD = { role: { name: 'Kopman', icon: '🏆' }, lead: true,
+  mates: [['Sprint Sanne', '🚀', 'aantrekker'], ['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']] };
+const RIV_K = [['Kopman Koen', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Turbo Tess', '⚔️', 'aanvaller']];
+const RIV_B = [['Kopman Koen', '🏆', 'kopman'], ['Turbo Tess', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Klim Kees', '⚔️', 'aanvaller']];
+const LEAD_B = { ...LEAD, mates: [['Klim Kees', '⛰️', 'aantrekker'], ['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']] };
+
 export const KOERSEN = [
   {
     id: 'mix', name: 'Polderklassieker', type: 'Klassieker', focus: 'mix', theme: 'polder',
@@ -54,7 +69,7 @@ export const KOERSEN = [
     kop: 'Sprint Sanne', role: { name: 'Sprintaantrekker', icon: '🚀', knecht: true },
     mates: [['Bidon Bram', '🍼', 'bidonhaler'], ['Watt Wout', '🛡️', 'controleur']],
     rivals: [['Kopman Koen', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Turbo Tess', '⚔️', 'aanvaller']],
-    intro: 'Vandaag gaan we met {kop} voor de winst. Jij bent cruciaal: haar uit de wind houden in de waaier, de kasseien vooraan nemen en de sprint aantrekken.',
+    intro: 'Vandaag gaan we met {kop} voor de winst. Jij bent cruciaal: {kop} uit de wind houden in de waaier, de kasseien vooraan nemen en de sprint aantrekken.',
     doel: 'Combitraining: blok, VO2max en een sprint in één rit.',
     versions: {
       30: [
@@ -230,17 +245,129 @@ export const KOERSEN = [
       ],
     },
   },
+  {
+    id: 'duur-k', ...LEAD, rivals: RIV_K, name: 'Lange Polderdag', type: 'Vlakke rit', focus: 'duur', theme: 'polder',
+    desc: 'Lang in het wiel van je ploeg, met bonificatiesprints onderweg en een uitsprint.',
+    intro: 'Vandaag rijdt de ploeg voor jou. Zit rustig in het wiel en pak de bonificaties: elke seconde telt.',
+    doel: 'Duurtraining met explosieve sprints: zone 2 met korte, felle uitschieters.',
+    versions: {
+      30: [B(300, [0.5, 0.65], 'warm'), B(0, 0.65, 'vlak'), B(300, 0.75, 'pel'), ...bonus(['Bonificatie Molen', 'Bonificatie Kerk']),
+        B(45, 0.85, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Dorpssprint' }), B(180, [0.6, 0.4], 'cool')],
+      45: [B(360, [0.5, 0.65], 'warm'), B(0, 0.65, 'vlak'), B(420, 0.75, 'pel'), B(300, 0.78, 'klim', { naam: 'Dijkopgang', g: 3 }), B(120, 0.6, 'afd'),
+        ...bonus(['Bonificatie Molen', 'Bonificatie Kerk', 'Bonificatie Brug']), B(45, 0.85, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Dorpssprint' }), B(180, [0.6, 0.4], 'cool')],
+      60: [B(420, [0.5, 0.65], 'warm'), B(0, 0.65, 'vlak'), B(480, 0.75, 'pel'), B(420, 0.8, 'klim', { naam: 'Dijkopgang', g: 3 }), B(150, 0.6, 'afd'),
+        ...bonus(['Bonificatie Molen', 'Bonificatie Kerk', 'Bonificatie Brug', 'Bonificatie Sluis']), B(45, 0.85, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Dorpssprint' }), B(240, [0.6, 0.4], 'cool')],
+    },
+  },
+  {
+    id: 'tempo-k', ...LEAD, rivals: RIV_K, name: 'Ronde van het Veen', type: 'Vlakke rit', focus: 'tempo', theme: 'polder',
+    desc: 'De ploeg houdt het tempo hoog; aan het eind rijd je zelf een gat dicht.',
+    intro: 'Wij maken de koers hard, zodat niemand weg kan. Jij zit erbij, en als het moet rij je zelf het laatste gat dicht.',
+    doel: 'Tempotraining: blokken van 5 à 10 minuten op tempo, afgesloten met een blok op je drempel.',
+    versions: {
+      30: [B(300, [0.5, 0.72], 'warm'), B(300, 0.83, 'pel'), B(180, 0.65, 'vlak'), B(300, 0.85, 'pel'), B(0, 0.65, 'vlak'),
+        B(150, 0.97, 'jacht', zelf), B(90, 0.6, 'vlak'), B(45, 0.9, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Veensprint' }), B(150, [0.6, 0.4], 'cool')],
+      45: [B(360, [0.5, 0.72], 'warm'), B(480, 0.83, 'pel'), B(240, 0.65, 'vlak'), B(480, 0.85, 'pel'), B(0, 0.65, 'vlak'), B(300, 0.88, 'pel'), B(120, 0.62, 'vlak'),
+        B(180, 0.97, 'jacht', zelf), B(120, 0.6, 'vlak'), B(45, 0.9, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Veensprint' }), B(180, [0.6, 0.4], 'cool')],
+      60: [B(420, [0.5, 0.72], 'warm'), B(600, 0.83, 'pel'), B(300, 0.65, 'vlak'), B(600, 0.85, 'pel'), B(0, 0.65, 'vlak'), B(480, 0.88, 'pel'), B(120, 0.62, 'vlak'),
+        B(180, 0.97, 'jacht', zelf), B(120, 0.6, 'vlak'), B(45, 0.9, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Veensprint' }), B(240, [0.6, 0.4], 'cool')],
+    },
+  },
+  {
+    id: 'threshold-k', ...LEAD_B, rivals: RIV_B, name: 'Kraterklim', type: 'Bergrit', focus: 'threshold', theme: 'vulkaan',
+    desc: 'Blokken van vijf à zes minuten bergop, finish op de top.',
+    intro: 'Een dag voor de klimmers, en jij bent onze kopman. De ploeg rijdt het tempo op elke klim; bovenop de krater ga jij.',
+    doel: 'Bloktraining: herhaalde blokken op je drempel, met herstel bergaf.',
+    versions: {
+      30: [B(300, [0.5, 0.72], 'warm'), B(300, 0.97, 'klim', { naam: 'Lavaweg', g: 6 }), B(150, 0.55, 'afd'), B(0, 0.62, 'vlak'),
+        B(300, 0.97, 'klim', { naam: 'Askegel', g: 6 }), B(150, 0.55, 'afd'), B(45, 0.95, 'aanloop', { g: 4 }), B(20, 1.3, 'sprint', { naam: 'Kratertop', g: 7 }), B(150, [0.6, 0.4], 'cool', { g: 'auto' })],
+      45: [B(360, [0.5, 0.72], 'warm'), B(360, 0.97, 'klim', { naam: 'Lavaweg', g: 6 }), B(150, 0.55, 'afd'), B(120, 0.62, 'vlak'),
+        B(360, 0.97, 'klim', { naam: 'Askegel', g: 6 }), B(150, 0.55, 'afd'), B(0, 0.62, 'vlak'), B(360, 0.97, 'klim', { naam: 'Kraterrand', g: 6 }), B(150, 0.55, 'afd'), B(90, 0.62, 'vlak'),
+        B(45, 0.95, 'aanloop', { g: 4 }), B(20, 1.3, 'sprint', { naam: 'Kratertop', g: 7 }), B(180, [0.6, 0.4], 'cool', { g: 'auto' })],
+      60: [B(420, [0.5, 0.72], 'warm'), B(360, 0.97, 'klim', { naam: 'Lavaweg', g: 6 }), B(180, 0.55, 'afd'), B(120, 0.62, 'vlak'),
+        B(360, 0.97, 'klim', { naam: 'Askegel', g: 6 }), B(180, 0.55, 'afd'), B(120, 0.62, 'vlak'), B(360, 0.97, 'klim', { naam: 'Kraterrand', g: 6 }), B(180, 0.55, 'afd'), B(0, 0.62, 'vlak'),
+        B(420, 1.0, 'klim', { naam: 'Kraterweg', g: 6 }), B(45, 0.95, 'aanloop', { g: 4 }), B(20, 1.3, 'sprint', { naam: 'Kratertop', g: 7 }), B(240, [0.6, 0.4], 'cool', { g: 'auto' })],
+    },
+  },
+  {
+    id: 'vo2-k', ...LEAD, rivals: RIV_K, name: 'Zeedijkwaaiers', type: 'Waaierrit', focus: 'vo2', theme: 'polder',
+    desc: 'Korte, felle waaiers (30/30) en een lange jacht boven je drempel.',
+    intro: 'Lava gaat ons pijn doen in de wind. Jij blijft in het wiel, elke versnelling mee, en in de finale ben jij de man voor de sprint.',
+    doel: 'VO2max-training: 30/30-blokken en een blok van vier à vijf minuten diep.',
+    versions: {
+      30: [B(360, [0.5, 0.72], 'warm'), B(180, 0.85, 'pel'), ...rep(8, B(30, 1.25, 'waaier'), B(30, 0.6, 'waaier', { off: true })), B(0, 0.62, 'vlak'),
+        B(240, 1.08, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Zeedijksprint' }), B(150, [0.6, 0.4], 'cool')],
+      45: [B(420, [0.5, 0.72], 'warm'), B(240, 0.85, 'pel'), ...rep(10, B(30, 1.25, 'waaier'), B(30, 0.6, 'waaier', { off: true })), B(240, 0.62, 'vlak'),
+        ...rep(6, B(30, 1.25, 'waaier'), B(30, 0.6, 'waaier', { off: true })), B(0, 0.62, 'vlak'),
+        B(300, 1.08, 'jacht'), B(90, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Zeedijksprint' }), B(180, [0.6, 0.4], 'cool')],
+      60: [B(480, [0.5, 0.72], 'warm'), B(300, 0.85, 'pel'), ...rep(10, B(30, 1.25, 'waaier'), B(30, 0.6, 'waaier', { off: true })), B(300, 0.62, 'vlak'),
+        ...rep(10, B(30, 1.25, 'waaier'), B(30, 0.6, 'waaier', { off: true })), B(0, 0.62, 'vlak'), B(300, 0.88, 'pel'), B(120, 0.62, 'vlak'),
+        B(300, 1.08, 'jacht'), B(120, 0.6, 'vlak'), B(45, 0.92, 'aanloop'), B(20, 1.5, 'sprint', { naam: 'Zeedijksprint' }), B(240, [0.6, 0.4], 'cool')],
+    },
+  },
+  {
+    id: 'sprint-k', ...LEAD, rivals: RIV_K, name: 'Massasprint', type: 'Vlakke rit', focus: 'sprint', theme: 'polder',
+    desc: 'Jij bent de sprinter: tussensprints om de vijf minuten en de grote sprint aan het eind.',
+    intro: 'Vandaag ben jij onze sprinter. Sanne zet je af bij elke tussensprint; in de finale wil ik je in het wiel van Sanne zien.',
+    doel: 'Sprinttraining: korte maximale sprints (zo’n 170%) met ruim herstel.',
+    versions: {
+      30: [B(360, [0.5, 0.72], 'warm'), B(180, 0.85, 'pel'), ...bonus(['Molensprint', 'Kerksprint', 'Brugsprint'], 1.7), B(0, 0.62, 'vlak'),
+        B(60, 0.95, 'aanloop'), B(20, 1.7, 'sprint', { naam: 'Grote Sprint' }), B(150, [0.6, 0.4], 'cool')],
+      45: [B(420, [0.5, 0.72], 'warm'), B(240, 0.85, 'pel'), ...bonus(['Molensprint', 'Kerksprint', 'Brugsprint', 'Sluissprint', 'Dorpssprint'], 1.7), B(0, 0.62, 'vlak'),
+        B(180, 0.88, 'pel'), B(60, 0.95, 'aanloop'), B(20, 1.7, 'sprint', { naam: 'Grote Sprint' }), B(180, [0.6, 0.4], 'cool')],
+      60: [B(480, [0.5, 0.72], 'warm'), B(300, 0.85, 'pel'), ...bonus(['Molensprint', 'Kerksprint', 'Brugsprint', 'Sluissprint', 'Dorpssprint'], 1.7), B(0, 0.62, 'vlak'),
+        B(120, 1.0, 'jacht'), B(90, 0.6, 'vlak'), ...bonus(['Havensprint', 'Kaaisprint'], 1.7), B(60, 0.95, 'aanloop'), B(20, 1.7, 'sprint', { naam: 'Grote Sprint' }), B(240, [0.6, 0.4], 'cool')],
+    },
+  },
+  {
+    id: 'kracht-k', ...LEAD_B, rivals: RIV_B, name: 'Lavaheuvels', type: 'Heuvelrit', focus: 'kracht', theme: 'vulkaan',
+    desc: 'Muren van vijf minuten met zwaar verzet, finish op de steilste.',
+    intro: 'Jij bent vandaag de puncheur. De ploeg brengt je vooraan aan elke muur; op de laatste maak jij het af.',
+    doel: 'Krachttraining: blokken van vijf minuten rond 85% met lage cadans (zo’n 60 rpm).',
+    versions: {
+      30: [B(360, [0.5, 0.72], 'warm'), B(300, 0.85, 'klim', muurL('Lavamuur', 8)), B(150, 0.55, 'afd'), B(0, 0.62, 'vlak'),
+        B(300, 0.85, 'klim', muurL('Askegel', 9)), B(150, 0.55, 'afd'), B(45, 0.95, 'aanloop', { g: 4 }), B(20, 1.3, 'sprint', { naam: 'Kratermuur', g: 8 }), B(150, [0.6, 0.4], 'cool', { g: 'auto' })],
+      45: [B(420, [0.5, 0.72], 'warm'), B(300, 0.85, 'klim', muurL('Lavamuur', 8)), B(150, 0.55, 'afd'), B(120, 0.62, 'vlak'),
+        B(300, 0.85, 'klim', muurL('Askegel', 9)), B(150, 0.55, 'afd'), B(0, 0.62, 'vlak'), B(180, 0.88, 'kassei', { naam: 'Asfaltloze Weg', stars: 4 }), B(90, 0.6, 'vlak'),
+        B(300, 0.87, 'klim', muurL('Kraterrand', 9)), B(150, 0.55, 'afd'), B(60, 0.62, 'vlak'),
+        B(45, 0.95, 'aanloop', { g: 4 }), B(20, 1.3, 'sprint', { naam: 'Kratermuur', g: 8 }), B(180, [0.6, 0.4], 'cool', { g: 'auto' })],
+      60: [B(480, [0.5, 0.72], 'warm'), B(300, 0.85, 'klim', muurL('Lavamuur', 8)), B(150, 0.55, 'afd'), B(150, 0.62, 'vlak'),
+        B(300, 0.85, 'klim', muurL('Askegel', 9)), B(150, 0.55, 'afd'), B(150, 0.62, 'vlak'), B(300, 0.87, 'klim', muurL('Kraterrand', 9)), B(150, 0.55, 'afd'), B(0, 0.62, 'vlak'),
+        B(180, 0.88, 'kassei', { naam: 'Asfaltloze Weg', stars: 4 }), B(120, 0.6, 'vlak'), B(300, 0.88, 'klim', muurL('Askegel Noord', 10)),
+        B(45, 0.95, 'aanloop', { g: 4 }), B(20, 1.3, 'sprint', { naam: 'Kratermuur', g: 8 }), B(240, [0.6, 0.4], 'cool', { g: 'auto' })],
+    },
+  },
+  {
+    id: 'mix-k', ...LEAD, rivals: RIV_K, name: 'Ronde van de Polder', type: 'Klassieker', focus: 'mix', theme: 'polder',
+    desc: 'Klim, waaier, kasseien, zelf een gat dichtrijden en de sprint: alles voor de kopman.',
+    intro: 'Jij bent de kopman in deze klassieker. Overleef de klim, de waaier en de kasseien; als de vlucht weg is, rij je zelf het gat dicht en dan sprint jij.',
+    doel: 'Combitraining: blok, 30/30-blokken, een drempelblok en een sprint.',
+    versions: {
+      30: [B(300, [0.5, 0.72], 'warm'), B(240, 0.85, 'pel'), B(240, 0.95, 'klim', { naam: 'Kuitenbijter' }), B(120, 0.55, 'afd'),
+        ...rep(3, B(30, 1.2, 'waaier'), B(30, 0.7, 'waaier', { off: true })), B(0, 0.62, 'vlak'), B(150, 0.95, 'kassei', { naam: 'Hel van de Dijk', stars: 3 }), B(90, 0.6, 'vlak'),
+        B(120, 1.0, 'jacht', zelf), B(45, 0.92, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Poldersprint' }), B(150, [0.6, 0.4], 'cool')],
+      45: [B(420, [0.5, 0.72], 'warm'), B(300, 0.85, 'pel'), B(300, 0.95, 'klim', { naam: 'Kuitenbijter' }), B(150, 0.55, 'afd'),
+        ...rep(5, B(30, 1.2, 'waaier'), B(30, 0.7, 'waaier', { off: true })), B(0, 0.62, 'vlak'), B(180, 0.95, 'kassei', { naam: 'Hel van de Dijk', stars: 3 }), B(90, 0.6, 'vlak'),
+        B(150, 0.97, 'kassei', { naam: 'Molenkassei', stars: 4 }), B(90, 0.6, 'vlak'), B(150, 1.0, 'jacht', zelf), B(90, 0.6, 'vlak'),
+        B(45, 0.92, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Poldersprint' }), B(180, [0.6, 0.4], 'cool')],
+      60: [B(480, [0.5, 0.72], 'warm'), B(360, 0.85, 'pel'), B(360, 0.95, 'klim', { naam: 'Kuitenbijter' }), B(180, 0.55, 'afd'), B(120, 0.65, 'vlak'),
+        ...rep(6, B(30, 1.2, 'waaier'), B(30, 0.7, 'waaier', { off: true })), B(0, 0.62, 'vlak'), B(180, 0.95, 'kassei', { naam: 'Hel van de Dijk', stars: 3 }), B(120, 0.6, 'vlak'),
+        B(180, 1.05, 'klim', { naam: 'Dijkmuur', g: 7 }), B(150, 0.55, 'afd'), B(150, 1.0, 'jacht', zelf), B(90, 0.6, 'vlak'),
+        B(45, 0.92, 'aanloop'), B(20, 1.6, 'sprint', { naam: 'Poldersprint' }), B(300, [0.6, 0.4], 'cool')],
+    },
+  },
 ];
 
 // Rollen: elke rol heeft vast gedrag dat aan een koersmoment hangt (zie _ktBot in game.js). Een koers kiest alleen
 // wie welke rol heeft; een nieuwe koers met een klim of jacht krijgt het gedrag dus vanzelf.
 //   kopman      jouw ploeg: in jouw wiel bij waaier, kasseien en aanloop; sprint hangt af van jouw werk
 //               andere ploeg: vooraan in de aanloop, sterkere sprint op een hoger niveau
+//   aantrekker  (jij bent kopman) zet je af in de aanloop: jij zit in het wiel
 //   bidonhaler  zakt terug als jij gelost bent, geeft je een wiel en een bidon (turbo)
 //   controleur  rijdt op kop in de jacht
 //   klimmer     (andere ploeg) valt aan op elke klim en is boven weer terug
 //   aanvaller   (andere ploeg) zit in de vlucht vóór de jacht
-export const ROLES = { kopman: '🏆', bidonhaler: '🍼', controleur: '🛡️', klimmer: '⛰️', aanvaller: '⚔️' };
+export const ROLES = { kopman: '🏆', aantrekker: '🚀', bidonhaler: '🍼', controleur: '🛡️', klimmer: '⛰️', aanvaller: '⚔️' };
 const RIVALS = [['Kopman Koen', '🏆', 'kopman'], ['Klim Kees', '⛰️', 'klimmer'], ['Demarrage Daan', '⚔️', 'aanvaller'], ['Turbo Tess', '⚔️', 'aanvaller']];
 
 const fill = (s, k) => s.replace(/\{kop\}/g, k.kop).replace(/\{naam\}/g, (k._naam || '').trim());
@@ -271,7 +398,8 @@ export function buildKoers(id, len) {
   const k = KOERSEN.find((x) => x.id === id) || KOERSEN[0];
   const bs = koersBlocks(k, len);
   const rng = mulberry(hashStr(`${k.id}|${len}`));
-  const kop = short(k.kop);
+  // lead: jij bent de kopman (geen bot-kopman, eigen berichten)
+  const kop = k.lead ? 'jou' : short(k.kop), L = (M) => (k.lead && M.lead) || M;
   // ---------- workout ----------
   const blocks = [], cues = [];
   let t = 0;
@@ -279,20 +407,21 @@ export function buildKoers(id, len) {
     const M = MOMENTS[b.m], [a, z] = Array.isArray(b.p) ? b.p : [b.p, b.p];
     const kind = b.m === 'warm' ? 'warm' : b.m === 'cool' ? 'cool' : b.off ? 'off' : b.m === 'waaier' ? 'on' : 'steady';
     const label = b.off ? 'Herstel' : b.naam ? `${M.label} ${b.naam}` : M.label;
-    blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m });
+    // self: een jacht waarin jij zelf het gat dicht moet rijden; cad: cadansdoel (kracht)
+    blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m, ...(b.self ? { self: true } : {}), ...(b.cad ? { cad: b.cad } : {}) });
     const prev = blocks[blocks.length - 2];
     // alt: wat de ploegleider zegt als je op dat moment achter de groep hangt (zie main.js)
     // with: andere tekst als die rol meerijdt (zie koersCast)
     // b.say / b.alt: eigen bericht voor dit blok (tussensprint, muur)
-    const say = b.say ?? M.say, alt = b.alt ?? M.alt;
+    const say = b.say ?? L(M).say, alt = b.alt ?? M.alt, wth = b.say ? null : L(M).with;
     if (say && !b.off && (!prev || prev.m !== b.m)) {
       const c = { t, text: '📻 ' + fill(say, { kop, _naam: b.naam }), dur: 9, alt: alt ? '📻 ' + fill(alt, { kop, _naam: b.naam }) : null };
-      if (M.with) c.with = Object.fromEntries(Object.entries(M.with).map(([r, x]) => [r, '📻 ' + fill(x, { kop, _naam: b.naam })]));
+      if (wth) c.with = Object.fromEntries(Object.entries(wth).map(([r, x]) => [r, '📻 ' + fill(x, { kop, _naam: b.naam })]));
       cues.push(c);
     }
     t += b.dur;
   }
-  cues.unshift({ t: 0, text: `📻 Rustig inrijden. We bewaren alles voor de finale met ${kop}.`, dur: 10 });
+  cues.unshift({ t: 0, text: k.lead ? '📻 Rustig inrijden. Vandaag rijdt de ploeg voor jou.' : `📻 Rustig inrijden. We bewaren alles voor de finale met ${kop}.`, dur: 10 });
   const workout = finish({ id: `k-${k.id}-${len}`, name: `${k.name} · ${len} min`, desc: k.desc, unit: 'ftp', blocks, cues });
   // ---------- baan ----------
   // Per blok: helling en afstand. Afdalingen geven precies de hoogte terug die de klimmen ervoor opbouwden.
@@ -355,7 +484,7 @@ export const KOERS_TEAMS = [{ id: 't0', name: 'Blitz', color: '#ffd166' }, { id:
 export function lineup(k, humans, n) {
   if (!n) return { teams: null, humans: humans.map((h) => ({ ...h })), mates: [], rivals: [] };
   const nm = Math.max(1, Math.floor(n / 2)), nr = n - nm;
-  const pool = [[k.kop, '🏆', 'kopman'], ...k.mates];
+  const pool = k.lead ? k.mates : [[k.kop, '🏆', 'kopman'], ...k.mates];
   const mates = pool.slice(0, nm).map(([name, ic, role], i) => ({ name, ic, role, team: 't0', bib: 10 + humans.length + i + 1 }));
   const taken = new Set(mates.map((m) => m.name));
   // tegenstanders: eerst de rollen van de koers (kopman, klimmer, aanvallers), dan de overige botnamen zonder rol
@@ -384,8 +513,10 @@ export function koersCast(x, l) {
 export function koersRace(x, l = null) {
   const kop = x.kop, R = (s) => '📻 ' + s.replace(/\{kop\}/g, kop);
   const nm = (role) => (whoIs(l, role) ? short(whoIs(l, role).name) : null), helper = nm('bidonhaler'), ctl = nm('controleur'), climber = nm('klimmer');
+  const lead = !!x.k.lead;
   return {
-    kop: x.k.kop,
+    kop: lead ? null : x.k.kop,
+    lead,
     roles: castOf(l),
     radio: {
       lost: R('Je zakt af! Hou je wattage vast, de groep wacht niet.'),
@@ -395,15 +526,18 @@ export function koersRace(x, l = null) {
       klimAttack: climber ? R(`${climber} van Lava valt aan. Laat gaan en rij je eigen tempo: boven zit de groep weer samen.`) : null,
       breakGo: R('Twee van Lava gaan in de aanval. Laat ze maar even gaan.'),
       caught: R(ctl ? `Gat dicht! Knap werk met ${ctl}.` : 'Gat dicht! Knap werk.'),
+      caughtSelf: R('Gat dicht, helemaal zelf. Sterk!'),
       caughtNoMe: R('De vlucht is terug, maar jij hangt nog achter de groep.'),
-      waaierOk: R('Goed in de waaier. {kop} zat veilig in jouw wiel.'),
-      waaierBad: R('{kop} moest alleen in de wind. Volgende keer vasthouden!'),
+      waaierOk: R(lead ? 'Goed in de waaier, mooi in het wiel gezeten.' : 'Goed in de waaier. {kop} zat veilig in jouw wiel.'),
+      waaierBad: R(lead ? 'In de waaier verloren we je. Volgende keer in het wiel blijven!' : '{kop} moest alleen in de wind. Volgende keer vasthouden!'),
       kasseiOk: R('Kasseien overleefd, mooi vooraan.'),
       kasseiBad: R('Op de kasseien verloren we je. Terugkomen!'),
       klimOk: R('Top geklommen, we zitten er allemaal nog bij.'),
       klimBad: R('Je moest lossen op de klim. Hou je wattage vast, dan kom je terug.'),
       alt: R('Eerst terug naar de groep: hou je wattage vast.'),
-      win: { me: R('JIJ WINT! Wat een sprint!'), kop: R('{kop} wint! Dankzij jouw werk!'), kopSolo: R('{kop} wint, maar vandaag zonder jouw hulp.'), team: R('De ploeg wint het klassement!'), lost: R('Lava wint. Volgende keer beter.') },
+      // lostGood: je deed alles goed, maar een ander was sneller ({wie} = de winnaar)
+      win: { lostGood: R(lead ? 'Lava wint. Je reed een prima koers, maar {wie} was sneller.' : 'Lava wint. Jij deed je werk, maar {wie} was sneller dan {kop}.'),
+        me: R(lead ? 'JIJ WINT! De ploeg heeft het waargemaakt!' : 'JIJ WINT! Wat een sprint!'), kop: R('{kop} wint! Dankzij jouw werk!'), kopSolo: R('{kop} wint, maar vandaag zonder jouw hulp.'), team: R('De ploeg wint het klassement!'), lost: R('Lava wint. Volgende keer beter.') },
     },
   };
 }

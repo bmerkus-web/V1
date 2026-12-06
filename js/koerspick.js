@@ -81,7 +81,10 @@ export function initKoersPick(d, S) {
     $('kt-foc').innerHTML = `<button class="ghost${fo ? '' : ' sel'}" data-f="">Alle</button>`
       + focs.map(([id, f]) => `<button class="ghost${id === fo ? ' sel' : ''}" data-f="${id}">${f.icon} ${esc(f.name)}</button>`).join('');
     $('kt-list').innerHTML = '';
-    const list = KOERSEN.filter((k) => !fo || k.focus === fo).sort((a, b) => order.indexOf(a.focus) - order.indexOf(b.focus));
+    // jouw rol: knecht (voor een bot-kopman) of zelf kopman
+    const lead = sel.ktRole === 'kop';
+    $('kt-role').innerHTML = [['knecht', '🛡️ Knecht'], ['kop', '🏆 Kopman']].map(([id, t]) => `<button data-r="${id}" role="radio" class="${(id === 'kop') === lead ? 'sel' : ''}" aria-checked="${(id === 'kop') === lead}">${t}</button>`).join('');
+    const list = KOERSEN.filter((k) => !!k.lead === lead && (!fo || k.focus === fo)).sort((a, b) => order.indexOf(a.focus) - order.indexOf(b.focus));
     for (const k of list) {
       const x = get(k.id, sel.ktLen), tr = registerTrack(x.def);
       const b = document.createElement('button');
@@ -106,7 +109,7 @@ export function initKoersPick(d, S) {
     const row = (ic, name, role, me) => `<div class="m${me ? ' me' : ''}"><span>${ic}</span>${esc(name)}<em>${esc(role)}</em></div>`;
     $('kt-team').innerHTML = `<div style="--c:${t0?.color || '#ffd166'}"><b>Jouw ploeg${t0 ? ' · ' + esc(t0.name) : ''}</b>${row(k.role.icon, 'Jij', k.role.name.toLowerCase(), true)}`
       + l.humans.slice(1).map((h) => row('🚴', h.name, 'knecht')).join('') + l.mates.map((m) => row(m.ic, m.name, m.role)).join('')
-      + (l.mates.length ? '' : row('🏆', k.kop, 'kopman (zet bots aan)')) + '</div>'
+      + (l.mates.length || k.lead ? '' : row('🏆', k.kop, 'kopman (zet bots aan)')) + '</div>'
       + (t1 ? `<div style="--c:${t1.color}"><b>Tegenstanders · ${esc(t1.name)}</b>${l.rivals.map((r) => row(r.ic || '🤖', r.name, r.role || '')).join('')}</div>` : '');
     drawKoers($('kt-prof'), x, tr, true);
     $('kt-stats').textContent = `${km(x.ride)} km · ↑ ${x.up} m · ${x.len} min · TSS ${Math.round(plannedTss(x.workout, P.ftp))}`;
@@ -118,6 +121,7 @@ export function initKoersPick(d, S) {
     $('kt-erg-note').textContent = erg ? 'De trainer houdt het doelvermogen vast.' : 'De trainer volgt de helling. Schakel zelf naar je doel.';
   }
 
+  $('kt-role').onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b || !canEdit()) return; sel.ktRole = store.ktRole = b.dataset.r; save(); pushSettings(); };
   $('kt-foc').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || !canEdit()) return; sel.ktFoc = store.ktFoc = b.dataset.f || null; save(); pushSettings(); };
   $('kt-len').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b || !canEdit()) return; sel.ktLen = store.ktLen = +b.dataset.l; save(); pushSettings(); };
   $('kt-back').onclick = () => { sel.ktStep = 'pick'; pushSettings(); };
