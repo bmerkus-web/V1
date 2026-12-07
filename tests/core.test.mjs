@@ -2262,3 +2262,27 @@ test('Koerstraining: goed werk = je kopman wint de sprint; slecht werk niet', as
   const bad = (await koersSim({ effort: (race) => (['waaier', 'kassei', 'klim'].includes(blockNow(race)?.m) ? 0.8 : 1) })).race.kt.result;
   assert.ok(!bad.kopWon, 'slecht gewerkt en toch won de kopman');
 });
+
+test('Workouts: elk type heeft een indeling, eigen workouts worden ingedeeld naar het zwaarste blok, lengte in 30/45/60', async () => {
+  const { BUILTIN, focusOf, lenOf, parseWorkout } = await import('../js/workout.js');
+  const { FOCUS } = await import('../js/koers.js');
+  const types = new Set([...Object.keys(FOCUS), 'ftp']);
+  for (const w of BUILTIN) assert.ok(types.has(focusOf(w)), `${w.name}: ${focusOf(w)}`);
+  assert.deepEqual(BUILTIN.filter((w) => focusOf(w) === 'ftp').map((w) => w.id).sort(), ['b-ftp20', 'b-ramp']);
+  const zwo = (body) => parseWorkout(`<workout_file><name>t</name><workout><Warmup Duration="600" PowerLow="0.4" PowerHigh="0.7"/>${body}<Cooldown Duration="300" PowerLow="0.6" PowerHigh="0.4"/></workout></workout_file>`, 't.zwo');
+  assert.equal(focusOf(zwo('<IntervalsT Repeat="6" OnDuration="15" OffDuration="60" OnPower="1.8" OffPower="0.5"/>')), 'sprint');
+  assert.equal(focusOf(zwo('<IntervalsT Repeat="5" OnDuration="180" OffDuration="180" OnPower="1.15" OffPower="0.5"/>')), 'vo2');
+  assert.equal(focusOf(zwo('<SteadyState Duration="1200" Power="0.97"/>')), 'threshold');
+  assert.equal(focusOf(zwo('<SteadyState Duration="1200" Power="0.85"/>')), 'tempo');
+  assert.equal(focusOf(zwo('<SteadyState Duration="2400" Power="0.65"/>')), 'duur');
+  assert.equal(focusOf(zwo('<SteadyState Duration="300" Power="0.83" Cadence="55"/>')), 'kracht');
+  assert.equal(lenOf({ total: 900 }), 30); assert.equal(lenOf({ total: 2700 }), 45); assert.equal(lenOf({ total: 3300 }), 60); assert.equal(lenOf({ total: 7200 }), 60);
+});
+
+test('Workout starten gebruikt de gekozen workout, niet de koers (koersCast alleen in de koerstak)', async () => {
+  // regressie: een vervanging raakte ook de workouttak, waardoor elke workout bij START een fout gaf ("k is not defined")
+  const src = (await import('node:fs')).readFileSync(new URL('../js/workoutpick.js', import.meta.url), 'utf8');
+  const wkBranch = src.slice(src.indexOf("if (sel.mode === 'workout') {"), src.indexOf('if (w.ramp)'));
+  assert.ok(!/koersCast|\bk\.def\b|\bl\.teams\b/.test(wkBranch), 'workouttak verwijst naar de koers');
+  assert.ok(/workout: JSON\.parse\(JSON\.stringify\(w\)\)/.test(wkBranch), 'workouttak geeft de gekozen workout mee');
+});
