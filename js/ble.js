@@ -129,6 +129,16 @@ class Device {
     catch (e) { this._wantConnected = false; this._log('mislukt: ' + errText(e)); throw e; }
     this._log('verbonden');
   }
+  // Een apparaat dat deze site eerder mocht gebruiken (navigator.bluetooth.getDevices) opnieuw oppakken, zonder
+  // keuzevenster. Hij blijft op de achtergrond proberen tot het apparaat aan staat (zie _reconnect).
+  resume(device) {
+    this.device = device;
+    this.name = device.name || 'apparaat';
+    this._wantConnected = true;
+    device.addEventListener('gattserverdisconnected', () => this._onDisconnect());
+    this._log('vorige keer gekoppeld: opnieuw zoeken');
+    this._reconnect();
+  }
   async _attach() {
     let step = 'verbinden';
     try {

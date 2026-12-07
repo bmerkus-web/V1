@@ -18,6 +18,7 @@ import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
 import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
+import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
@@ -83,7 +84,20 @@ function toast(msg) {
 const ns = () => (trainer.connected ? 'real' : 'demo');
 
 // ---------- startscherm ----------
+// ---------- startscherm in stappen ----------
+// De eerste keer: renner, dan apparaten, dan het menu. Daarna meteen het menu; de renner (tik op je naam) en de
+// apparaten (tik op de statuslampjes) blijven bereikbaar. Wie al gereden heeft, telt als bekend.
+if (P.onboarded == null) P.onboarded = store.stats.races > 0 || store.stats.km > 0 || P.name !== 'Renner';
+let homeAt = P.onboarded ? 'menu' : 'rider';
+function homeStep(step) { homeAt = step; show('home'); }
 function renderHome() {
+  for (const [id, st] of [['home-rider', 'rider'], ['home-dev', 'dev'], ['home-menu', 'menu']]) $(id).classList.toggle('hidden', homeAt !== st);
+  for (const el of document.querySelectorAll('#s-home .steps')) el.classList.toggle('hidden', !!P.onboarded);
+  $('b-rider-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
+  $('b-dev-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
+  $('hm-name').textContent = P.name; $('hm-dot').style.background = P.color;
+  $('hm-sub').textContent = `FTP ${P.ftp} W · ${P.weight} kg · level ${levelOf(store.stats.xp)}`;
+  devStatus();
   $('p-name').value = P.name;
   $('p-ftp').value = P.ftp;
   { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.'; }
@@ -132,11 +146,11 @@ function padStatus() {
 let padHint = null;
 function devStatus() {
   $('b-trainer').classList.toggle('on', trainer.connected);
-  $('st-trainer').textContent = trainer.connected ? `${trainer.name} ✓${{ ok: ' · weerstand aan', denied: ' · weerstand geweigerd (andere app?)', error: ' · weerstand reageert niet' }[trainer.ctl] || ''}${trainer.dataFresh ? '' : ' · nog geen data'}` : trainer.device ? 'Verbinding kwijt…' : 'Niet verbonden';
+  $('st-trainer').textContent = trainer.connected ? `${trainer.name} ✓${{ ok: ' · weerstand aan', denied: ' · weerstand geweigerd (andere app?)', error: ' · weerstand reageert niet' }[trainer.ctl] || ''}${trainer.dataFresh ? '' : ' · nog geen data'}` : trainer.device ? 'Zoeken…' : 'Niet verbonden';
   $('b-sterzo').classList.toggle('on', sterzo.connected);
-  $('st-sterzo').textContent = sterzo.connected ? `${sterzo.name} ✓` : sterzo.device ? 'Verbinding kwijt…' : 'Niet verbonden';
+  $('st-sterzo').textContent = sterzo.connected ? `${sterzo.name} ✓` : sterzo.device ? 'Zoeken…' : 'Niet verbonden';
   $('b-hr').classList.toggle('on', hrm.connected);
-  $('st-hr').textContent = hrm.connected ? `${hrm.name} ✓` : hrm.device ? 'Verbinding kwijt…' : 'Niet verbonden';
+  $('st-hr').textContent = hrm.connected ? `${hrm.name} ✓` : hrm.device ? 'Zoeken…' : 'Niet verbonden';
   const np = pads.filter((p) => p.connected).length;
   $('b-pads').classList.toggle('on', np > 0);
   $('st-pads').textContent = np ? padStatus() : pads.length ? 'Verbinding kwijt…' : 'Niet verbonden';
@@ -146,6 +160,12 @@ function devStatus() {
   $('b-remote').classList.toggle('on', remote.connected);
   $('st-remote').textContent = remote.connected ? `telefoon van ${remote.ctlName || 'je'} ✓${remote.steering ? '' : ' · alleen knoppen'}` : remote.listening ? `wacht op je telefoon · code ${remote.code}` : 'Uit';
   $('t-pedal').classList.toggle('on', !trainer.connected);
+  // Menu: de apparaten als statuslampjes (tik = naar het koppelscherm).
+  const chip = (on, t) => `<span class="${on ? 'on' : ''}">${t}</span>`;
+  const rs = remote.connected && remote.steering, pd = pads.some((p) => p.connected);
+  $('hm-status').innerHTML = chip(trainer.connected, trainer.connected ? '🚴 Trainer ✓' : trainer.device ? '🚴 Zoeken…' : '🚴 Demo')
+    + chip(rs || sterzo.connected || gyro.on || pd, rs ? '🎮 Telefoon ✓' : sterzo.connected ? '🎮 Sterzo ✓' : gyro.on ? '🎮 Telefoon ✓' : pd ? '🎮 Knoppen ✓' : '🎮 Toetsen')
+    + chip(hrm.connected, hrm.connected ? '❤️ ✓' : '❤️ –');
   // Met een Sterzo of Zwift-knoppen zijn de stuurknoppen op het scherm niet nodig.
   const ownSteer = sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((p) => p.connected);
   $('t-left').classList.toggle('on', !ownSteer); $('t-right').classList.toggle('on', !ownSteer);
@@ -205,15 +225,45 @@ $('b-diag').onclick = () => {
   overlay(`<h2>Verbindingen</h2>${crashed ? `<p class="small">⚠️ ${esc(crashText(crashed))}</p>` : ''}${body}<p class="small">Browser: ${esc(navigator.userAgent)}</p><p class="small">Valt er iets weg, maak dan een schermafbeelding van dit scherm; dan zie ik wat er gebeurde.</p><div class="menu"><button class="big" id="ov-close">Sluiten</button></div>`);
   $('ov-close').onclick = hideOverlay;
 };
+// Gekoppelde apparaten onthouden (id en naam), zodat de app ze bij het openen zelf weer kan oppakken (autoResume).
+const btKey = (dev) => (dev === trainer ? 'trainer' : dev === sterzo ? 'sterzo' : 'hr');
+function rememberDev(dev, on) {
+  P.bt ||= {};
+  if (on && dev.device?.id) P.bt[btKey(dev)] = { id: dev.device.id, name: dev.name };
+  else delete P.bt[btKey(dev)];
+  save();
+}
 async function connect(dev, label) {
   audio.unlock();
-  if (dev.connected) { dev.disconnect(); dev.device = null; devStatus(); return; }
+  if ((dev.connected || dev.device) && dev._wantConnected) { dev.disconnect(); dev.device = null; rememberDev(dev, false); devStatus(); return; }
   if (!bleSupported()) { noBle(); return; }
-  try { await dev.connect(); toast(`${label} verbonden: ${dev.name}`); }
+  try { await dev.connect(); rememberDev(dev, true); toast(`${label} verbonden: ${dev.name}`); }
   catch (e) { if (e?.name !== 'NotFoundError') toast(`${label}: ${errText(e)}`); dev.device = null; }
   devStatus();
 }
 $('b-trainer').onclick = () => connect(trainer, 'Trainer');
+$('b-rider-next').onclick = () => homeStep(P.onboarded ? 'menu' : 'dev');
+$('b-dev-next').onclick = () => { audio.unlock(); P.onboarded = true; save(); homeStep('menu'); };
+$('hm-name').parentElement.onclick = () => homeStep('rider');
+$('hm-status').onclick = () => homeStep('dev');
+// Koppelscherm: laat live zien dat het werkt (watt en cadans, hartslag, een stuurbolletje).
+setInterval(() => {
+  if ($('s-home').classList.contains('hidden') || homeAt !== 'dev') return;
+  setText($('lv-trainer'), trainer.connected ? `${Math.round(trainer.power)} W · ${Math.round(trainer.cadence)} rpm` : '');
+  setText($('lv-hr'), hrm.connected && hrm.value ? `${hrm.value} ♥` : '');
+  $('lv-steer').style.left = `${50 + 46 * clamp(sterzo.steer + gyro.steer + remote.steer, -1, 1)}%`;
+}, 250);
+// Bij het openen: apparaten van de vorige keer zelf weer oppakken, als de browser dat kan (Chrome: getDevices).
+async function autoResume() {
+  if (!P.bt || !navigator.bluetooth?.getDevices) return;
+  let list = [];
+  try { list = await navigator.bluetooth.getDevices(); } catch { return; }
+  for (const [k, dev] of [['trainer', trainer], ['sterzo', sterzo], ['hr', hrm]]) {
+    const want = P.bt[k], d = want && list.find((x) => x.id === want.id);
+    if (d && !dev.device) dev.resume(d);
+  }
+  devStatus();
+}
 $('b-sterzo').onclick = () => connect(sterzo, 'Sterzo');
 $('b-hr').onclick = () => connect(hrm, 'Hartslagmeter');
 $('b-pads').onclick = async () => {
@@ -1587,10 +1637,46 @@ Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show,
 Object.assign(M, initRecords({ trainer }, S));
 Object.assign(M, initKoersPick({ P, sel, pushSettings }, S));
 
-// Start
-show('home');
+// Start: het welkomstscherm alleen bij het openen (niet na een automatische update, een kamerlink of de stuur-QR).
 const join = new URLSearchParams(location.search).get('join') || (/^#join-([a-z]{4})$/i.exec(location.hash) || [])[1];
 const rcCode = (/^#remote-([a-z]{4})$/i.exec(location.hash) || [])[1]; // QR-code van "telefoon als stuur"
+let updated = false;
+try { updated = sessionStorage.getItem('wb-updated') === '1'; sessionStorage.removeItem('wb-updated'); } catch {}
+if (updated || rcCode || join) show('home');
+else {
+  $('wl-name').textContent = P.onboarded ? P.name.toUpperCase() : 'NIEUW';
+  $('wl-lvl').textContent = levelOf(store.stats.xp);
+  show('welcome');
+}
+$('s-welcome').onclick = () => { audio.unlock(); show('home'); }; // overal tikken mag
+autoResume();
+// ---------- automatisch bijwerken ----------
+// Elke 5 minuten (en als je terugkomt in de app) kijken of de bestanden online veranderd zijn. Zo ja: herladen
+// zodra je in het menu staat en niets aan het doen bent (zie update.js).
+if (location.protocol === 'https:' && !rcCode) {
+  const files = () => ['index.html', 'styles.css', ...new Set(performance.getEntriesByType('resource').map((e) => e.name)
+    .filter((u) => u.startsWith(location.origin) && /\.(m?js|css)(\?|$)/.test(u)).map((u) => u.split('?')[0]))];
+  let base = null, pending = false;
+  const check = async () => {
+    if (pending) return;
+    const now = await fingerprint(files());
+    if (!base) { base = now; return; }
+    if (changedFiles(base, now).length) pending = true;
+  };
+  setTimeout(check, 8000);
+  setInterval(check, 5 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setInterval(() => {
+    if (!pending) return;
+    const scr = [...document.querySelectorAll('.screen')].find((x) => !x.classList.contains('hidden'))?.id.slice(2);
+    const ok = shouldReload({ screen: scr, overlay: !$('overlay').classList.contains('hidden'), race: !!race, room: !!room,
+      typing: /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
+      bleConnected: [trainer, sterzo, hrm, ...pads].some((d) => d.connected), canResume: !!navigator.bluetooth?.getDevices && !pads.some((d) => d.connected) });
+    if (!ok) return;
+    try { sessionStorage.setItem('wb-updated', '1'); } catch {}
+    location.reload();
+  }, 3000);
+}
 if (rcCode) { $('rc-code').value = rcCode.toUpperCase(); show('remote'); }
 if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); show('join'); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

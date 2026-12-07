@@ -114,6 +114,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 🕹️ Nieuw startscherm (zelf): arcade-welkom bij het openen (overal tikken), de eerste keer in stappen (renner → apparaten → menu), daarna meteen het menu met je renner en de apparaten als statuslampjes. Koppelscherm met drie kaarten (trainer, sturen met de telefoon voorop, hartslag), live watt/hartslag/stuurbolletje en tips voor de telefoon als stuur (vastzetten met houder of elastiekjes, iets glads onder je voorwiel). Eerder gekoppelde apparaten worden bij het openen vanzelf weer opgepakt (waar de browser dat kan) en de app herlaadt zelf na een update, alleen in het menu en zonder je verbinding kwijt te raken
 - ⚡ Koerstraining zonder ERG (zelf): altijd de helling, zelf doseren; geen −5%/+5% en geen blok overslaan (ook niet in het pauzemenu). Op een telefoon een compacte stand onder de klok: koploper, wie voor je rijdt, en jij
 - ⚡ Koerstraining: vaste opdrachtregel per blok (zelf), bv. "🎯 Vooraan bij Kees: houd je doel vast", die blijft staan na het radiobericht; achter de groep: hoeveel seconden en terugkomen. Op een telefoon geen stand en ploegenblok rechts meer (liep over de knoppen)
 - ⛰️ Krachtkoersen als knecht (Muren van de Vulkaan): de muren hebben nu ook een cadansdoel van 60 rpm, net als de kopmanversie
