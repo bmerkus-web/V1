@@ -2330,3 +2330,32 @@ test('Koerstraining: geen ERG, geen −5%/+5% en geen blok overslaan', async () 
   }
   assert.match(css, /#hud\.koers #wk-ctl/);
 });
+
+test('Bluetooth: eerder gekoppeld apparaat opnieuw oppakken zonder keuzevenster (resume)', async () => {
+  const { HeartRate } = await import('../js/ble.js');
+  const h = new HeartRate();
+  h._setup = async () => {};
+  let back = 0, tries = 0;
+  h.onback = () => back++;
+  const dev = { id: 'abc', name: 'HRM', addEventListener() {}, gatt: { connect: async () => { if (++tries < 2) throw new Error('nog niet aan'); return {}; }, disconnect() {} } };
+  h.resume(dev);
+  assert.equal(h.device, dev);
+  assert.equal(h.name, 'HRM');
+  await new Promise((r) => setTimeout(r, 1600));
+  assert.ok(h.connected, 'verbonden na een tweede poging');
+  assert.equal(back, 1);
+  h.disconnect();
+});
+
+test('Update: alleen herladen als je niet actief bent en geen verbinding kwijtraakt', async () => {
+  const { shouldReload, changedFiles } = await import('../js/update.js');
+  const idle = { screen: 'home', overlay: false, race: false, room: false, typing: false, bleConnected: false, canResume: false };
+  assert.equal(shouldReload(idle), true);
+  for (const k of ['overlay', 'race', 'room', 'typing']) assert.equal(shouldReload({ ...idle, [k]: true }), false, k);
+  assert.equal(shouldReload({ ...idle, screen: 'setup' }), false);
+  assert.equal(shouldReload({ ...idle, screen: 'welcome' }), true);
+  assert.equal(shouldReload({ ...idle, bleConnected: true }), false, 'trainer zou loskoppelen');
+  assert.equal(shouldReload({ ...idle, bleConnected: true, canResume: true }), true);
+  assert.deepEqual(changedFiles({ a: '1', b: '2' }, { a: '1', b: '3' }), ['b']);
+  assert.deepEqual(changedFiles({ a: '1' }, { a: '1', c: null }), [], 'onbekend is geen wijziging');
+});
