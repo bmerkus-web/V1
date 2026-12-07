@@ -2099,6 +2099,13 @@ async function koersSim({ id = 'mix', len = 30, nb = 5, diff = 'zwaar', effort =
 }
 const blockNow = (race) => race.wk.blocks.find((b) => race.time - race.t0 < b.t0 + b.dur);
 
+test('Koerstraining: solo mag je 6 bots kiezen (anders rijdt de controleur nooit mee); andere modi en kamers niet', async () => {
+  const { botLimit } = await import('../js/koers.js');
+  assert.equal(botLimit('koers', 1), 6);
+  assert.equal(botLimit('race', 1), 5);
+  assert.equal(botLimit('workout', 3), 3);
+});
+
 test('Koerstraining: rollen in de opstelling en berichten alleen als die rol meerijdt', async () => {
   const { buildKoers, lineup, koersCast, koersRace } = await import('../js/koers.js');
   const x = buildKoers('mix', 45), me = [{ id: 'p0', name: 'Ik' }];

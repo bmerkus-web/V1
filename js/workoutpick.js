@@ -4,7 +4,7 @@ import { $, clock, esc } from './dom.js';
 import { BOT_NAMES } from './game.js';
 import { COLORS, save, store } from './storage.js';
 import { estimate, shadowLimit } from './ftp.js';
-import { koersCast, koersRace, lineup } from './koers.js';
+import { botLimit, koersCast, koersRace, lineup } from './koers.js';
 import { BUILTIN, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts, zoneColor } from './workout.js';
 
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
@@ -125,7 +125,7 @@ export function initWorkoutPick(d, S) {
   $('b-start').onclick = () => {
     audio.unlock();
     const roster = S.room ? S.room.players.map((p) => ({ id: p.id, name: p.name, color: p.color })) : [{ id: 'p0', name: P.name, color: P.color }];
-    const nb = (sel.mode === 'workout' ? sel.wkMode === 'game' && sel.botsOn : sel.botsOn) ? Math.min(sel.bots, 6 - roster.length) : 0;
+    const nb = (sel.mode === 'workout' ? sel.wkMode === 'game' && sel.botsOn : sel.botsOn) ? Math.min(sel.bots, botLimit(sel.mode, roster.length)) : 0;
     const used = new Set(roster.map((p) => p.color));
     const free = COLORS.filter((c) => !used.has(c));
     const off = Math.floor(Math.random() * BOT_NAMES.length);
