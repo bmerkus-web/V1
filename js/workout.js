@@ -176,26 +176,44 @@ const S = (dur, f, extra = {}) => ({ dur, a: f, b: f, kind: 'steady', ...extra }
 const R = (dur, a, b, kind) => ({ dur, a, b, kind });
 const reps = (n, ...bs) => Array.from({ length: n }, () => bs.map((b) => ({ ...b }))).flat();
 export const BUILTIN = [
-  { id: 'b-kennis', name: 'Kennismaking', desc: 'Kort en simpel: even voelen hoe ERG en blokken werken.', unit: 'ftp',
+  { id: 'b-kennis', focus: 'mix', name: 'Kennismaking', desc: 'Kort en simpel: even voelen hoe ERG en blokken werken.', unit: 'ftp',
     blocks: [R(180, 0.45, 0.65, 'warm'), ...reps(4, S(60, 1.0), S(60, 0.55, { kind: 'off' })), R(240, 0.6, 0.4, 'cool')],
     cues: [{ t: 180, text: 'Eerste blok! De trainer regelt de weerstand, jij houdt je cadans', dur: 8 }, { t: 540, text: 'Laatste! Nog één keer', dur: 6 }] },
-  { id: 'b-duur', name: 'Rustige duurrit', desc: '45 minuten lekker doortrappen in zone 2.', unit: 'ftp',
+  { id: 'b-duur', focus: 'duur', name: 'Rustige duurrit', desc: '45 minuten lekker doortrappen in zone 2.', unit: 'ftp',
     blocks: [R(300, 0.45, 0.65, 'warm'), S(2100, 0.68), R(300, 0.6, 0.4, 'cool')],
     cues: [{ t: 300, text: 'Rustig tempo: je moet nog kunnen praten', dur: 10 }] },
-  { id: 'b-ss', name: 'Sweet Spot 3×10', desc: 'De klassieker: drie keer tien minuten net onder je drempel.', unit: 'ftp',
+  { id: 'b-ss', focus: 'tempo', name: 'Sweet Spot 3×10', desc: 'De klassieker: drie keer tien minuten net onder je drempel.', unit: 'ftp',
     blocks: [R(600, 0.5, 0.75, 'warm'), S(600, 0.9), S(300, 0.55, { kind: 'off' }), S(600, 0.9), S(300, 0.55, { kind: 'off' }), S(600, 0.9), R(600, 0.6, 0.4, 'cool')],
     cues: [{ t: 600, text: 'Sweet spot: stevig maar vol te houden', dur: 8 }, { t: 2700, text: 'Laatste blok! Hou hem vast 💪', dur: 8 }] },
-  { id: 'b-drempel', name: 'Drempel 2×15', desc: 'Twee keer een kwartier op je FTP.', unit: 'ftp',
+  { id: 'b-drempel', focus: 'threshold', name: 'Drempel 2×15', desc: 'Twee keer een kwartier op je FTP.', unit: 'ftp',
     blocks: [R(600, 0.5, 0.75, 'warm'), S(900, 0.97), S(300, 0.55, { kind: 'off' }), S(900, 0.97), R(600, 0.6, 0.4, 'cool')],
     cues: [{ t: 600, text: 'Op je drempel: rustig ademen, niet te hard beginnen', dur: 8 }] },
-  { id: 'b-vo2', name: 'VO2max 5×3', desc: 'Vijf keer drie minuten diep, met evenveel herstel.', unit: 'ftp',
+  { id: 'b-vo2', focus: 'vo2', name: 'VO2max 5×3', desc: 'Vijf keer drie minuten diep, met evenveel herstel.', unit: 'ftp',
     blocks: [R(600, 0.5, 0.75, 'warm'), ...reps(5, S(180, 1.15, { kind: 'on' }), S(180, 0.5, { kind: 'off' })), R(420, 0.6, 0.4, 'cool')],
     cues: [{ t: 600, text: 'Hoge cadans helpt: probeer boven de 95 te blijven', dur: 8 }] },
-  { id: 'b-ou', name: 'Over-unders 3×12', desc: 'Afwisselend net boven en net onder je drempel.', unit: 'ftp',
+  { id: 'b-ou', focus: 'threshold', name: 'Over-unders 3×12', desc: 'Afwisselend net boven en net onder je drempel.', unit: 'ftp',
     blocks: [R(600, 0.5, 0.75, 'warm'), ...[0, 1, 2].flatMap((k) => [...reps(4, S(90, 1.05), S(90, 0.9)), ...(k < 2 ? [S(300, 0.55, { kind: 'off' })] : [])]), R(480, 0.6, 0.4, 'cool')],
     cues: [{ t: 600, text: 'Over: even door de pijn. Under: herstellen op tempo', dur: 8 }] },
-  rampWorkout(), // FTP-ramptest (zie ftp.js)
+  // FTP-test: 20 minuten zo hard als je kunt; je eFTP wordt 95% daarvan (zie estimate in ftp.js)
+  { id: 'b-ftp20', focus: 'ftp', name: 'FTP-test 20 min', desc: 'Twintig minuten zo hard als je kunt. Je nieuwe FTP is 95% van je gemiddelde.', unit: 'ftp',
+    blocks: [R(600, 0.45, 0.75, 'warm'), S(300, 1.05, { label: 'Openen' }), S(300, 0.5, { kind: 'off' }), S(1200, 1.0, { label: '20 minuten vol' }), R(600, 0.6, 0.4, 'cool')],
+    cues: [{ t: 1200, text: 'Twintig minuten vol. Begin rustig, de laatste vijf minuten alles', dur: 9 }] },
+  { ...rampWorkout(), focus: 'ftp' }, // FTP-ramptest (zie ftp.js)
 ].map(finish);
+
+// Type van een workout (zelfde types als de koerstraining, plus FTP). Ingebouwde hebben een vast type; een eigen
+// workout delen we in naar het zwaarste blok: sprint, VO2max, drempel, tempo of duur (lage cadans = kracht).
+export function focusOf(w) {
+  if (w.focus) return w.focus;
+  if (w.ramp) return 'ftp';
+  const ftp = w.unit === 'w' ? w.ftpRef || 250 : 1;
+  const work = w.blocks.filter((b) => b.a != null && !['warm', 'cool', 'off'].includes(b.kind));
+  const f = Math.max(0, ...work.map((b) => (b.a + b.b) / 2 / ftp));
+  if (work.some((b) => b.cad && b.cad <= 70 && (b.a + b.b) / 2 / ftp >= 0.75)) return 'kracht';
+  return f >= 1.4 ? 'sprint' : f >= 1.06 ? 'vo2' : f >= 0.94 ? 'threshold' : f >= 0.8 ? 'tempo' : 'duur';
+}
+// Lengte afgerond op 30, 45 of 60 minuten (voor het filter; langer valt onder 60).
+export const lenOf = (w) => (w.total <= 37 * 60 ? 30 : w.total <= 52 * 60 ? 45 : 60);
 
 // ---------- opslag van eigen workouts ----------
 const KEY = 'wattblitz-workouts';

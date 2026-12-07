@@ -4,15 +4,23 @@ import { $, clock, esc } from './dom.js';
 import { BOT_NAMES } from './game.js';
 import { COLORS, save, store } from './storage.js';
 import { estimate, shadowLimit } from './ftp.js';
-import { botLimit, koersCast, koersRace, lineup } from './koers.js';
-import { BUILTIN, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts, zoneColor } from './workout.js';
+import { botLimit, buildKoers, FOCUS, koersCast, koersRace, KOERSEN, LENGTHS, lineup } from './koers.js';
+import { BUILTIN, focusOf, lenOf, loadWorkouts, parseWorkout, plannedTss, raceEnd, saveWorkouts, zoneColor } from './workout.js';
 
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
 export function initWorkoutPick(d, S) {
   const { P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast } = d;
   const koersOf = (...a) => d.koersOf(...a);
   let myWorkouts = loadWorkouts();
-  const allWorkouts = () => [...BUILTIN, ...myWorkouts];
+  // De intervallen van elke koerstraining staan ook als gewone workout in de lijst (zonder ploegleider-berichten).
+  let koersWk = null;
+  const koersWorkouts = () => koersWk || (koersWk = KOERSEN.flatMap((k) => LENGTHS.map((len) => {
+    const w = buildKoers(k.id, len).workout;
+    return { ...w, name: k.name, desc: k.doel, focus: k.focus, cues: [] };
+  })));
+  const allWorkouts = () => [...BUILTIN, ...koersWorkouts(), ...myWorkouts];
+  // Types zoals bij de koerstraining, plus FTP (tests) en je eigen geïmporteerde workouts.
+  const WK_FOCUS = { ...FOCUS, ftp: { icon: '🎯', name: 'FTP' } };
   // ---------- workouts kiezen en importeren ----------
   // Workout als staafjes in zonekleuren (kaartje, HUD-grafiek en nabespreking).
   function drawWorkout(cv, w, o = {}) {
@@ -69,11 +77,29 @@ export function initWorkoutPick(d, S) {
     if (!guest && !list.some((w) => w.id === sel.wk)) sel.wk = list[0].id;
     if (guest && !list.length) { $('wk-list').innerHTML = '<p class="small">De host kiest nog een workout…</p>'; return; }
     const game = sel.wkMode === 'game';
+    // filters: lengte (30/45/60 of alles) en type; met eigen workouts ook een knop Eigen
+    const mine = myWorkouts.length > 0, len = [30, 45, 60].includes(sel.wkLen) ? sel.wkLen : 0;
+    const fo = (WK_FOCUS[sel.wkFoc] || (sel.wkFoc === 'eigen' && mine)) ? sel.wkFoc : null, order = Object.keys(WK_FOCUS);
+    $('wk-len').classList.toggle('hidden', guest); $('wk-foc').classList.toggle('hidden', guest);
+    $('wk-len').innerHTML = [[0, 'Alle'], [30, '30 min'], [45, '45 min'], [60, '60 min']].map(([l, t]) => `<button data-l="${l}" role="radio" class="${l === len ? 'sel' : ''}" aria-checked="${l === len}">${t}</button>`).join('');
+    $('wk-foc').innerHTML = `<button class="ghost${fo ? '' : ' sel'}" data-f="">Alle</button>`
+      + Object.entries(WK_FOCUS).map(([id, f]) => `<button class="ghost${id === fo ? ' sel' : ''}" data-f="${id}">${f.icon} ${esc(f.name)}</button>`).join('')
+      + (mine ? `<button class="ghost${fo === 'eigen' ? ' sel' : ''}" data-f="eigen">📂 Eigen</button>` : '');
+    if (!guest) {
+      const shown = list.filter((w) => (!len || lenOf(w) === len) && (!fo || (fo === 'eigen' ? w.id.startsWith('u-') : focusOf(w) === fo)))
+        .sort((a, b) => order.indexOf(focusOf(a)) - order.indexOf(focusOf(b)) || a.total - b.total);
+      list.splice(0, list.length, ...shown);
+      if (!list.length) { $('wk-list').innerHTML = '<p class="small">Geen workouts met deze filters.</p>'; return; }
+    }
+    const tag = (w) => { const f = WK_FOCUS[focusOf(w)]; return f ? `${f.icon} ${esc(f.name)}${w.id.startsWith('u-') ? ' · eigen' : w.id.startsWith('k-') ? ' · uit Koerstraining' : ''}` : ''; };
     $('wk-list').innerHTML = list.map((w) => `<button class="wk-card${w.id === sel.wk ? ' sel' : ''}" data-id="${esc(w.id)}"><b>${esc(w.name)}</b><canvas width="420" height="80"></canvas>
-      <span>${clock(w.total)} · TSS ${Math.round(plannedTss(w, P.ftp))}${w.unit === 'w' ? ' · vaste watts' : ''}${game ? ` · 🏁 na ${clock(raceEnd(w, P.ftp).t)}` : ''}</span>${w.desc ? `<span>${esc(w.desc).slice(0, 90)}</span>` : ''}
+      <span class="kt-st">${clock(w.total)} · TSS ${Math.round(plannedTss(w, P.ftp))}${w.unit === 'w' ? ' · vaste watts' : ''}${game ? ` · 🏁 na ${clock(raceEnd(w, P.ftp).t)}` : ''}</span>
+      <span class="kt-role">${tag(w)}</span>${w.desc ? `<span>${esc(w.desc).slice(0, 90)}</span>` : ''}
       ${w.id.startsWith('u-') ? `<span class="ghost del" data-del="${esc(w.id)}" role="button" aria-label="${esc(w.name)} verwijderen">✕</span>` : ''}</button>`).join('');
     [...$('wk-list').querySelectorAll('canvas')].forEach((cv, i) => drawWorkout(cv, list[i], game ? { finish: raceEnd(list[i], P.ftp).t } : {}));
   }
+  $('wk-len').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b) return; sel.wkLen = store.wkLen = +b.dataset.l; save(); renderWorkouts(); };
+  $('wk-foc').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; sel.wkFoc = store.wkFoc = b.dataset.f || null; save(); renderWorkouts(); };
   $('wk-list').onclick = (e) => {
     const d = e.target.closest('[data-del]');
     if (d) {
@@ -160,7 +186,7 @@ export function initWorkoutPick(d, S) {
     }
     if (sel.mode === 'workout') {
       const w = allWorkouts().find((x) => x.id === sel.wk) || BUILTIN[0], mode = S.room ? 'game' : sel.wkMode;
-      Object.assign(cfg, { workout: koersCast(k, l), wkMode: mode, wgame: mode === 'game', zen: mode === 'zen', fair: true, laps: 999,
+      Object.assign(cfg, { workout: JSON.parse(JSON.stringify(w)), wkMode: mode, wgame: mode === 'game', zen: mode === 'zen', fair: true, laps: 999,
         rubber: mode === 'game' && !!sel.rubber, track: mode === 'zen' ? 'polder' : sel.track, wkFinish: mode === 'game' ? raceEnd(w, P.ftp).t : 0 });
       if (w.ramp) { // ramptest: met je schaduw (op de baan rijdt hij als bot naast je), geen Game-modus
         const s = shadowFtp();
