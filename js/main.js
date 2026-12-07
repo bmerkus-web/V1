@@ -457,7 +457,6 @@ function renderSetup() {
   $('kt-box').classList.toggle('hidden', !kt_);
   document.querySelector('.card.opts').classList.remove('hidden');
   $('o-laps-l').classList.toggle('hidden', tr_ || wk_ || kt_);
-  if (wk_) renderWorkouts();
   renderPlan(canEdit);
   $('lobby-box').classList.toggle('hidden', !lobby);
   if (lobby) {
@@ -532,6 +531,7 @@ function renderSetup() {
   $('b-start').classList.toggle('hidden', !canEdit);
   $('b-back').textContent = lobby ? '← Kamer verlaten' : '← Terug';
   if (kt_) renderKoers(); // koerstraining: eerst kiezen, dan de briefing (met START)
+  if (wk_) renderWorkouts(); // workout: eerst kiezen, dan baan en instellingen (met START)
 }
 // ---------- ploegen ----------
 const teamShape = () => { const m = /^(\d)x(\d)$/.exec(sel.teams || ''); return m && sel.mode === 'race' ? { n: +m[1], size: +m[2] } : null; };
@@ -653,7 +653,7 @@ $('t-cool').onchange = (e) => { sel.cool = e.target.checked; planChanged(); };
 $('m-race').onclick = () => { sel.mode = 'race'; pushSettings(); };
 $('m-koers').onclick = () => { sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
 $('m-training').onclick = () => { sel.mode = 'training'; pushSettings(); };
-$('m-workout').onclick = () => { sel.mode = 'workout'; pushSettings(); };
+$('m-workout').onclick = () => { sel.mode = 'workout'; sel.wkStep = 'pick'; pushSettings(); };
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
   if (id === 'o-assist-wk' && allWorkouts().find((x) => x.id === sel.wk)?.ramp) store.rampAssist = e.target.checked; // ramptest: eigen keuze, standaard aan

@@ -2286,3 +2286,14 @@ test('Workout starten gebruikt de gekozen workout, niet de koers (koersCast alle
   assert.ok(!/koersCast|\bk\.def\b|\bl\.teams\b/.test(wkBranch), 'workouttak verwijst naar de koers');
   assert.ok(/workout: JSON\.parse\(JSON\.stringify\(w\)\)/.test(wkBranch), 'workouttak geeft de gekozen workout mee');
 });
+
+test('Workoutlijst: koersintervallen hebben eigen namen per lengte, zonder baan of "uit Koerstraining"', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../js/workoutpick.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('uit Koerstraining'));
+  const { KOERSEN } = await import('../js/koers.js');
+  const block = src.slice(src.indexOf('const WK_NAMES = {'), src.indexOf('};', src.indexOf('const WK_NAMES = {')));
+  for (const k of KOERSEN) {
+    assert.ok(block.includes(k.id.includes('-') ? `'${k.id}':` : `${k.id}:`), `naam voor ${k.id}`);
+    assert.ok(!block.includes(k.name), `geen koersnaam ${k.name}`);
+  }
+});
