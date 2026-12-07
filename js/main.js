@@ -844,11 +844,13 @@ function rampEnd() {
   banners.push({ text: `🏁 ${wk.rampRes.best1} W`, sub: `beste minuut · FTP ${wk.rampRes.ftp} W${wk.shadowGone ? ' · schaduw verslagen' : ''} · rustig uitrijden`, color: '#ffd166' });
 }
 function wkBias(d) {
+  // koerstraining: het doel ligt vast, geen −5%/+5%
+  if (wk.koers) return;
   wk.bias = clamp(Math.round((wk.bias + d) * 100) / 100, -0.3, 0.3);
   audio.sfx('tick'); toast(wk.bias ? `Doel ${wk.bias > 0 ? '+' : ''}${Math.round(wk.bias * 100)}%` : 'Doel weer zoals gepland');
 }
 function wkErg() {
-  if (!wk) return;
+  if (!wk || wk.koers) return;
   wk.erg = !wk.erg;
   toast(wk.erg ? 'ERG aan: de trainer houdt het doel vast' : 'ERG uit: je voelt weer de helling');
 }
@@ -864,7 +866,7 @@ $('wk-skip').addEventListener('pointerdown', (e) => {
   setTimeout(() => { if (performance.now() >= skipArm) { b.classList.remove('confirm'); b.textContent = '⏭'; } }, 3100);
 });
 function wkSkip() {
-  if (!wk || !race || race.state !== 'race') return;
+  if (!wk || wk.koers || !race || race.state !== 'race') return;
   if (room) { toast('In een kamer rijdt iedereen tegelijk: overslaan kan niet'); return; }
   const p = wkAt(wk.w, wkTime());
   if (p.done) return;
@@ -924,7 +926,7 @@ function startRace(cfg) {
   wk = cfg.workout ? { w: cfg.workout, mode: cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'), bias: 0, erg: store.wkErg ?? true, zen: !!cfg.zen, game: !!cfg.wgame,
     finish: cfg.wkFinish || 0, finalIdx: cfg.wkFinish ? cfg.workout.blocks.findIndex((b) => Math.abs(b.t0 + b.dur - cfg.wkFinish) < 0.5) : -1, log: [], sec: -1, bi: -1, p3: 0, beep: 4,
     ramp: !!cfg.workout.ramp, shadowFtp: cfg.shadowFtp || 0, shadowW: cfg.shadowW || 0, shadowGone: false, rampDone: false, rampRes: null } : null;
-  if (wk && cfg.koers) Object.assign(wk, { koers: true, erg: !!cfg.koers.erg }); // koerstraining: helling of ERG, eigen keuze
+  if (wk && cfg.koers) Object.assign(wk, { koers: true, erg: false }); // koerstraining: altijd de helling, nooit ERG (zelf doseren)
   $('hud').classList.toggle('zen', !!wk?.zen); document.body.classList.toggle('zen', !!wk?.zen);
   $('hud').classList.toggle('workout', !!wk); $('hud').classList.toggle('wkgame', !!wk && !!cfg.wgame); $('hud').classList.toggle('koers', !!cfg.koers);
   $('wk').classList.toggle('hidden', !wk);
@@ -1133,7 +1135,7 @@ function togglePause() {
     <button class="big" id="ov-resume">Verder rijden</button>
     ${room ? '' : '<button class="ghost" id="ov-restart">Opnieuw</button>'}
     ${race.timed && (race.mode === 'cool' || race.mode === 'warm') && (race.mode === 'cool' || !room) ? `<button class="ghost" id="ov-skip">${race.mode === 'warm' ? 'Warming-up' : 'Cooling-down'} overslaan</button>` : ''}
-    ${wk ? `${room ? '' : '<button class="ghost" id="ov-wkskip">⏭ Blok overslaan</button>'}<button class="ghost" id="ov-erg">ERG ${wk.erg ? 'uitzetten' : 'aanzetten'}</button><button class="ghost" id="ov-easy">−5%</button><button class="ghost" id="ov-hard">+5%</button>` : ''}
+    ${wk && !wk.koers ? `${room ? '' : '<button class="ghost" id="ov-wkskip">⏭ Blok overslaan</button>'}<button class="ghost" id="ov-erg">ERG ${wk.erg ? 'uitzetten' : 'aanzetten'}</button><button class="ghost" id="ov-easy">−5%</button><button class="ghost" id="ov-hard">+5%</button>` : ''}
     ${sterzo.connected || gyro.on ? '<button class="ghost" id="ov-center">🎯 Stuur recht zetten</button>' : ''}${!room && trainer.connected && trainer.canSpinDown ? '<button class="ghost" id="ov-spin">🔧 Kalibreren</button>' : ''}<button class="ghost" id="ov-quit">Stoppen</button></div><div class="menu">${canSave(race) ? SAVE_BTN : ''}${race.stats.secs.length > 5 ? SHOT_BTN : ''}</div>`);
   wireSave(race);
   $('ov-resume').onclick = () => { paused = false; hideOverlay(); };
@@ -1144,9 +1146,9 @@ function togglePause() {
   if ($('ov-skip')) $('ov-skip').onclick = () => { const r = race; paused = false; hideOverlay(); r.timed = 0.001; };
   if (wk) {
     if ($('ov-wkskip')) $('ov-wkskip').onclick = () => { paused = false; hideOverlay(); wkSkip(); };
-    $('ov-erg').onclick = () => { paused = false; hideOverlay(); wkErg(); };
-    $('ov-easy').onclick = () => wkBias(-0.05);
-    $('ov-hard').onclick = () => wkBias(0.05);
+    if ($('ov-erg')) $('ov-erg').onclick = () => { paused = false; hideOverlay(); wkErg(); };
+    if ($('ov-easy')) $('ov-easy').onclick = () => wkBias(-0.05);
+    if ($('ov-hard')) $('ov-hard').onclick = () => wkBias(0.05);
     if (race.time - race.t0 > 60 && !room) $('ov-quit').onclick = () => finishWorkout(true); // gestopt: toch even nabespreken
   }
 }
@@ -1452,7 +1454,8 @@ function hud(dt) {
   // Op een telefoon: alleen de koploper en wie vlak voor en achter je rijdt.
   // Ploegentijdrit: alleen je eigen ploeg, met het verschil tot jullie voorste renner.
   const own = r.ttt && r.teams ? r.order.filter((x) => x === me || r.mate(me, x)) : null;
-  const rows = own || (PHONE.matches ? r.order.filter((x) => x.rank === 1 || Math.abs(x.rank - me.rank) <= 1) : r.order);
+  // Koerstraining op een telefoon nog compacter: koploper, wie vlak voor je rijdt, en jij (past boven de knoppen).
+  const rows = own || (PHONE.matches ? r.order.filter((x) => x.rank === 1 || (r.kt ? x.rank === me.rank - 1 || x === me : Math.abs(x.rank - me.rank) <= 1)) : r.order);
   const tcol = (x) => r.teams?.find((t) => t.id === x.team)?.color;
   setHTML($('h-rank'), rows.map((x) => {
     const g = own ? (x === own[0] ? 0 : x.finished ? 0 : Math.max(0, own[0].dist - x.dist) / Math.max(5, own[0].v || 5)) : r.gapToLeader(x);

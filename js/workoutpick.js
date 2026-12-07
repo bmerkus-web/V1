@@ -216,7 +216,7 @@ export function initWorkoutPick(d, S) {
       cfg.bots = [...l.mates, ...l.rivals].map((b, i) => ({ ...cfg.bots[i], name: b.name, team: b.team, bib: b.bib }));
       cfg.teams = l.teams;
       Object.assign(cfg, { workout: koersCast(k, l), wkMode: 'game', wgame: true, zen: false, fair: true, laps: 999, jury: false, rubber: false,
-        track: k.def.id, wkFinish: raceEnd(w, P.ftp).t, koers: { def: k.def, erg: !!store.ktErg, race: koersRace(k, l) } });
+        track: k.def.id, wkFinish: raceEnd(w, P.ftp).t, koers: { def: k.def, race: koersRace(k, l) } });
     }
     if (sel.mode === 'workout') {
       const w = allWorkouts().find((x) => x.id === sel.wk) || BUILTIN[0], mode = S.room ? 'game' : sel.wkMode;
