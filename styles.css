@@ -491,22 +491,28 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .pf-icon svg { width: 100%; height: 100%; }
 
 /* Koerstraining */
-.kt-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.kt-foc { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
+#more-opts.flat > summary { display: none; }
+#kt-pick, #kt-brief { display: flex; flex-direction: column; gap: 16px; }
+#kt-pick .seg, #kt-brief .seg { margin: 0; }
+#kt-brief h2 { margin: 0; }
+.kt-card .kt-role { font-size: 13px; font-weight: 700; color: var(--cyan); }
+.kt-foc { display: flex; gap: 8px; flex-wrap: wrap; }
 .kt-foc button { padding: 6px 12px; border-radius: 999px; }
 .kt-foc button.sel { border-color: var(--gold); color: var(--gold); }
+.kt-card { display: flex; flex-direction: column; gap: 8px; }
 .kt-card .kt-st { color: var(--gold); font-size: 13px; font-weight: 700; }
 .kt-pl { background: rgba(255, 255, 255, .04); border-left: 3px solid var(--gold); border-radius: 8px; padding: 10px 12px; }
-.kt-pl p { margin: 6px 0 0; }
+.kt-pl { padding: 14px 16px; }
+.kt-pl p { margin: 8px 0 0; }
 .kt-team { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.kt-team > div { border-left: 4px solid var(--c); border-radius: 8px; padding: 6px 10px; background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; gap: 4px; }
+.kt-team > div { border-left: 4px solid var(--c); border-radius: 8px; padding: 12px 14px; background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; gap: 8px; }
 .kt-team b { color: var(--c); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
 .kt-team .m { display: flex; gap: 8px; align-items: center; font-weight: 700; }
 .kt-team .m em { margin-left: auto; color: var(--dim); font-style: normal; font-weight: 400; font-size: 13px; }
 .kt-team .m.me { color: var(--gold); }
 @media (max-width: 560px) { .kt-team { grid-template-columns: 1fr; } }
 #kt-prof { width: 100%; height: auto; aspect-ratio: 1200 / 260; border-radius: 8px; }
-.kt-plan { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.kt-plan { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .kt-plan li { display: grid; grid-template-columns: 26px 48px 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
 .kt-plan li i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; color: #111; }
 .kt-plan li em { color: var(--dim); font-style: normal; font-size: 13px; }

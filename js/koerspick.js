@@ -81,16 +81,15 @@ export function initKoersPick(d, S) {
     $('kt-foc').innerHTML = `<button class="ghost${fo ? '' : ' sel'}" data-f="">Alle</button>`
       + focs.map(([id, f]) => `<button class="ghost${id === fo ? ' sel' : ''}" data-f="${id}">${f.icon} ${esc(f.name)}</button>`).join('');
     $('kt-list').innerHTML = '';
-    // jouw rol: knecht (voor een bot-kopman) of zelf kopman
-    const lead = sel.ktRole === 'kop';
-    $('kt-role').innerHTML = [['knecht', '🛡️ Knecht'], ['kop', '🏆 Kopman']].map(([id, t]) => `<button data-r="${id}" role="radio" class="${(id === 'kop') === lead ? 'sel' : ''}" aria-checked="${(id === 'kop') === lead}">${t}</button>`).join('');
-    const list = KOERSEN.filter((k) => !!k.lead === lead && (!fo || k.focus === fo)).sort((a, b) => order.indexOf(a.focus) - order.indexOf(b.focus));
+    // alle koersen van het gekozen type; per type eerst de knechtkoers, dan de kopmankoers (jouw rol staat op het kaartje)
+    const list = KOERSEN.filter((k) => !fo || k.focus === fo).sort((a, b) => order.indexOf(a.focus) - order.indexOf(b.focus) || !!a.lead - !!b.lead);
     for (const k of list) {
       const x = get(k.id, sel.ktLen), tr = registerTrack(x.def);
       const b = document.createElement('button');
       b.className = 'track kt-card';
       b.innerHTML = `<b>${esc(k.name)}</b><canvas width="600" height="108"></canvas>
         <span class="kt-st">${km(x.ride)} km · ↑ ${x.up} m · TSS ${Math.round(plannedTss(x.workout, P.ftp))}</span>
+        <span class="kt-role">${k.lead ? '🏆 Jij bent kopman' : '🛡️ Jij bent knecht'}</span>
         <span class="small">${FOCUS[k.focus].icon} ${esc(k.type)} · ${esc(k.desc)}</span>`;
       b.onclick = () => { sel.kt = k.id; sel.ktStep = 'brief'; store.kt = k.id; save(); pushSettings(); };
       $('kt-list').appendChild(b);
@@ -121,7 +120,6 @@ export function initKoersPick(d, S) {
     $('kt-erg-note').textContent = erg ? 'De trainer houdt het doelvermogen vast.' : 'De trainer volgt de helling. Schakel zelf naar je doel.';
   }
 
-  $('kt-role').onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b || !canEdit()) return; sel.ktRole = store.ktRole = b.dataset.r; save(); pushSettings(); };
   $('kt-foc').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || !canEdit()) return; sel.ktFoc = store.ktFoc = b.dataset.f || null; save(); pushSettings(); };
   $('kt-len').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b || !canEdit()) return; sel.ktLen = store.ktLen = +b.dataset.l; save(); pushSettings(); };
   $('kt-back').onclick = () => { sel.ktStep = 'pick'; pushSettings(); };
