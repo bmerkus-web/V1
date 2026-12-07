@@ -55,7 +55,7 @@ const renderBoard = (...a) => M.renderBoard(...a), renderRecords = (...a) => M.r
 const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color: '#22d3ff' }, { name: 'Lava', color: '#ff8a1c' }, { name: 'Kosmos', color: '#9b5cff' }];
 Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off', jury: store.jury !== false });
 Object.assign(sel, { wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
-Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktRole: store.ktRole || 'knecht', ktStep: 'pick' });
+Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktStep: 'pick' });
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
 
 // ---------- hulpjes ----------
@@ -501,7 +501,9 @@ function renderSetup() {
   $('o-jury').parentElement.classList.toggle('hidden', wk_ || kt_ || !!sel.ttt); // tijdrit en workout: er is geen jury
   $('o-fair-note').classList.toggle('hidden', wk_ || kt_);
   document.querySelector('.ghosts').classList.toggle('hidden', wk_ || kt_);
-  { const mo = $('more-opts'); mo.classList.toggle('hidden', ![...mo.children].some((el) => el.tagName !== 'SUMMARY' && !el.classList.contains('hidden'))); } // niets te kiezen: dan ook geen uitklapper
+  // niets te kiezen: geen uitklapper; één instelling: die staat gewoon open, zonder kopje
+  { const mo = $('more-opts'), n = [...mo.children].filter((el) => el.tagName !== 'SUMMARY' && !el.classList.contains('hidden')).length;
+    mo.classList.toggle('hidden', !n); mo.classList.toggle('flat', n === 1); if (n === 1) mo.open = true; }
   $('o-erg').checked = store.wkErg ?? true; // ERG is een eigen keuze, ook in een kamer
   // Stuurhulp alleen bij rustig rijden (workout Ride, solo training). In races en multiplayer stuurt iedereen zelf.
   const assistOk = (wk_ && sel.wkMode === 'ride') || (tr_ && !lobby);
