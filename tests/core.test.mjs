@@ -2306,3 +2306,15 @@ test('Krachtkoersen: alle muren hebben cadans 60, ook als knecht', async () => {
     assert.ok(w.blocks.filter((b) => b.cad === 60).length >= muren[len], `${k.id} ${len}: muren met cadans 60`);
   }
 });
+
+test('Koers: elk blok heeft een vaste opdracht (blijft in beeld), met de naam van de kopman', async () => {
+  const { buildKoers, KOERSEN, LENGTHS } = await import('../js/koers.js');
+  for (const k of KOERSEN) for (const len of LENGTHS) {
+    const w = buildKoers(k.id, len).workout;
+    for (const b of w.blocks) assert.ok(b.task && !b.task.includes('{'), `${k.id} ${len} ${b.m}: opdracht`);
+  }
+  const tk = KOERSEN.find((x) => x.id === 'tempo'), pel = buildKoers('tempo', 45).workout.blocks.find((b) => b.m === 'pel');
+  assert.ok(pel.task.includes(tk.kop.split(' ').pop()), pel.task);
+  const self = buildKoers('mix-k', 45).workout.blocks.find((b) => b.self);
+  assert.match(self.task, /[Zz]elf/);
+});

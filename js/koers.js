@@ -9,20 +9,20 @@ import { BOT_NAMES } from './game.js';
 
 // Koersmomenten: helling, ondergrond en wat de ploegleider zegt. g = helling (%), 'auto' = afdaling die de klim teruggeeft.
 export const MOMENTS = {
-  warm: { g: 0, roll: 1, label: 'Inrijden' },
-  vlak: { g: 0, roll: 1, label: 'Rustig in het peloton' },
-  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', say: 'Het tempo gaat omhoog. Blijf vooraan bij {kop}.', lead: { say: 'Het tempo gaat omhoog. Zit goed in het wiel van je ploeg.' }, alt: 'Het tempo gaat omhoog. Eerst terug naar de groep: hou je wattage vast.' },
-  klim: { g: 5, label: 'Klim', zone: 'climb', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.', lead: { say: 'Daar is de {naam}! Rij je eigen tempo, de ploeg blijft bij je.' }, alt: 'Daar is de klim. Je hangt achter: rij je eigen tempo en hou je wattage vast.' },
-  afd: { g: 'auto', label: 'Afdaling', say: 'Bergaf: even herstellen.' },
-  waaier: { g: 0, label: 'Waaier', wind: true, say: 'Waaier! Kort en fel: hou {kop} uit de wind.', lead: { say: 'Waaier! Kort en fel: blijf in het wiel van je ploegmaat.' }, alt: 'Waaier! Jij hangt achter: hou je wattage vast, na de waaier kom je terug.' },
-  kassei: { g: 0.6, label: 'Kasseien', cobble: true, say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.', alt: 'Kasseien! Hou je wattage vast, na de kasseien kom je terug.' },
-  jacht: { g: 0.3, label: 'Jacht', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!',
+  warm: { g: 0, roll: 1, label: 'Inrijden', task: 'Rustig inrijden' },
+  vlak: { g: 0, roll: 1, label: 'Rustig in het peloton', task: 'Meerijden in de groep' },
+  pel: { g: 0, roll: 0.6, label: 'Peloton versnelt', task: 'Vooraan bij {kop}: houd je doel vast', say: 'Het tempo gaat omhoog. Blijf vooraan bij {kop}.', lead: { say: 'Het tempo gaat omhoog. Zit goed in het wiel van je ploeg.', task: 'In het wiel van je ploeg: houd je doel vast' }, alt: 'Het tempo gaat omhoog. Eerst terug naar de groep: hou je wattage vast.' },
+  klim: { g: 5, label: 'Klim', zone: 'climb', task: 'Eigen tempo bergop, {kop} blijft bij je', say: 'Daar is de {naam}! Rij je eigen tempo, {kop} zit bij je.', lead: { say: 'Daar is de {naam}! Rij je eigen tempo, de ploeg blijft bij je.', task: 'Eigen tempo bergop, de ploeg blijft bij je' }, alt: 'Daar is de klim. Je hangt achter: rij je eigen tempo en hou je wattage vast.' },
+  afd: { g: 'auto', label: 'Afdaling', task: 'Herstellen bergaf', say: 'Bergaf: even herstellen.' },
+  waaier: { g: 0, label: 'Waaier', wind: true, task: 'Hou {kop} uit de wind: kort en fel', say: 'Waaier! Kort en fel: hou {kop} uit de wind.', lead: { say: 'Waaier! Kort en fel: blijf in het wiel van je ploegmaat.', task: 'In het wiel uit de wind: kort en fel' }, alt: 'Waaier! Jij hangt achter: hou je wattage vast, na de waaier kom je terug.' },
+  kassei: { g: 0.6, label: 'Kasseien', cobble: true, task: 'Vooraan over de stenen: gelijkmatig trappen', say: 'Kasseien! Vooraan rijden en gelijkmatig doortrappen.', alt: 'Kasseien! Hou je wattage vast, na de kasseien kom je terug.' },
+  jacht: { g: 0.3, label: 'Jacht', task: 'Het gat dichtrijden', say: 'Er zit een vlucht weg. Jij gaat op kop: dichtrijden!', alt: 'Er zit een vlucht weg, en jij hangt achter de groep. Eerst terugkomen!',
     with: { controleur: 'Er zit een vlucht weg. {wie} gaat op kop: ga mee en rij het gat dicht!' },
-    lead: { say: 'Er zit een vlucht weg. Help mee dichtrijden!', with: { controleur: 'Er zit een vlucht weg. {wie} rijdt het gat dicht: rij mee in het wiel.' } } },
-  aanloop: { g: 0, label: 'Sprint aantrekken', say: 'Laatste stuk. Trek de sprint aan voor {kop}!',
-    lead: { say: 'Laatste stuk. De ploeg zet je af: blijf in het wiel!', with: { aantrekker: 'Laatste stuk. {wie} zet je af: blijf in het wiel tot de sprint!' } }, alt: 'Laatste stuk. Je bent te ver weg voor de sprint: rij je eigen finale.' },
-  sprint: { g: 0, label: 'Sprint', zone: 'sprint', say: 'Nu! Alles geven tot de streep!', lead: { say: 'Nu! Jouw sprint: alles geven tot de streep!' } },
-  cool: { g: 0, roll: 1, label: 'Uitrijden', say: 'Rustig uitrijden.' },
+    lead: { say: 'Er zit een vlucht weg. Help mee dichtrijden!', task: 'Mee dichtrijden in het wiel', with: { controleur: 'Er zit een vlucht weg. {wie} rijdt het gat dicht: rij mee in het wiel.' } } },
+  aanloop: { g: 0, label: 'Sprint aantrekken', task: 'Trek de sprint aan voor {kop}', say: 'Laatste stuk. Trek de sprint aan voor {kop}!',
+    lead: { say: 'Laatste stuk. De ploeg zet je af: blijf in het wiel!', task: 'In het wiel blijven tot de sprint', with: { aantrekker: 'Laatste stuk. {wie} zet je af: blijf in het wiel tot de sprint!' } }, alt: 'Laatste stuk. Je bent te ver weg voor de sprint: rij je eigen finale.' },
+  sprint: { g: 0, label: 'Sprint', zone: 'sprint', task: 'Sprinten: alles geven', say: 'Nu! Alles geven tot de streep!', lead: { say: 'Nu! Jouw sprint: alles geven tot de streep!', task: 'Jouw sprint: alles geven' } },
+  cool: { g: 0, roll: 1, label: 'Uitrijden', task: 'Rustig uitrijden', say: 'Rustig uitrijden.' },
 };
 
 // Een blok: [seconden (0 = vult aan tot de gekozen lengte), %FTP (of [van, tot]), moment, extra].
@@ -43,7 +43,7 @@ export const LENGTHS = [30, 45, 60];
 
 // Tussensprint: kort aantrekken, sprinten, herstellen. Eigen berichten: het is nog niet de finale.
 const tussen = (names) => names.flatMap((naam) => [
-  B(30, 0.95, 'aanloop', { say: 'Tussensprint! Zet {kop} af.', alt: 'Tussensprint, maar je bent te ver weg. Rustig terugkomen.' }),
+  B(30, 0.95, 'aanloop', { task: 'Tussensprint: zet {kop} af', say: 'Tussensprint! Zet {kop} af.', alt: 'Tussensprint, maar je bent te ver weg. Rustig terugkomen.' }),
   B(20, 1.5, 'sprint', { naam, say: 'Nu! Volle bak tot de streep!' }), B(160, 0.55, 'vlak'),
 ]);
 // Steile muur: zwaar verzet en lage cadans.
@@ -408,7 +408,9 @@ export function buildKoers(id, len) {
     const kind = b.m === 'warm' ? 'warm' : b.m === 'cool' ? 'cool' : b.off ? 'off' : b.m === 'waaier' ? 'on' : 'steady';
     const label = b.off ? 'Herstel' : b.naam ? `${M.label} ${b.naam}` : M.label;
     // self: een jacht waarin jij zelf het gat dicht moet rijden; cad: cadansdoel (kracht)
-    blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m, ...(b.self ? { self: true } : {}), ...(b.cad ? { cad: b.cad } : {}) });
+    // task: de vaste opdracht van dit blok (blijft in beeld, zie main.js); herstel = even rustig
+    const task = b.off ? 'Even herstellen' : b.self ? 'Zelf het gat dichtrijden!' : fill(b.task ?? L(M).task ?? M.label, { kop, _naam: b.naam }) + (b.cad ? ` · cadans ${b.cad}` : '');
+    blocks.push({ dur: b.dur, a, b: z, kind, label, m: b.m, task, ...(b.self ? { self: true } : {}), ...(b.cad ? { cad: b.cad } : {}) });
     const prev = blocks[blocks.length - 2];
     // alt: wat de ploegleider zegt als je op dat moment achter de groep hangt (zie main.js)
     // with: andere tekst als die rol meerijdt (zie koersCast)
