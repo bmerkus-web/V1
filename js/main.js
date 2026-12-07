@@ -879,12 +879,13 @@ function wkHud() {
   setText($('wk-blk'), `${blockName(b).toUpperCase()}${f != null ? ` · ${w.unit === 'w' ? Math.round((b.a + b.b) / 2) + ' W' : Math.round(f * 100) + '% FTP'}` : ''}${bias}${wk.erg && tg != null && trainer.connected ? '' : tg != null && trainer.connected ? ' · ERG uit' : ''}`);
   const cue = cueAt(w, t), kt = wk.koers ? r.kt : null, tnow = performance.now();
   // Ploegleider: berichten na elkaar, elk minstens 5 s in beeld. Zit je achter de groep, dan past het geplande bericht
-  // niet en zegt hij iets anders (cue.alt). Zonder bericht: of je in de groep zit.
+  // niet en zegt hij iets anders (cue.alt). Daaronder blijft de opdracht van het blok staan (of hoe ver je achter de groep zit).
   if (wk.radioQ?.length && (!wk.radio || tnow > wk.radio.until - 3000)) { wk.radio = { text: wk.radioQ.shift(), until: tnow + 8000 }; audio.sfx('radio'); }
   const radio = wk.radio && tnow < wk.radio.until ? wk.radio.text : null;
-  const groupTxt = kt && !r.me.finished && r.state === 'race' ? (kt.dropped ? `⚠️ ${Math.round(kt.gap / Math.max(3, kt.vP))} s achter de groep` : '👥 In de groep') : '';
+  const taskTxt = kt && !r.me.finished && r.state === 'race' && !p.done ? (kt.dropped ? `⚠️ ${Math.round(kt.gap / Math.max(3, kt.vP))} s achter: terug naar de groep` : b.task ? `🎯 ${b.task}` : '') : '';
+  setText($('wk-task'), taskTxt); $('wk-task').classList.toggle('hidden', !taskTxt); $('wk-task').classList.toggle('warn', !!kt?.dropped);
   const shadowTxt = wk.ramp && !wk.rampDone && wk.shadowW ? (wk.shadowGone ? '👤 Schaduw afgehaakt: elke trede is winst' : `👤 Schaduw haakt af bij ${wk.shadowW} W`) : '';
-  setText($('wk-cue'), radio || (cue ? (cue.alt && kt?.dropped ? cue.alt : cue.text) : shadowTxt || groupTxt || (b.a == null ? 'Vrij rijden: trap wat je wilt' : b.cad ? `Cadans rond de ${b.cad}` : '')));
+  setText($('wk-cue'), radio || (cue ? (cue.alt && kt?.dropped ? cue.alt : cue.text) : shadowTxt || (kt ? '' : b.a == null ? 'Vrij rijden: trap wat je wilt' : b.cad ? `Cadans rond de ${b.cad}` : '')));
   setText($('wk-cd'), clock(p.left));
   $('wk-bar').style.width = `${(p.tIn / b.dur) * 100}%`;
   const pw = Math.round(wk.p3), now = $('wk-now');
@@ -925,7 +926,7 @@ function startRace(cfg) {
     ramp: !!cfg.workout.ramp, shadowFtp: cfg.shadowFtp || 0, shadowW: cfg.shadowW || 0, shadowGone: false, rampDone: false, rampRes: null } : null;
   if (wk && cfg.koers) Object.assign(wk, { koers: true, erg: !!cfg.koers.erg }); // koerstraining: helling of ERG, eigen keuze
   $('hud').classList.toggle('zen', !!wk?.zen); document.body.classList.toggle('zen', !!wk?.zen);
-  $('hud').classList.toggle('workout', !!wk); $('hud').classList.toggle('wkgame', !!wk && !!cfg.wgame);
+  $('hud').classList.toggle('workout', !!wk); $('hud').classList.toggle('wkgame', !!wk && !!cfg.wgame); $('hud').classList.toggle('koers', !!cfg.koers);
   $('wk').classList.toggle('hidden', !wk);
   $('wk-skip').classList.toggle('hidden', !!room); // in een kamer rijdt iedereen tegelijk
   lastCfg = cfg;
