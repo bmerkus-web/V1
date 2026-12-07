@@ -480,6 +480,9 @@ export function buildKoers(id, len) {
 
 // Ploegen: jij (en je vrienden) met de kopman en knechten tegen een andere ploeg. Bij n bots: de helft (minstens de
 // kopman) in jouw ploeg, de rest tegenstander. Met 5 bots dus 3 tegen 3. Zonder bots: geen ploegen.
+// Maximaal aantal bots: samen 6 renners, maar solo in de koers 7 (jij met 3 ploeggenoten tegen 3 van Lava, zodat
+// ook de controleur meerijdt).
+export const botLimit = (mode, humans) => Math.max(0, (mode === 'koers' && humans === 1 ? 7 : 6) - humans);
 export const KOERS_TEAMS = [{ id: 't0', name: 'Blitz', color: '#ffd166' }, { id: 't1', name: 'Lava', color: '#ff5a3c' }];
 export function lineup(k, humans, n) {
   if (!n) return { teams: null, humans: humans.map((h) => ({ ...h })), mates: [], rivals: [] };

@@ -17,6 +17,7 @@ import { Room, makeCode } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
 import { initKoersPick } from './koerspick.js';
+import { botLimit } from './koers.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
@@ -483,10 +484,11 @@ function renderSetup() {
     $('tracks').appendChild(b);
     drawProfile(b.querySelector('canvas'), tr);
   }
-  const maxBots = lobby ? Math.max(0, 6 - room.players.length) : 5;
+  const maxBots = botLimit(sel.mode, lobby ? room.players.length : 1);
   $('o-botson').checked = sel.botsOn && maxBots > 0;
   $('o-botson').disabled = !canEdit || maxBots === 0;
-  for (const o of $('o-bots').options) o.disabled = +o.value > maxBots;
+  // 6 bots kan alleen solo in de koers; elders tonen we die keuze niet
+  for (const o of $('o-bots').options) { o.disabled = +o.value > maxBots; o.hidden = +o.value === 6 && maxBots < 6; }
   const game = wk_ && sel.wkMode === 'game';
   const botsShown = wk_ ? game : $('o-botson').checked; // bij een workout horen bots bij de Game-modus
   const teamsOn = !!teamShape(); // met ploegen vullen bots vanzelf de lege plekken
