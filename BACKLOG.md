@@ -114,6 +114,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- ⚡ Koerstraining zonder ERG (zelf): altijd de helling, zelf doseren; geen −5%/+5% en geen blok overslaan (ook niet in het pauzemenu). Op een telefoon een compacte stand onder de klok: koploper, wie voor je rijdt, en jij
 - ⚡ Koerstraining: vaste opdrachtregel per blok (zelf), bv. "🎯 Vooraan bij Kees: houd je doel vast", die blijft staan na het radiobericht; achter de groep: hoeveel seconden en terugkomen. Op een telefoon geen stand en ploegenblok rechts meer (liep over de knoppen)
 - ⛰️ Krachtkoersen als knecht (Muren van de Vulkaan): de muren hebben nu ook een cadansdoel van 60 rpm, net als de kopmanversie
 - 📈 Workout in twee stappen (zelf): eerst kiezen, dan een detailscherm met groot profiel, uitleg, baan en instellingen (en START); de intervallen uit de koerstraining heten nu naar hun opbouw (bv. Tempo 2×10, VO2max 30/30 ×8 + 4 min) in plaats van naar een baan, zonder "uit Koerstraining"

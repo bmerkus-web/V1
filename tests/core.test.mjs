@@ -2318,3 +2318,15 @@ test('Koers: elk blok heeft een vaste opdracht (blijft in beeld), met de naam va
   const self = buildKoers('mix-k', 45).workout.blocks.find((b) => b.self);
   assert.match(self.task, /[Zz]elf/);
 });
+
+test('Koerstraining: geen ERG, geen −5%/+5% en geen blok overslaan', async () => {
+  const fs = await import('node:fs'), rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const html = rd('../index.html'), main = rd('../js/main.js'), pick = rd('../js/workoutpick.js'), kp = rd('../js/koerspick.js'), css = rd('../styles.css');
+  assert.ok(!/kt-erg/.test(html + kp), 'ERG-keuze in de briefing');
+  assert.ok(!/ktErg/.test(pick + main + kp), 'ERG-instelling voor de koers');
+  for (const f of ['wkBias', 'wkErg', 'wkSkip']) {
+    const body = main.slice(main.indexOf(`function ${f}(`), main.indexOf('\n}', main.indexOf(`function ${f}(`)));
+    assert.match(body, /wk\.koers/, `${f} doet niets in de koers`);
+  }
+  assert.match(css, /#hud\.koers #wk-ctl/);
+});

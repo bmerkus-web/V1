@@ -98,7 +98,7 @@ export function initKoersPick(d, S) {
   }
 
   function renderBrief() {
-    const x = get(sel.kt, sel.ktLen), k = x.k, tr = registerTrack(x.def), erg = !!store.ktErg;
+    const x = get(sel.kt, sel.ktLen), k = x.k, tr = registerTrack(x.def);
     $('kt-title').textContent = `${k.name} · ${x.len} min`;
     $('kt-intro').textContent = x.intro;
     $('kt-doel').textContent = x.doel;
@@ -116,13 +116,10 @@ export function initKoersPick(d, S) {
       const what = m.reps ? `${m.reps}× 30 s · ${Math.round(m.p * 100)}%` : `${clock(m.dur)} · ${Math.round(m.p * 100)}%`;
       return `<li><i style="background:${MC[m.m] || zoneColor(m.p)}">${m.n}</i><em>${clock(m.t0)}</em><span>${esc(m.label)}</span><em>${what}</em></li>`;
     }).join('');
-    for (const b of $('kt-erg').children) { const on = (b.dataset.e === '1') === erg; b.classList.toggle('sel', on); b.setAttribute('aria-checked', on); }
-    $('kt-erg-note').textContent = erg ? 'De trainer houdt het doelvermogen vast.' : 'De trainer volgt de helling. Schakel zelf naar je doel.';
   }
 
   $('kt-foc').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || !canEdit()) return; sel.ktFoc = store.ktFoc = b.dataset.f || null; save(); pushSettings(); };
   $('kt-len').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b || !canEdit()) return; sel.ktLen = store.ktLen = +b.dataset.l; save(); pushSettings(); };
   $('kt-back').onclick = () => { sel.ktStep = 'pick'; pushSettings(); };
-  $('kt-erg').onclick = (e) => { const b = e.target.closest('[data-e]'); if (!b) return; store.ktErg = b.dataset.e === '1'; save(); renderBrief(); };
   return { renderKoers, koersOf: () => get(sel.kt, sel.ktLen) };
 }
