@@ -2297,3 +2297,12 @@ test('Workoutlijst: koersintervallen hebben eigen namen per lengte, zonder baan 
     assert.ok(!block.includes(k.name), `geen koersnaam ${k.name}`);
   }
 });
+
+test('Krachtkoersen: alle muren hebben cadans 60, ook als knecht', async () => {
+  const { buildKoers, KOERSEN, LENGTHS } = await import('../js/koers.js');
+  const muren = { 30: 2, 45: 3, 60: 3 };
+  for (const k of KOERSEN.filter((x) => x.focus === 'kracht')) for (const len of LENGTHS) {
+    const w = buildKoers(k.id, len).workout;
+    assert.ok(w.blocks.filter((b) => b.cad === 60).length >= muren[len], `${k.id} ${len}: muren met cadans 60`);
+  }
+});

@@ -47,7 +47,7 @@ const tussen = (names) => names.flatMap((naam) => [
   B(20, 1.5, 'sprint', { naam, say: 'Nu! Volle bak tot de streep!' }), B(160, 0.55, 'vlak'),
 ]);
 // Steile muur: zwaar verzet en lage cadans.
-const muur = (naam, g) => ({ naam, g, say: 'Daar is de {naam}! Zwaar verzet, lage cadans. {kop} zit bij je.' });
+const muur = (naam, g) => ({ naam, g, cad: 60, say: 'Daar is de {naam}! Zwaar verzet, lage cadans: rond de 60. {kop} zit bij je.' });
 
 // Kopman-versies: jij sprint zelf (bonificaties, tussensprints), muren met lage cadans, en soms zelf een gat dichtrijden.
 const bonus = (names, p = 1.5) => names.flatMap((naam) => [
