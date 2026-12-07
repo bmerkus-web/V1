@@ -114,6 +114,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 📈 Workout in twee stappen (zelf): eerst kiezen, dan een detailscherm met groot profiel, uitleg, baan en instellingen (en START); de intervallen uit de koerstraining heten nu naar hun opbouw (bv. Tempo 2×10, VO2max 30/30 ×8 + 4 min) in plaats van naar een baan, zonder "uit Koerstraining"
 - 📈 Workouts zoals de koerstraining (zelf): filters op lengte (alle/30/45/60) en type, met een nieuw type 🎯 FTP (ramptest en nieuwe FTP-test van 20 min) en 📂 Eigen voor geïmporteerde workouts. De intervallen van alle 14 koerstrainingen staan erbij als gewone workout. Ingebouwde workouts ingedeeld (Kennismaking mix, Duurrit duur, Sweet Spot tempo, Drempel en Over-unders threshold, VO2max 5×3 vo2); eigen workouts worden ingedeeld naar het zwaarste blok. Kaartjes in dezelfde stijl als de koerstraining
 - 🐞 Workout starten gaf sinds de rollen in de koers een fout ("k is not defined"): hersteld, met een test
 - ⚡ Koerstraining: schermen opgeruimd (zelf): geen knop Knecht/Kopman meer, alle koersen van het gekozen type staan onder elkaar met je rol op het kaartje; de uitklapper "Meer instellingen" verdwijnt als er maar één instelling in staat (bij de koers: niveau bots); meer ruimte tussen de blokken in keuze en briefing

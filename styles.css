@@ -495,8 +495,11 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 
 /* Koerstraining */
 #more-opts.flat > summary { display: none; }
-#kt-pick, #kt-brief { display: flex; flex-direction: column; gap: 16px; }
+#kt-pick, #kt-brief, #wk-pick, #wk-detail { display: flex; flex-direction: column; gap: 16px; }
 #kt-pick .seg, #kt-brief .seg { margin: 0; }
+.wk-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.wk-head h3 { margin: 0; }
+#wk-prof { width: 100%; height: auto; display: block; }
 #kt-brief h2 { margin: 0; }
 .kt-card .kt-role { font-size: 13px; font-weight: 700; color: var(--cyan); }
 .kt-foc { display: flex; gap: 8px; flex-wrap: wrap; }

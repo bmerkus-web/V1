@@ -13,10 +13,27 @@ export function initWorkoutPick(d, S) {
   const koersOf = (...a) => d.koersOf(...a);
   let myWorkouts = loadWorkouts();
   // De intervallen van elke koerstraining staan ook als gewone workout in de lijst (zonder ploegleider-berichten).
+  // Namen naar de opbouw (30, 45 en 60 minuten), niet naar de baan: die kies je hier zelf.
+  const WK_NAMES = {
+    mix: ['Allround: blokken, 30/30 en sprint'],
+    duur: ['Duurrit met tempostukken'],
+    tempo: ['Tempo 2×7', 'Tempo 2×10', 'Tempo 2×12 + 8'],
+    threshold: ['Drempel 2×7', 'Drempel 2×10', 'Drempel 2×10 + 8'],
+    vo2: ['VO2max 4×2', 'VO2max 5×2,5', 'VO2max 6×3'],
+    sprint: ['Sprints 4×20 s', 'Sprints 6×20 s', 'Sprints 9×20 s'],
+    kracht: ['Klimblokken 4-4-2,5', 'Klimblokken 5-5-3-4', 'Klimblokken 6-6-3-3-5'],
+    'duur-k': ['Duurrit met 3 sprints', 'Duurrit met 4 sprints', 'Duurrit met 5 sprints'],
+    'tempo-k': ['Tempo 2×5 + drempel', 'Tempo 2×8 + 5 + drempel', 'Tempo 2×10 + 8 + drempel'],
+    'threshold-k': ['Drempel 2×5', 'Drempel 3×6', 'Drempel 3×6 + 7'],
+    'vo2-k': ['VO2max 30/30 ×8 + 4 min', 'VO2max 30/30 ×16 + 5 min', 'VO2max 30/30 ×20 + 5 min'],
+    'sprint-k': ['Topsprints 4×20 s', 'Topsprints 6×20 s', 'Topsprints 8×20 s'],
+    'kracht-k': ['Lage cadans 2×5', 'Lage cadans 3×5', 'Lage cadans 4×5'],
+    'mix-k': ['Allround: 30/30, drempel en sprint'],
+  };
   let koersWk = null;
-  const koersWorkouts = () => koersWk || (koersWk = KOERSEN.flatMap((k) => LENGTHS.map((len) => {
-    const w = buildKoers(k.id, len).workout;
-    return { ...w, name: k.name, desc: k.doel, focus: k.focus, cues: [] };
+  const koersWorkouts = () => koersWk || (koersWk = KOERSEN.flatMap((k) => LENGTHS.map((len, i) => {
+    const w = buildKoers(k.id, len).workout, nm = WK_NAMES[k.id];
+    return { ...w, name: nm ? nm[i] || nm[0] : k.name, desc: k.doel, focus: k.focus, cues: [] };
   })));
   const allWorkouts = () => [...BUILTIN, ...koersWorkouts(), ...myWorkouts];
   // Types zoals bij de koerstraining, plus FTP (tests) en je eigen geïmporteerde workouts.
@@ -75,8 +92,14 @@ export function initWorkoutPick(d, S) {
     const guest = S.room && !S.room.isHost;
     const list = guest ? (sel.wkObj ? [sel.wkObj] : []) : allWorkouts();
     if (!guest && !list.some((w) => w.id === sel.wk)) sel.wk = list[0].id;
-    if (guest && !list.length) { $('wk-list').innerHTML = '<p class="small">De host kiest nog een workout…</p>'; return; }
+    // eerst kiezen, dan details, baan en instellingen (gasten in een kamer zien alleen de details)
+    const detail = guest || sel.wkStep === 'detail';
+    $('wk-pick').classList.toggle('hidden', detail);
+    $('wk-detail').classList.toggle('hidden', !detail);
+    $('wk-back').parentElement.classList.toggle('hidden', guest);
+    if (!detail) for (const el of [$('tracks'), document.querySelector('.card.opts'), $('b-start')]) el.classList.add('hidden');
     const game = sel.wkMode === 'game';
+    if (detail) { renderDetail(list.find((w) => w.id === sel.wk), game); return; }
     // filters: lengte (30/45/60 of alles) en type; met eigen workouts ook een knop Eigen
     const mine = myWorkouts.length > 0, len = [30, 45, 60].includes(sel.wkLen) ? sel.wkLen : 0;
     const fo = (WK_FOCUS[sel.wkFoc] || (sel.wkFoc === 'eigen' && mine)) ? sel.wkFoc : null, order = Object.keys(WK_FOCUS);
@@ -91,13 +114,24 @@ export function initWorkoutPick(d, S) {
       list.splice(0, list.length, ...shown);
       if (!list.length) { $('wk-list').innerHTML = '<p class="small">Geen workouts met deze filters.</p>'; return; }
     }
-    const tag = (w) => { const f = WK_FOCUS[focusOf(w)]; return f ? `${f.icon} ${esc(f.name)}${w.id.startsWith('u-') ? ' · eigen' : w.id.startsWith('k-') ? ' · uit Koerstraining' : ''}` : ''; };
     $('wk-list').innerHTML = list.map((w) => `<button class="wk-card${w.id === sel.wk ? ' sel' : ''}" data-id="${esc(w.id)}"><b>${esc(w.name)}</b><canvas width="420" height="80"></canvas>
-      <span class="kt-st">${clock(w.total)} · TSS ${Math.round(plannedTss(w, P.ftp))}${w.unit === 'w' ? ' · vaste watts' : ''}${game ? ` · 🏁 na ${clock(raceEnd(w, P.ftp).t)}` : ''}</span>
+      <span class="kt-st">${stats(w, game)}</span>
       <span class="kt-role">${tag(w)}</span>${w.desc ? `<span>${esc(w.desc).slice(0, 90)}</span>` : ''}
       ${w.id.startsWith('u-') ? `<span class="ghost del" data-del="${esc(w.id)}" role="button" aria-label="${esc(w.name)} verwijderen">✕</span>` : ''}</button>`).join('');
     [...$('wk-list').querySelectorAll('canvas')].forEach((cv, i) => drawWorkout(cv, list[i], game ? { finish: raceEnd(list[i], P.ftp).t } : {}));
   }
+  const tag = (w) => { const f = WK_FOCUS[focusOf(w)]; return f ? `${f.icon} ${esc(f.name)}${w.id.startsWith('u-') ? ' · eigen' : ''}` : ''; };
+  const stats = (w, game) => `${clock(w.total)} · TSS ${Math.round(plannedTss(w, P.ftp))}${w.unit === 'w' ? ' · vaste watts' : ''}${game ? ` · 🏁 na ${clock(raceEnd(w, P.ftp).t)}` : ''}`;
+  function renderDetail(w, game) {
+    $('wk-title').textContent = w ? w.name : 'De host kiest nog een workout…';
+    for (const id of ['wk-tag', 'wk-stats', 'wk-desc', 'wk-prof']) $(id).classList.toggle('hidden', !w);
+    if (!w) return;
+    $('wk-tag').innerHTML = tag(w);
+    $('wk-stats').textContent = stats(w, game);
+    $('wk-desc').textContent = w.desc || '';
+    drawWorkout($('wk-prof'), w, { ftpLine: true, ...(game ? { finish: raceEnd(w, P.ftp).t } : {}) });
+  }
+  $('wk-back').onclick = () => { sel.wkStep = 'pick'; renderSetup(); };
   $('wk-len').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b) return; sel.wkLen = store.wkLen = +b.dataset.l; save(); renderWorkouts(); };
   $('wk-foc').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; sel.wkFoc = store.wkFoc = b.dataset.f || null; save(); renderWorkouts(); };
   $('wk-list').onclick = (e) => {
@@ -108,7 +142,7 @@ export function initWorkoutPick(d, S) {
       toast(`${w?.name || 'Workout'} verwijderd`); renderWorkouts(); return;
     }
     const c = e.target.closest('.wk-card');
-    if (c && !(S.room && !S.room.isHost)) { sel.wk = store.wkSel = c.dataset.id; save(); pushSettings(); }
+    if (c && !(S.room && !S.room.isHost)) { sel.wk = store.wkSel = c.dataset.id; sel.wkStep = 'detail'; save(); pushSettings(); }
   };
   async function importFiles(files) {
     const ok = [], bad = [];

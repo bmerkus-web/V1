@@ -95,12 +95,20 @@
       </div>
     </div>
     <div id="wk-box" class="card hidden">
+      <div id="wk-pick">
       <div class="seg" id="wk-len" role="radiogroup" aria-label="Lengte"></div>
       <div class="kt-foc" id="wk-foc"></div>
       <div id="wk-list" class="wk-list"></div>
       <div class="row"><button id="wk-import" class="ghost">📂 Workout importeren</button><span class="small">.zwo (Zwift), .erg of .mrc – of sleep het bestand hierheen</span>
         <input id="wk-file" type="file" accept=".zwo,.erg,.mrc,.xml,.txt" multiple hidden></div>
       <p class="small" id="wk-msg"></p>
+      </div>
+      <div id="wk-detail">
+      <div class="row"><button id="wk-back" class="ghost">‹ Andere workout</button></div>
+      <div class="wk-head"><h3 id="wk-title"></h3><span class="kt-role" id="wk-tag"></span></div>
+      <canvas id="wk-prof" width="900" height="170"></canvas>
+      <span class="kt-st" id="wk-stats"></span>
+      <p class="small" id="wk-desc"></p>
       <div id="ramp-box" class="hidden">
         <div class="row"><label>👤 Je schaduw rijdt op <select id="o-shadow" aria-label="Schaduw"></select></label><input id="o-shadow-w" type="number" min="80" max="600" step="5" class="hidden" aria-label="Eigen FTP voor je schaduw"></div>
         <p class="small" id="ramp-note"></p>
@@ -112,6 +120,7 @@
       </div>
       <p class="small" id="wk-mode-note"></p>
       <p class="small" id="wk-track-note">Kies hieronder een baan als decor. De baan loopt rondjes tot je workout klaar is.</p>
+      </div>
     </div>
     <div id="tracks" class="tracks"></div>
     <div id="team-box" class="card">
