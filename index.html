@@ -22,7 +22,7 @@
   <!-- welkom: alleen bij het openen van de app (arcade) -->
   <section id="s-welcome" class="screen hidden">
     <div class="wl-sky"></div><div class="wl-sun"></div><div class="wl-grid"></div><div class="wl-road"></div>
-    <div class="wl-riders"><span>🚴</span><span>🚴‍♀️</span><span>🚴</span></div>
+    <canvas id="wl-riders" class="wl-riders"></canvas>
     <div class="wl-hi"><div>1UP<b id="wl-name">NIEUW</b></div><div>NIVEAU<b id="wl-lvl">1</b></div></div>
     <div class="wl-center"><h1 class="logo wl-logo">WATT<span>BLITZ</span><i>⚡</i></h1><p class="wl-tag">TRAP HARD · STUUR SLIM · PAK DE POWER-UPS</p></div>
     <button id="b-press" class="wl-press">▶ TIK OM TE STARTEN</button>
@@ -33,14 +33,14 @@
     <div id="home-rider" class="home-step hidden">
       <div class="steps"><i class="on"></i><i></i><i></i></div>
       <h2 class="step-h">Wie rijdt er?</h2>
-      <div class="card">
+      <div class="card rider-card"><canvas id="p-rider" aria-hidden="true"></canvas><div class="rider-fields">
         <label>Naam <input id="p-name" maxlength="14" autocomplete="off"></label>
         <div class="row"><span>Kleur</span><div id="p-colors" class="chips"></div></div>
         <label>FTP (watt) <input id="p-ftp" type="number" min="80" max="500" step="5"></label>
         <p class="small" id="p-eftp"></p>
         <label>Gewicht (kg) <input id="p-weight" type="number" min="40" max="150" step="1"></label>
         <p class="small" id="p-level"></p>
-      </div>
+      </div></div>
       <div class="menu"><button id="b-rider-next" class="big">Verder ›</button></div>
     </div>
     <!-- stap 2: apparaten (sturen met je telefoon voorop) -->
@@ -52,13 +52,17 @@
         <div class="card dev-card"><h2>🚴 Trainer</h2>
           <button id="b-trainer" class="dev"><b>Trainer</b><span id="st-trainer">Niet verbonden</span></button>
           <div class="live" id="lv-trainer"></div></div>
-        <div class="card dev-card"><h2>🎮 Sturen</h2>
-          <button id="b-remote" class="dev"><b>📲 Telefoon als stuur</b><span id="st-remote">Uit</span></button>
-          <button id="b-gyro" class="dev hidden"><b>📱 Sturen met deze telefoon</b><span id="st-gyro">Uit</span></button>
-          <button id="b-sterzo" class="dev"><b>Sterzo</b><span id="st-sterzo">Niet verbonden</span></button>
-          <button id="b-pads" class="dev"><b>🎛️ Zwift-knoppen</b><span id="st-pads">Niet verbonden</span></button>
-          <button id="b-center" class="ghost hidden">Stuur recht zetten (C)</button>
-          <div class="steer-meter"><i id="lv-steer"></i></div></div>
+        <div class="card dev-card"><h2>🎮 Sturen en knoppen</h2>
+          <!-- de meest logische keuze staat bovenaan (telefoon: deze telefoon; tablet of laptop: je telefoon als afstandsbediening), de rest eronder -->
+          <div id="steer-main"></div>
+          <div class="steer-meter"><i id="lv-steer"></i></div>
+          <details id="steer-more"><summary>Overige stuur- en knopopties</summary><div class="steer-list">
+            <button id="b-remote" class="dev"><b>📲 Telefoon als afstandsbediening</b><span id="st-remote">Uit</span></button>
+            <button id="b-gyro" class="dev hidden"><b>📱 Sturen met deze telefoon</b><span id="st-gyro">Uit</span></button>
+            <button id="b-sterzo" class="dev"><b>Sterzo</b><span id="st-sterzo">Niet verbonden</span></button>
+            <button id="b-pads" class="dev"><b>🎛️ Zwift-knoppen</b><span id="st-pads">Niet verbonden</span></button>
+          </div></details>
+          <button id="b-center" class="ghost hidden">Stuur recht zetten (C)</button></div>
         <div class="card dev-card"><h2>❤️ Hartslag</h2>
           <button id="b-hr" class="dev"><b>Hartslagmeter</b><span id="st-hr">Niet verbonden</span></button>
           <div class="live" id="lv-hr"></div></div>

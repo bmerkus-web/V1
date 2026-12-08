@@ -19,6 +19,7 @@ import { initWorkoutPick } from './workoutpick.js';
 import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
 import { changedFiles, fingerprint, shouldReload } from './update.js';
+import { riderShow } from './riderart.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
@@ -66,10 +67,16 @@ const POLKA_SVG = '<svg class="jersey" viewBox="0 0 32 28" aria-hidden="true"><d
 const CASS_SVG = '<svg class="jersey" viewBox="0 0 32 28" aria-hidden="true"><path d="M5 9l4-5h14l4 5v12l-4 4H9l-4-4z" fill="#ffc93c" stroke="#7a5a10" stroke-width="1.4"/><path d="M9 7h9l-2 4H8z" fill="#fff2b0"/><path d="M12 25l1-6 6-2 4 4" fill="none" stroke="#c98a12" stroke-width="1.2"/></svg>';
 const ICONS = { jersey: JERSEY_SVG, polka: POLKA_SVG, cass: CASS_SVG };
 
+// Renners uit het spel in de menu's: drie in V-formatie op het welkomstscherm (jij voorop), en jouw renner bij het kiezen.
+const otherCols = () => COLORS.filter((c) => c !== P.color);
+const wlShow = riderShow($('wl-riders'), (W, H) => [{ x: W / 2, y: H * 0.74, u: H * 0.17, color: P.color },
+  { x: W / 2 - H * 0.45, y: H * 0.98, u: H * 0.22, color: otherCols()[0] }, { x: W / 2 + H * 0.45, y: H * 0.98, u: H * 0.22, color: otherCols()[1] }]);
+const pShow = riderShow($('p-rider'), (W, H) => [{ x: W / 2, y: H * 0.95, u: H * 0.47, color: P.color }]);
 function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== 's-' + name);
   $('ui').scrollTop = 0;
   if (name === 'home') renderHome();
+  if (name === 'welcome') wlShow.start();
   if (name === 'profile') renderProfile();
   if (name === 'records') renderRecords();
   if (name === 'board') renderBoard();
@@ -92,6 +99,7 @@ let homeAt = P.onboarded ? 'menu' : 'rider';
 function homeStep(step) { homeAt = step; show('home'); }
 function renderHome() {
   for (const [id, st] of [['home-rider', 'rider'], ['home-dev', 'dev'], ['home-menu', 'menu']]) $(id).classList.toggle('hidden', homeAt !== st);
+  if (homeAt === 'rider') pShow.start();
   for (const el of document.querySelectorAll('#s-home .steps')) el.classList.toggle('hidden', !!P.onboarded);
   $('b-rider-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('b-dev-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
@@ -160,6 +168,9 @@ function devStatus() {
   $('b-remote').classList.toggle('on', remote.connected);
   $('st-remote').textContent = remote.connected ? `telefoon van ${remote.ctlName || 'je'} ✓${remote.steering ? '' : ' · alleen knoppen'}` : remote.listening ? `wacht op je telefoon · code ${remote.code}` : 'Uit';
   $('t-pedal').classList.toggle('on', !trainer.connected);
+  // Gebruik je een van de overige stuuropties, dan staat die lijst open.
+  const phoneMain = $('steer-main').contains($('b-gyro'));
+  if (sterzo.connected || pads.some((p) => p.connected) || (phoneMain ? remote.connected : gyro.on)) $('steer-more').open = true;
   // Menu: de apparaten als statuslampjes (tik = naar het koppelscherm).
   const chip = (on, t) => `<span class="${on ? 'on' : ''}">${t}</span>`;
   const rs = remote.connected && remote.steering, pd = pads.some((p) => p.connected);
@@ -317,6 +328,9 @@ $('b-center').onclick = () => centerSteer();
 function centerSteer(quiet) { if (sterzo.connected) sterzo.calibrate(); if (gyro.on) gyro.calibrate(); if (!quiet) toast('Stuur staat nu recht'); }
 // Sturen met de telefoon (vast op je stuur). Op een iPhone vraagt Safari eerst toestemming; dat moet vanuit een tik.
 $('b-gyro').classList.toggle('hidden', !(GyroSteer.available() && matchMedia('(pointer: coarse)').matches));
+// Sturen en knoppen: op een telefoon (klein aanraakscherm met bewegingssensor) bovenaan "sturen met deze telefoon",
+// op een tablet of laptop je telefoon als afstandsbediening. De rest staat onder "Overige stuur- en knopopties".
+$('steer-main').appendChild(!$('b-gyro').classList.contains('hidden') && Math.min(screen.width, screen.height) < 600 ? $('b-gyro') : $('b-remote'));
 $('b-gyro').onclick = async () => {
   audio.unlock();
   if (gyro.on) { gyro.stop(); P.gyro = false; save(); devStatus(); return; }
