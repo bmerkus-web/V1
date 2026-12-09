@@ -114,6 +114,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 ## Gedaan (recent)
 
+- 👤 Renner en Profiel samengevoegd (zelf): in het menu een duidelijke kaart met je renner en een knop "✏️ Profiel ›"; bovenaan het profiel pas je naam, kleur, FTP en gewicht aan (met je renner uit het spel), daaronder type, records en ritten. Losse Profiel-knop weg
 - 🕹️ Welkomstscherm (zelf): de twee buitenste renners rijden nu vlak achter de voorste, in de slipstream
 - 🕹️ Startscherm bijgeschaafd (zelf): drie renners uit het spel in V-formatie op het welkomstscherm (jij voorop), je eigen renner bij Renner die meekleurt met shirt en helm, en "Sturen en knoppen" met de logische keuze bovenaan (telefoon: sturen met deze telefoon; tablet/laptop: telefoon als afstandsbediening), de rest onder "Overige stuur- en knopopties"
 - 🕹️ Nieuw startscherm (zelf): arcade-welkom bij het openen (overal tikken), de eerste keer in stappen (renner → apparaten → menu), daarna meteen het menu met je renner en de apparaten als statuslampjes. Koppelscherm met drie kaarten (trainer, sturen met de telefoon voorop, hartslag), live watt/hartslag/stuurbolletje en tips voor de telefoon als stuur (vastzetten met houder of elastiekjes, iets glads onder je voorwiel). Eerder gekoppelde apparaten worden bij het openen vanzelf weer opgepakt (waar de browser dat kan) en de app herlaadt zelf na een update, alleen in het menu en zonder je verbinding kwijt te raken
