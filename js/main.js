@@ -77,7 +77,7 @@ function show(name) {
   $('ui').scrollTop = 0;
   if (name === 'home') renderHome();
   if (name === 'welcome') wlShow.start();
-  if (name === 'profile') renderProfile();
+  if (name === 'profile') { $('pf-edit').appendChild(document.querySelector('.rider-card')); fillRider(); pShow.start(); renderProfile(); } // profiel = je gegevens aanpassen + alles over je renner
   if (name === 'records') renderRecords();
   if (name === 'board') renderBoard();
 }
@@ -99,13 +99,17 @@ let homeAt = P.onboarded ? 'menu' : 'rider';
 function homeStep(step) { homeAt = step; show('home'); }
 function renderHome() {
   for (const [id, st] of [['home-rider', 'rider'], ['home-dev', 'dev'], ['home-menu', 'menu']]) $(id).classList.toggle('hidden', homeAt !== st);
-  if (homeAt === 'rider') pShow.start();
+  if (homeAt === 'rider') { $('home-rider').insertBefore(document.querySelector('.rider-card'), $('b-rider-next').parentElement); pShow.start(); }
   for (const el of document.querySelectorAll('#s-home .steps')) el.classList.toggle('hidden', !!P.onboarded);
   $('b-rider-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('b-dev-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('hm-name').textContent = P.name; $('hm-dot').style.background = P.color;
   $('hm-sub').textContent = `FTP ${P.ftp} W · ${P.weight} kg · level ${levelOf(store.stats.xp)}`;
   devStatus();
+  fillRider();
+}
+// De velden van je renner (bij de eerste keer in het startscherm, daarna bovenaan je profiel).
+function fillRider() {
   $('p-name').value = P.name;
   $('p-ftp').value = P.ftp;
   { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.'; }
@@ -118,11 +122,12 @@ function renderHome() {
     b.style.background = col;
     b.className = col === P.color ? 'sel' : '';
     b.setAttribute('aria-label', 'Kleur ' + col);
-    b.onclick = () => { P.color = col; save(); renderHome(); };
+    b.onclick = () => { P.color = col; save(); fillRider(); if (!$('s-profile').classList.contains('hidden')) renderProfile(); };
     $('p-colors').appendChild(b);
   }
-  devStatus();
 }
+// Op het profiel: na het aanpassen meteen W/kg, type en kop bijwerken.
+document.querySelector('.rider-card').addEventListener('change', () => { if (!$('s-profile').classList.contains('hidden')) renderProfile(); });
 $('p-name').onchange = (e) => { P.name = e.target.value.trim().slice(0, 14) || 'Renner'; save(); };
 $('p-weight').onchange = (e) => { P.weight = clamp(Math.round(+e.target.value) || 75, 40, 150); e.target.value = P.weight; save(); };
 // Je ingestelde FTP wijzigen en onthouden voor de grafiek op je profiel.
@@ -255,7 +260,6 @@ async function connect(dev, label) {
 $('b-trainer').onclick = () => connect(trainer, 'Trainer');
 $('b-rider-next').onclick = () => homeStep(P.onboarded ? 'menu' : 'dev');
 $('b-dev-next').onclick = () => { audio.unlock(); P.onboarded = true; save(); homeStep('menu'); };
-$('hm-name').parentElement.onclick = () => homeStep('rider');
 $('hm-status').onclick = () => homeStep('dev');
 // Koppelscherm: laat live zien dat het werkt (watt en cadans, hartslag, een stuurbolletje).
 setInterval(() => {
@@ -450,7 +454,7 @@ rcButton($('rc-gyro'), async () => {
 $('rc-stop').onclick = () => { rc.stop(); $('rc').classList.add('hidden'); rcWake?.release?.(); rcWake = null; show('home'); };
 
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
-$('b-profile').onclick = () => show('profile');
+$('b-me').onclick = () => show('profile');
 $('b-records').onclick = () => show('records');
 $('b-board').onclick = () => show('board');
 $('b-help').onclick = () => show('help');

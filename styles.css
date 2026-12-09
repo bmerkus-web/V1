@@ -573,8 +573,11 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .tips { border-color: rgba(255, 209, 102, .45); }
 .tips h2 { color: var(--gold); }
 .tips ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; }
-.hm-me { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; cursor: pointer; }
-.hm-me #hm-dot { width: 14px; height: 14px; border-radius: 50%; align-self: center; box-shadow: 0 0 10px currentColor; }
+.hm-me { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 560px; align-self: center; text-align: left; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.hm-me:hover { border-color: var(--cyan); }
+.hm-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hm-edit { flex: none; font-size: 14px; font-weight: 800; color: var(--cyan); border: 1px solid var(--cyan); border-radius: 999px; padding: 6px 12px; }
+.hm-me #hm-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
 .hm-me b { font-size: 22px; font-style: italic; } .hm-me small { color: var(--dim); }
 .hm-status { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; cursor: pointer; }
 .hm-status span { font-size: 14px; font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: rgba(0, 0, 0, .3); color: var(--dim); }
@@ -585,6 +588,13 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .rider-card { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 16px; align-items: center; }
 .rider-fields { display: flex; flex-direction: column; gap: 10px; }
 #p-rider { width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; background: radial-gradient(circle at 50% 70%, rgba(125, 249, 255, .12), transparent 70%); }
-@media (max-width: 520px) { .rider-card { grid-template-columns: 1fr; } #p-rider { max-width: 160px; justify-self: center; } }
+@media (max-width: 520px) { .rider-card { grid-template-columns: 96px 1fr; gap: 12px; } .rider-fields label { flex-wrap: wrap; } }
+/* op het profiel staat je level al in de kaart eronder */
+#s-profile #p-level { display: none; }
 #steer-more summary { cursor: pointer; color: var(--dim); font-size: 14px; padding: 4px 0; }
 .steer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.rider-fields { min-width: 0; }
+.rider-fields .row, .rider-fields .chips { flex-wrap: wrap; }
+.rider-fields input { min-width: 0; max-width: 100%; }
+/* op het profiel staat je renner al bovenaan: geen extra kleurstip */
+#pf-head .pf-dot { display: none; }
