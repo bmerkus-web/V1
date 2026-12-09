@@ -70,7 +70,7 @@ const ICONS = { jersey: JERSEY_SVG, polka: POLKA_SVG, cass: CASS_SVG };
 // Renners uit het spel in de menu's: drie in V-formatie op het welkomstscherm (jij voorop), en jouw renner bij het kiezen.
 const otherCols = () => COLORS.filter((c) => c !== P.color);
 const wlShow = riderShow($('wl-riders'), (W, H) => [{ x: W / 2, y: H * 0.74, u: H * 0.17, color: P.color },
-  { x: W / 2 - H * 0.45, y: H * 0.98, u: H * 0.22, color: otherCols()[0] }, { x: W / 2 + H * 0.45, y: H * 0.98, u: H * 0.22, color: otherCols()[1] }]);
+  { x: W / 2 - H * 0.2, y: H * 0.88, u: H * 0.19, color: otherCols()[0] }, { x: W / 2 + H * 0.2, y: H * 0.88, u: H * 0.19, color: otherCols()[1] }]); // vlak achter je, in je slipstream
 const pShow = riderShow($('p-rider'), (W, H) => [{ x: W / 2, y: H * 0.95, u: H * 0.47, color: P.color }]);
 function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== 's-' + name);
