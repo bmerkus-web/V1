@@ -18,9 +18,9 @@ export function bestPowers(power, efforts, kg) {
   return rows.filter(([, w]) => w > 0).map(([secs, w]) => ({ secs, w, wkg: Math.round((w / (kg || 75)) * 100) / 100 }));
 }
 
-// Een rit voor de lijst op je profiel (de laatste 30 blijven bewaard).
+// Een rit voor de lijst op je profiel (de laatste 60 blijven bewaard).
 export function addRideLog(list, ride) {
-  return [...(list || []), ride].slice(-30);
+  return [...(list || []), ride].slice(-60);
 }
 
 // Totalen: uren uit seconden, de rest staat al in je statistieken.

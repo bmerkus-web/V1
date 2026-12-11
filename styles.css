@@ -598,3 +598,6 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .rider-fields input { min-width: 0; max-width: 100%; }
 /* op het profiel staat je renner al bovenaan: geen extra kleurstip */
 #pf-head .pf-dot { display: none; }
+/* apparaten samenvoegen: code van het andere apparaat invullen */
+.sy-join { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 10px 0 4px; }
+.sy-join input { width: 110px; text-align: center; font-size: 22px; letter-spacing: 4px; font-weight: 800; text-transform: uppercase; }

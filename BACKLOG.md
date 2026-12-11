@@ -113,6 +113,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- 🔗 Apparaten samenvoegen (zelf): in Profiel › Je apparaten een code of QR-code om tablet, laptop en telefoon te koppelen, alleen bij dezelfde rennersnaam (een nieuw apparaat mag de naam overnemen). Ritten samen zonder dubbele (met apparaat erbij), records en spoken de snelste, beste vermogens het hoogst, eFTP over alle ritten, FTP-verloop samen, kleur/FTP/gewicht volgen de laatste wijziging. Totalen en level: per apparaat alleen ritten met trainer, opgeteld, nooit dubbel, ook via een derde apparaat. Daarna vanzelf bijgewerkt als je eigen telefoon als remote stuur verbindt (na de finish, niet midden in een rit)
 
 - 👤 Renner en Profiel samengevoegd (zelf): in het menu een duidelijke kaart met je renner en een knop "✏️ Profiel ›"; bovenaan het profiel pas je naam, kleur, FTP en gewicht aan (met je renner uit het spel), daaronder type, records en ritten. Losse Profiel-knop weg
 - 🕹️ Welkomstscherm (zelf): de twee buitenste renners rijden nu vlak achter de voorste, in de slipstream

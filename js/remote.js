@@ -12,7 +12,7 @@ export class RemoteHost {
   constructor() {
     this.code = null; this.listening = false; this.t = null;
     this.steerV = 0; this.steering = false; this.ctlName = ''; this.lastMsg = -1e9; this.range = 20;
-    this.onaction = () => {}; this.onstatus = () => {}; this.onconnect = () => {}; this.onlost = () => {};
+    this.onaction = () => {}; this.onstatus = () => {}; this.onconnect = () => {}; this.onlost = () => {}; this.onsync = () => {};
     this._was = false;
     setInterval(() => this._check(), 500);
   }
@@ -49,6 +49,7 @@ export class RemoteHost {
       if (typeof m.a === 'number') { const a = m.a, dead = 1.5; this.steerV = Math.abs(a) < dead ? 0 : Math.max(-1, Math.min(1, (a - Math.sign(a) * dead) / Math.max(4, this.range - dead))); }
       else this.steerV = Math.max(-1, Math.min(1, +m.v || 0)); if (this.steering !== !!m.g) { this.steering = !!m.g; this.onstatus(); } }
     else if (m.t === 'b' && REMOTE_ACTIONS.includes(m.a)) this.onaction(m.a);
+    else if (m.t === 'sy') this.onsync(m.p); // je eigen telefoon: profiel synchroniseren (zie sync.js)
     this._check();
   }
   _check() {
@@ -64,7 +65,7 @@ export class RemoteCtl {
   constructor(gyro) {
     this.gyro = gyro; this.code = null; this.t = null; this.on = false; this.useGyro = true;
     this.linked = false; this.lastState = -1e9; this.state = {};
-    this.onstate = () => {}; this.onstatus = () => {};
+    this.onstate = () => {}; this.onstatus = () => {}; this.onopen = () => {}; this.onsync = () => {};
     this._timer = null; this._lastSent = { v: null, at: 0 };
   }
   get connected() { return this.linked && performance.now() - this.lastState < 4000; }
@@ -79,9 +80,9 @@ export class RemoteCtl {
       let done = false;
       this.t?.close(); this.t = null; this.linked = false;
       const cb = {
-        open: () => { done = true; this.linked = true; this.lastState = performance.now(); this.t?.send(null, { t: 'hi', name: this.name }); this.onstatus(); resolve(); },
+        open: () => { done = true; this.linked = true; this.lastState = performance.now(); this.t?.send(null, { t: 'hi', name: this.name }); this.onopen(); this.onstatus(); resolve(); },
         peer: () => {},
-        data: (from, m) => { if (m?.t === 'st') { this.state = m; this.lastState = performance.now(); this.onstate(m); } },
+        data: (from, m) => { if (m?.t === 'st') { this.state = m; this.lastState = performance.now(); this.onstate(m); } else if (m?.t === 'sy') this.onsync(m.p); },
         gone: () => { this.linked = false; this.onstatus(); },
         error: (msg) => { if (!done) { done = true; reject(new Error(/niet gevonden/.test(msg) ? 'Geen game gevonden met deze code' : msg)); } else { this.linked = false; this.onstatus(); } },
         timeout: () => { if (!done) { done = true; reject(new Error('Geen game gevonden met deze code')); } },
@@ -100,5 +101,6 @@ export class RemoteCtl {
     if (a !== this._lastSent.a || now - this._lastSent.at > 300) { this.t?.send(null, { t: 's', v, a, g }); this._lastSent = { a, at: now }; }
   }
   press(a) { if (this.linked) this.t?.send(null, { t: 'b', a }); }
+  sendRaw(msg) { if (this.linked) this.t?.send(null, msg); }
   stop() { this.on = false; clearInterval(this._timer); this.t?.close(); this.t = null; this.linked = false; this.onstatus(); }
 }

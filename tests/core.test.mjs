@@ -1993,7 +1993,7 @@ test('Profiel: FTP-verloop, beste vermogens en ritlijst', async () => {
   assert.deepEqual(ftpSeries([]), []);
   const b = bestPowers({ 5: { w: 800 }, 300: { w: 300 } }, eff, 80);
   assert.deepEqual(b.map((x) => [x.secs, x.w, x.wkg]), [[5, 800, 10], [300, 300, 3.75], [1200, 210, 2.63]]);
-  assert.equal(addRideLog(Array.from({ length: 30 }, (_, i) => ({ i })), { i: 99 }).length, 30);
+  assert.equal(addRideLog(Array.from({ length: 60 }, (_, i) => ({ i })), { i: 99 }).length, 60);
   assert.equal(totals({ km: 12, hm: 340.6, secs: 5400, races: 3, wins: 1, xp: 90 }).hm, 341);
   assert.equal(totals({ km: 12, secs: 5400 }).hours, 1.5);
 });
@@ -2358,4 +2358,111 @@ test('Update: alleen herladen als je niet actief bent en geen verbinding kwijtra
   assert.equal(shouldReload({ ...idle, bleConnected: true, canResume: true }), true);
   assert.deepEqual(changedFiles({ a: '1', b: '2' }, { a: '1', b: '3' }), ['b']);
   assert.deepEqual(changedFiles({ a: '1' }, { a: '1', c: null }), [], 'onbekend is geen wijziging');
+});
+
+// ---------- profiel synchroniseren tussen eigen apparaten ----------
+const mkStore = (o = {}) => ({
+  profile: { name: 'Anna', color: '#ff3fa4', ftp: 200, weight: 75, at: {} },
+  pr: { real: {}, demo: {} }, power: {}, stats: { km: 0, races: 0, wins: 0, xp: 0, hm: 0, secs: 0 },
+  rides: [], efforts: [], ftpLog: [], board: {}, pid: 'r' + Math.random().toString(36).slice(2, 8), ...o,
+});
+
+test('Sync: alleen koppelen bij dezelfde naam (niet de standaardnaam)', async () => {
+  const { ensureSync, payload, merge } = await import('../js/sync.js');
+  const a = ensureSync(mkStore(), 'iPad'), b = ensureSync(mkStore({ profile: { name: 'Test', color: '#39ffb0', ftp: 250, weight: 70, at: {} } }), 'iPhone');
+  const r = merge(a, payload(b), { pair: true });
+  assert.equal(r.ok, false); assert.equal(r.why, 'name'); assert.equal(r.name, 'Test');
+  assert.equal(a.sync.gid, null, 'niets veranderd');
+  assert.equal(a.profile.ftp, 200);
+  b.profile.name = ' anna '; assert.equal(merge(a, payload(b), { pair: true }).ok, true, 'hoofdletters en spaties maken niet uit');
+  const c = ensureSync(mkStore({ profile: { name: 'Renner', color: '#ff3fa4', ftp: 200, weight: 75, at: {} } })), d = ensureSync(mkStore({ profile: { name: 'Renner', color: '#ff3fa4', ftp: 200, weight: 75, at: {} } }));
+  assert.equal(merge(c, payload(d), { pair: true }).why, 'name', 'twee keer "Renner" is geen bewijs');
+});
+
+test('Sync: automatisch alleen binnen je groep; koppelen maakt één groep', async () => {
+  const { ensureSync, payload, merge } = await import('../js/sync.js');
+  const a = ensureSync(mkStore()), b = ensureSync(mkStore());
+  assert.equal(merge(a, payload(b)).why, 'group', 'zonder koppeling geen automatische sync');
+  assert.ok(merge(a, payload(b), { pair: true }).ok);
+  assert.ok(merge(b, payload(a), { pair: true }).ok);
+  assert.ok(a.sync.gid && a.sync.gid === b.sync.gid);
+  assert.equal(a.pid, b.pid, 'één renner-id');
+  assert.ok(merge(a, payload(b)).ok, 'daarna gaat het vanzelf');
+  assert.equal(merge(a, payload(a), { pair: true }).why, 'self');
+});
+
+test('Sync: ritten samen zonder dubbele; alleen echte ritten gaan mee; met apparaat', async () => {
+  const { ensureSync, payload, merge } = await import('../js/sync.js');
+  const a = ensureSync(mkStore(), 'Mozilla (iPad)'), b = ensureSync(mkStore(), 'Mozilla (Windows NT)');
+  a.rides = [{ date: 1000, track: 'Ring', secs: 600, avgP: 200, rank: 1, n: 4, real: true }];
+  b.rides = [{ date: 2000, track: 'Dijk', secs: 900, avgP: 210, rank: 0, n: 1, real: true }, { date: 3000, track: 'Demo', secs: 60, avgP: 100, rank: 0, n: 1, real: false }];
+  assert.equal(merge(a, payload(b), { pair: true }).added.rides, 1);
+  assert.equal(merge(b, payload(a), { pair: true }).added.rides, 1);
+  assert.equal(merge(a, payload(b)).added.rides, 0, 'nog een keer: niets dubbel');
+  assert.deepEqual(a.rides.map((r) => r.date), [1000, 2000]);
+  assert.equal(a.rides[1].dev, 'Windows-pc');
+  assert.deepEqual(b.rides.map((r) => r.date), [1000, 2000, 3000], 'je eigen demo-rit blijft bij jou');
+});
+
+test('Sync: records de snelste (met het spook van die rit), vermogens het hoogst, eFTP over alles', async () => {
+  const { ensureSync, payload, merge } = await import('../js/sync.js');
+  const { estimate } = await import('../js/ftp.js');
+  const now = Date.now(), a = ensureSync(mkStore()), b = ensureSync(mkStore());
+  a.pr.real = { 'ring|lap': { t: 60, date: 1 }, 'ring|lapghost': { t: 60, s: ['a'] }, 'ring|race|3': { t: 300, date: 1 }, 'ring|ghost|3': { d: 'A' } };
+  b.pr.real = { 'ring|lap': { t: 58, date: 2 }, 'ring|lapghost': { t: 58, s: ['b'] }, 'ring|race|3': { t: 310, date: 2 }, 'ring|ghost|3': { d: 'B' }, 'dijk|tt|1': { t: 400, date: 2 }, 'dijk|ttghost|1': { d: 'B2' } };
+  a.power = { 5: { w: 900, date: 1 }, 60: { w: 400, date: 1 } };
+  b.power = { 5: { w: 850, date: 2 }, 60: { w: 450, date: 2 } };
+  a.efforts = [{ date: now - 2e6, best: { 1200: 250 } }];
+  b.efforts = [{ date: now - 1e6, best: { 1200: 270 } }];
+  merge(a, payload(b), { pair: true });
+  assert.equal(a.pr.real['ring|lap'].t, 58); assert.deepEqual(a.pr.real['ring|lapghost'].s, ['b']);
+  assert.equal(a.pr.real['ring|race|3'].t, 300); assert.equal(a.pr.real['ring|ghost|3'].d, 'A', 'eigen spook bij eigen snelste race');
+  assert.equal(a.pr.real['dijk|ttghost|1'].d, 'B2');
+  assert.equal(a.power[5].w, 900); assert.equal(a.power[60].w, 450);
+  assert.equal(a.efforts.length, 2);
+  assert.equal(estimate(a.efforts).ftp, Math.round(0.95 * 270));
+});
+
+test('Sync: kleur, FTP en gewicht volgen de laatste wijziging; FTP-verloop samen', async () => {
+  const { ensureSync, payload, merge } = await import('../js/sync.js');
+  const a = ensureSync(mkStore()), b = ensureSync(mkStore());
+  a.profile.ftp = 230; a.profile.at.ftp = 200; a.ftpLog = [{ date: 200, ftp: 230 }];
+  b.profile.ftp = 240; b.profile.at.ftp = 100; b.profile.weight = 72; b.profile.at.weight = 300; b.ftpLog = [{ date: 100, ftp: 240 }];
+  merge(a, payload(b), { pair: true }); merge(b, payload(a), { pair: true });
+  for (const s of [a, b]) { assert.equal(s.profile.ftp, 230); assert.equal(s.profile.weight, 72); assert.deepEqual(s.ftpLog.map((e) => e.date), [100, 200]); }
+});
+
+test('Sync: totalen tellen per apparaat alleen echte ritten, nooit dubbel, ook via een derde', async () => {
+  const { ensureSync, payload, merge, addStats, groupTotals } = await import('../js/sync.js');
+  const tab = ensureSync(mkStore()), lap = ensureSync(mkStore()), tel = ensureSync(mkStore());
+  addStats(tab, { km: 20, xp: 100, races: 1 }, true);
+  addStats(lap, { km: 10, xp: 50 }, true);
+  addStats(tel, { km: 5, xp: 30, races: 2 }, false);
+  assert.equal(groupTotals(tel).xp, 30, 'los: alles van dit apparaat, zoals altijd');
+  merge(tab, payload(lap), { pair: true }); merge(lap, payload(tab), { pair: true });
+  merge(tab, payload(tel), { pair: true }); merge(tel, payload(tab), { pair: true });
+  merge(tab, payload(lap)); merge(lap, payload(tab));
+  for (const s of [tab, lap, tel]) { const t = groupTotals(s); assert.equal(t.km, 30); assert.equal(t.xp, 150); assert.equal(t.races, 1); }
+  addStats(lap, { km: 1, xp: 5 }, true);
+  merge(tab, payload(lap)); merge(tab, payload(lap));
+  assert.equal(groupTotals(tab).xp, 155, 'twee keer synchroniseren telt niet dubbel');
+  merge(tel, payload(tab));
+  assert.equal(groupTotals(tel).xp, 155, 'de laptop komt via de tablet bij de telefoon');
+});
+
+test('Sync: bestaande totalen tellen als echt alleen als het apparaat met een trainer reed', async () => {
+  const { ensureSync } = await import('../js/sync.js');
+  const demo = ensureSync(mkStore({ stats: { km: 40, races: 3, wins: 1, xp: 300, hm: 0, secs: 0 }, rides: [{ date: 1, secs: 5 }] }));
+  assert.equal(demo.statsReal.xp, 0); assert.equal(demo.rides[0].real, false);
+  const kickr = ensureSync(mkStore({ stats: { km: 40, races: 3, wins: 1, xp: 300, hm: 0, secs: 0 }, efforts: [{ date: 1, best: { 60: 300 } }], rides: [{ date: 1, secs: 5 }] }));
+  assert.equal(kickr.statsReal.xp, 300); assert.equal(kickr.rides[0].real, true);
+});
+
+test('Sync: rommel van buiten wordt genegeerd', async () => {
+  const { ensureSync, payload, merge } = await import('../js/sync.js');
+  const a = ensureSync(mkStore()), b = ensureSync(mkStore()), p = payload(b);
+  p.rides = [null, { date: 'x' }, { date: 5, secs: 1e9, avgP: -3 }]; p.power = { 5: { w: 1e9 } }; p.profile = { ftp: 'veel', at: { ftp: 9e9 } };
+  assert.ok(merge(a, p, { pair: true }).ok);
+  assert.equal(a.rides.length, 1); assert.equal(a.rides[0].secs, 0); assert.equal(a.power[5], undefined); assert.equal(a.profile.ftp, 200);
+  assert.equal(merge(a, null).ok, false); assert.equal(merge(a, { v: 2 }).ok, false);
 });
