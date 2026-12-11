@@ -113,6 +113,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- 📱 iPhone op volledig scherm (zelf): het menu blijft onder de klok en batterij en loopt door tot de onderrand (geen donkere strook meer)
 - 🏷️ Bèta-label op het logo (zelf): een kleine roze sticker op de Z, schuin tegen de bliksem; op het welkomstscherm en in het menu
 - 🔗 Apparaten samenvoegen (zelf): in Profiel › Je apparaten een code of QR-code om tablet, laptop en telefoon te koppelen, alleen bij dezelfde rennersnaam (een nieuw apparaat mag de naam overnemen). Ritten samen zonder dubbele (met apparaat erbij), records en spoken de snelste, beste vermogens het hoogst, eFTP over alle ritten, FTP-verloop samen, kleur/FTP/gewicht volgen de laatste wijziging. Totalen en level: per apparaat alleen ritten met trainer, opgeteld, nooit dubbel, ook via een derde apparaat. Daarna vanzelf bijgewerkt als je eigen telefoon als remote stuur verbindt (na de finish, niet midden in een rit)
 

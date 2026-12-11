@@ -11,9 +11,13 @@ input { -webkit-user-select: text; user-select: text; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* ---------- menu ---------- */
-#ui { position: fixed; inset: 0; overflow-y: auto; padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+#ui { position: fixed; inset: 0; overflow-y: auto; padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 6px)); padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: radial-gradient(ellipse at 50% 0%, rgba(255, 63, 164, .25), transparent 60%), linear-gradient(#12032e, #1d0a45 60%, #0a2a3a); }
 #ui.ingame { display: none; }
+/* iPhone op volledig scherm (beginscherm-app): de pagina is soms een statusbalk te kort, waardoor er onderaan een
+   donkere strook bleef. Het menu loopt daarom tot de echte onderrand van het scherm. */
+@media (display-mode: standalone), (display-mode: fullscreen) { @supports (height: 100lvh) { #ui { bottom: auto; min-height: 100%; height: 100lvh; } } }
+html { background: #0a2a3a; }
 .screen { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px; }
 .logo { font-size: clamp(44px, 9vw, 86px); font-weight: 900; font-style: italic; letter-spacing: -2px; margin: 10px 0 0; text-align: center;
   text-shadow: 0 0 24px rgba(255, 63, 164, .8), 4px 4px 0 #6a2bff; }
