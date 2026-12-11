@@ -7,6 +7,7 @@ import { boardKeys, boardRows } from './board.js';
 import { estimate } from './ftp.js';
 import { fmtTime } from './util.js';
 import { TRACK_DEFS } from './track.js';
+import { groupTotals, linked } from './sync.js';
 
 const NAMES = { 5: '5 s', 60: '1 min', 300: '5 min', 1200: '20 min' };
 const fmtDate = (t) => new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
@@ -36,7 +37,7 @@ function drawFtp(cv, series, log, ftp) {
 }
 
 export function renderProfile() {
-  const P = store.profile, s = store.stats, t = totals(s), e = estimate(store.efforts), series = ftpSeries(store.efforts);
+  const P = store.profile, s = groupTotals(store), t = totals(s), e = estimate(store.efforts), series = ftpSeries(store.efforts);
   const lvl = levelOf(s.xp), next = 60 * lvl * lvl, prev = 60 * (lvl - 1) * (lvl - 1), pct = Math.round(((s.xp - prev) / (next - prev)) * 100);
   $('pf-head').innerHTML = `<i class="pf-dot" style="background:${esc(P.color)}"></i><div><b>${esc(P.name)}${riderType(store.power, P.ftp, P.weight) ? `<i class="pf-icon" title="${riderType(store.power, P.ftp, P.weight).name}">${TYPE_ICON[riderType(store.power, P.ftp, P.weight).id]()}</i>` : ''}</b><span><b class="pf-title">${titleOf(lvl)}</b> · level ${lvl} · ${s.xp} XP</span><div class="pf-xp"><i style="width:${pct}%"></i></div></div>`;
   $('pf-now').innerHTML = [tile(`${(P.ftp / P.weight).toFixed(2)}`, 'W/kg'), tile(e ? `${e.ftp} W` : '–', 'eFTP')].join(''); // FTP en gewicht pas je hierboven aan
@@ -58,5 +59,10 @@ export function renderProfile() {
     + (laps.length ? `<h3>Beste ronde${ns === 'demo' ? ' (demo)' : ''}</h3><ul class="pf-list">${laps.map(([n, t]) => `<li>${esc(n)}<span>${fmtTime(t)}</span></li>`).join('')}</ul>` : '')
     + (f ? `<h3>Uit je ritten</h3><ul class="pf-list"><li>Favoriete baan<span>${esc(f.fav)}</span></li><li>Langste rit<span>${clock(f.longest.secs)} · ${esc(f.longest.track)}</span></li><li>Hoogste gemiddelde<span>${f.bestAvg.avgP} W · ${esc(f.bestAvg.track)}</span></li></ul>` : '');
   const rides = (store.rides || []).slice().reverse().slice(0, 10);
-  $('pf-rides').innerHTML = rides.length ? rides.map((r) => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.track)}</td><td>${clock(r.secs)}</td><td>${r.avgP} W</td><td>${r.rank ? `${r.rank}/${r.n}` : '–'}</td></tr>`).join('') : '<tr><td class="small">Je ritten verschijnen hier vanaf nu.</td></tr>';
+  const devs = linked(store), dev = (r) => (devs.length ? `<td class="small">${esc(r.dev || store.dev.label)}</td>` : '');
+  $('pf-rides').innerHTML = rides.length ? rides.map((r) => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.track)}</td>${dev(r)}<td>${clock(r.secs)}</td><td>${r.avgP} W</td><td>${r.rank ? `${r.rank}/${r.n}` : '–'}</td></tr>`).join('') : '<tr><td class="small">Je ritten verschijnen hier vanaf nu.</td></tr>';
+  // je apparaten: dit apparaat en de gekoppelde, met wanneer je ze het laatst samen had
+  const ago = (t) => { const m = (Date.now() - t) / 60e3; return m < 2 ? 'net' : m < 90 ? `${Math.round(m)} min geleden` : m < 36 * 60 ? `${Math.round(m / 60)} uur geleden` : fmtDate(t); };
+  $('pf-devs').innerHTML = `<ul class="pf-list"><li>📍 ${esc(store.dev.label)}<span>dit apparaat</span></li>${devs.map((d) => `<li>🔗 ${esc(d.label)}<span>${d.seen ? ago(d.seen) : d.upd ? 'via een ander apparaat' : ''}</span></li>`).join('')}</ul>`
+    + (devs.length ? '<p class="small">Totalen en level tellen alleen ritten met een trainer, van al je apparaten samen.</p>' : '<p class="small">Rij je ook op een ander apparaat? Voeg ze samen: ritten, records en XP tellen dan op beide.</p>');
 }

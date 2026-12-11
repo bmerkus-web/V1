@@ -5,6 +5,7 @@ import { SEG, ROAD_W, GUTTER } from './track.js';
 import { stepSpeed, fxMask, REF_FTP, REF_KG, FX } from './physics.js';
 import { clamp, mod, lerp, mulberry, fmtTime, fmtDelta } from './util.js';
 import { addRideLog } from './profile.js';
+import { addStats } from './sync.js';
 import { submitTime, getTime, setGhost, getGhost, submitPower, store, saveLater } from './storage.js';
 import { at as wkAt, targetW } from './workout.js';
 
@@ -672,15 +673,13 @@ export class Race {
         if (res.isPR) setGhost(this.ns, `${id}|${kind === 'race' ? 'ghost' : kind + 'ghost'}|${this.laps}`, { d: this.rec });
       }
       this.state = 'done';
-      const s = store.stats;
-      s.km += this.courseLen / 1000; s.races++;
       // Voor je profiel: hoogtemeters, tijd en een regel in je ritlijst (alleen het stuk sinds de vorige etappe)
       const hm = (this.stats.hm || 0) - (this._hmLogged || 0), secs = this.stats.secs.length - (this._secLogged || 0);
       this._hmLogged = this.stats.hm || 0; this._secLogged = this.stats.secs.length;
-      s.hm = (s.hm || 0) + hm; s.secs = (s.secs || 0) + secs;
-      store.rides = addRideLog(store.rides, { date: Date.now(), track: this.track.name, secs, avgP: Math.round(this.stats.n ? this.stats.sumP / this.stats.n : 0), rank: this.riders.length > 1 ? me.rank : 0, n: this.riders.length });
-      if (me.rank === 1 && this.riders.length > 1) s.wins++;
-      s.xp += Math.round(this.courseLen / 100 + (this.riders.length - me.rank) * 15 + this.prs.length * 10);
+      const real = this.ns === 'real';
+      store.rides = addRideLog(store.rides, { date: Date.now(), track: this.track.name, secs, avgP: Math.round(this.stats.n ? this.stats.sumP / this.stats.n : 0), rank: this.riders.length > 1 ? me.rank : 0, n: this.riders.length, real });
+      // alleen een rit met trainer telt mee in de totalen die je apparaten delen
+      addStats(store, { km: this.courseLen / 1000, races: 1, hm, secs, wins: me.rank === 1 && this.riders.length > 1 ? 1 : 0, xp: Math.round(this.courseLen / 100 + (this.riders.length - me.rank) * 15 + this.prs.length * 10) }, real);
       this.savePower();
       saveLater();
       this.emit('finish');

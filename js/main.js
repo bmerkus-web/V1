@@ -12,8 +12,9 @@ import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
 import { renderProfile } from './profilepage.js';
 import { addFtpLog } from './profile.js';
+import { ensureSync, addStats, groupTotals, payload as syncPayload, merge as syncMerge, linked } from './sync.js';
 import { store, save, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } from './storage.js';
-import { Room, makeCode } from './net.js';
+import { Room, makeCode, openLink } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
 import { initKoersPick } from './koerspick.js';
@@ -34,6 +35,7 @@ import { BUILTIN, parseWorkout, loadWorkouts, saveWorkouts, at as wkAt, targetW,
 const setText = (el, v) => { v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } };
 const setHTML = (el, v) => { if (el._v !== v) { el._v = v; el.innerHTML = v; } };
 const P = store.profile;
+ensureSync(store, navigator.userAgent, navigator.maxTouchPoints); // je apparaten samen: zie sync.js
 const trainer = new Trainer();
 const sterzo = new Sterzo();
 const hrm = new HeartRate();
@@ -104,7 +106,7 @@ function renderHome() {
   $('b-rider-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('b-dev-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('hm-name').textContent = P.name; $('hm-dot').style.background = P.color;
-  $('hm-sub').textContent = `FTP ${P.ftp} W · ${P.weight} kg · level ${levelOf(store.stats.xp)}`;
+  $('hm-sub').textContent = `FTP ${P.ftp} W · ${P.weight} kg · level ${levelOf(groupTotals(store).xp)}`;
   devStatus();
   fillRider();
 }
@@ -114,7 +116,7 @@ function fillRider() {
   $('p-ftp').value = P.ftp;
   { const e = estimate(store.efforts); $('p-eftp').innerHTML = e ? `Geschat uit je ritten (eFTP): <b>${e.ftp} W</b> · ${esc(e.src)} · ${new Date(e.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}` : 'eFTP: na een paar ritten met je trainer schat de game je FTP.'; }
   $('p-weight').value = P.weight;
-  const s = store.stats;
+  const s = groupTotals(store);
   $('p-level').textContent = `${titleOf(levelOf(s.xp))} · level ${levelOf(s.xp)} · ${s.km.toFixed(1)} km · ${s.races} races · ${s.wins} gewonnen`;
   $('p-colors').innerHTML = '';
   for (const col of COLORS) {
@@ -122,16 +124,16 @@ function fillRider() {
     b.style.background = col;
     b.className = col === P.color ? 'sel' : '';
     b.setAttribute('aria-label', 'Kleur ' + col);
-    b.onclick = () => { P.color = col; save(); fillRider(); if (!$('s-profile').classList.contains('hidden')) renderProfile(); };
+    b.onclick = () => { P.color = col; P.at.color = Date.now(); save(); fillRider(); if (!$('s-profile').classList.contains('hidden')) renderProfile(); };
     $('p-colors').appendChild(b);
   }
 }
 // Op het profiel: na het aanpassen meteen W/kg, type en kop bijwerken.
 document.querySelector('.rider-card').addEventListener('change', () => { if (!$('s-profile').classList.contains('hidden')) renderProfile(); });
 $('p-name').onchange = (e) => { P.name = e.target.value.trim().slice(0, 14) || 'Renner'; save(); };
-$('p-weight').onchange = (e) => { P.weight = clamp(Math.round(+e.target.value) || 75, 40, 150); e.target.value = P.weight; save(); };
+$('p-weight').onchange = (e) => { P.weight = clamp(Math.round(+e.target.value) || 75, 40, 150); P.at.weight = Date.now(); e.target.value = P.weight; save(); };
 // Je ingestelde FTP wijzigen en onthouden voor de grafiek op je profiel.
-const setFtp = (v) => { P.ftp = v; store.ftpLog = addFtpLog(store.ftpLog, v); };
+const setFtp = (v) => { P.ftp = v; P.at.ftp = Date.now(); store.ftpLog = addFtpLog(store.ftpLog, v); };
 store.ftpLog = addFtpLog(store.ftpLog, P.ftp);
 $('p-ftp').onchange = (e) => { setFtp(clamp(Math.round(+e.target.value) || 200, 80, 500)); e.target.value = P.ftp; save(); };
 
@@ -429,6 +431,86 @@ function rcRender() {
   $('rc-gyro').classList.toggle('off', !(rc.useGyro && gyro.on));
 }
 rc.onstate = rc.onstatus = () => { if (!$('rc').classList.contains('hidden')) rcRender(); };
+
+// ---------- je eigen apparaten samenvoegen (tablet, laptop, telefoon) ----------
+// Handmatig: het ene apparaat toont een code, het andere vult hem in. Daarna gaat het vanzelf als je eigen
+// telefoon als remote stuur verbindt. Alleen met dezelfde rennersnaam, zodat je nooit iemand anders binnenhaalt.
+let syncLink = null;
+const syncClose = () => { try { syncLink?.close(); } catch { /* al dicht */ } syncLink = null; };
+function syncRefresh() {
+  fillRider();
+  if (!$('s-profile').classList.contains('hidden')) renderProfile();
+  if (!$('s-home').classList.contains('hidden')) renderHome();
+}
+function syncShow(r, retry) {
+  const st = $('sy-st');
+  if (r.ok) { save(); syncRefresh(); audio.sfx('pr'); }
+  if (!st) return;
+  if (r.ok) { st.innerHTML = `✓ Samen met <b>${esc(r.other)}</b>${r.added.rides || r.added.records ? ` · +${r.added.rides} ritten · +${r.added.records} records` : ''}`; return; }
+  const fresh = r.why === 'name' && P.name === 'Renner' && r.name && r.name !== 'Renner';
+  st.innerHTML = '⚠️ ' + ({
+    name: r.name === 'Renner' ? 'Geef je renner op het andere apparaat eerst dezelfde naam.' : `Andere renner: <b>${esc(r.name || '?')}</b>. Gebruik op beide apparaten dezelfde naam.`,
+    self: 'Dat is de code van dit apparaat zelf.',
+  }[r.why] || 'Dat lukte niet. Probeer het nog eens.')
+    + (fresh && retry ? ` <button class="ghost" id="sy-iam">Ik ben ${esc(r.name)}</button>` : '');
+  if ($('sy-iam')) $('sy-iam').onclick = () => { P.name = r.name; save(); fillRider(); retry(); };
+}
+async function showSync(join = '') {
+  if (HOSTED) { toast('🔗 Samenvoegen werkt alleen op de website'); return; }
+  syncClose();
+  const code = makeCode(), url = `${location.origin}${location.pathname}#sync-${code}`;
+  overlay(`<h2>🔗 Apparaten samenvoegen</h2>
+    <p class="small" style="text-align:center">Op je andere apparaat: <b>Profiel › Samenvoegen</b> en vul deze code in, of scan de QR-code.</p>
+    <div id="sy-qr" class="rm-qr"></div><p style="text-align:center;margin:0"><b class="code">${code}</b></p>
+    <div class="sy-join"><input id="sy-code" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Code van je andere apparaat"><button id="sy-go">Verbinden</button></div>
+    <p class="small" id="sy-st" style="text-align:center">Ritten, records en XP komen samen. Alleen met dezelfde rennersnaam.</p>
+    <div class="menu"><button class="big" id="ov-close">Klaar</button></div>`);
+  $('ov-close').onclick = () => { syncClose(); hideOverlay(); };
+  $('sy-code').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); };
+  // dit apparaat wacht op het andere
+  const host = (from, m) => {
+    if (m?.t !== 'sync') return;
+    const r = syncMerge(store, m.p, { pair: true });
+    syncLink?.send(from, r.ok ? { t: 'sync', p: syncPayload(store) } : { t: 'sync-no', why: r.why, name: P.name });
+    syncShow(r);
+  };
+  openLink(code, true, { open() {}, peer() {}, data: host, gone() {}, timeout() {}, error() {} }).then((t) => { syncLink = t; }, () => {});
+  // of dit apparaat verbindt met de code van het andere
+  const go = () => {
+    const other = $('sy-code').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(other)) { $('sy-st').textContent = 'Vul de code van 4 letters van je andere apparaat in.'; return; }
+    if (other === code) { syncShow({ ok: false, why: 'self' }); return; }
+    $('sy-st').textContent = 'Verbinden…';
+    let link = null, done = false;
+    const end = (r) => { if (done) return; done = true; syncShow(r, go); setTimeout(() => link?.close(), 500); };
+    openLink(other, false, {
+      open: () => setTimeout(() => link?.send(null, { t: 'sync', p: syncPayload(store) }), 30),
+      peer() {}, gone() {},
+      data: (f, m) => { if (m?.t === 'sync') end(syncMerge(store, m.p, { pair: true })); else if (m?.t === 'sync-no') end({ ok: false, why: m.why, name: String(m.name || '').slice(0, 14) }); },
+      timeout: () => { if (!done) { done = true; $('sy-st').textContent = '⚠️ Geen apparaat gevonden met deze code.'; } },
+      error: (msg) => { if (!done) { done = true; $('sy-st').textContent = '⚠️ ' + (/niet gevonden/.test(msg) ? 'Geen apparaat gevonden met deze code.' : msg); } },
+    }).then((t) => { link = t; }, (e) => { $('sy-st').textContent = '⚠️ ' + errText(e); });
+  };
+  $('sy-go').onclick = go;
+  if (join) { $('sy-code').value = join.toUpperCase(); go(); }
+  try { const { qrcode } = await import('../vendor/qrcode.mjs'); const q = qrcode(0, 'M'); q.addData(url); q.make(); if ($('sy-qr')) $('sy-qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  catch { if ($('sy-qr')) $('sy-qr').remove(); }
+}
+$('b-sync').onclick = () => { audio.unlock(); showSync(); };
+// Vanzelf: je eigen telefoon verbindt als remote stuur. Niet midden in een rit; dan na de finish.
+let syncWait = null;
+function autoSync(p, reply) {
+  const r = syncMerge(store, p);
+  if (!r.ok) return;
+  save(); syncRefresh(); reply?.();
+  if (r.added.rides || r.added.records) toast(`🔗 Bijgewerkt met ${r.other}`);
+}
+if (!HOSTED) {
+  remote.onsync = (p) => { syncWait = p; };
+  setInterval(() => { if (syncWait && (!race || race.state === 'done')) { const p = syncWait; syncWait = null; autoSync(p, () => remote.send({ t: 'sy', p: syncPayload(store) })); } }, 1000);
+  rc.onopen = () => { if (store.sync.gid) rc.sendRaw({ t: 'sy', p: syncPayload(store) }); };
+  rc.onsync = (p) => autoSync(p);
+}
 function rcSteerLoop() {
   if ($('rc').classList.contains('hidden')) return;
   const on = rc.useGyro && gyro.on;
@@ -603,7 +685,7 @@ function renderSetup() {
 }
 // ---------- ploegen ----------
 const teamShape = () => { const m = /^(\d)x(\d)$/.exec(sel.teams || ''); return m && sel.mode === 'race' ? { n: +m[1], size: +m[2] } : null; };
-const humans = () => (room ? room.players : [{ id: 'p0', name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(store.stats.xp) }]);
+const humans = () => (room ? room.players : [{ id: 'p0', name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(groupTotals(store).xp) }]);
 // Wie zit in welke ploeg: gekozen ploeg als daar plek is, anders de kleinste ploeg. Iedereen even groot (bots vullen aan).
 function teamPlan(players) {
   const sh = teamShape();
@@ -766,7 +848,7 @@ $('b-ready').onclick = () => { if (!room || room.isHost) return; room.setReady(!
 $('b-host').onclick = async () => {
   audio.unlock();
   $('b-host').disabled = true;
-  room = new Room(makeCode(), true, { name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(store.stats.xp) });
+  room = new Room(makeCode(), true, { name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(groupTotals(store).xp) });
   try {
     await room.open();
     wireRoom();
@@ -781,7 +863,7 @@ $('b-dojoin').onclick = async () => {
   if (code.length !== 4) { $('j-msg').textContent = 'Vul de 4 letters van de kamercode in.'; return; }
   $('j-msg').textContent = 'Verbinden…';
   $('b-dojoin').disabled = true;
-  room = new Room(code, false, { name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(store.stats.xp) });
+  room = new Room(code, false, { name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(groupTotals(store).xp) });
   wireRoom();
   const r = room;
   r.onClosed = () => {};
@@ -1228,9 +1310,8 @@ function finishWorkout(partial = false) {
   wk.ended = true; wk.partial = partial;
   r.state = 'done'; r.ended = true; r.wkName = w.name; paused = false;
   hideOverlay();
-  const st = store.stats;
-  st.km += Math.max(0, r.stats.km || 0); st.xp += Math.round((log.length / 60) * 3);
-  if (wk.game && r.me.finished && r.riders.length > 1) { st.races++; if (r.me.rank === 1) st.wins++; }
+  const raced = wk.game && r.me.finished && r.riders.length > 1;
+  addStats(store, { km: Math.max(0, r.stats.km || 0), xp: Math.round((log.length / 60) * 3), races: raced ? 1 : 0, wins: raced && r.me.rank === 1 ? 1 : 0 }, r.ns === 'real');
   if (wk.ramp && !wk.rampDone && log.length > RAMP_WARM + 60) rampEnd(); // gestopt via het menu: toch een uitslag
   noteEfforts(r, log.map((e) => e.p), wk.rampRes);
   r.savePower(); save();
@@ -1658,12 +1739,13 @@ Object.assign(M, initKoersPick({ P, sel, pushSettings }, S));
 // Start: het welkomstscherm alleen bij het openen (niet na een automatische update, een kamerlink of de stuur-QR).
 const join = new URLSearchParams(location.search).get('join') || (/^#join-([a-z]{4})$/i.exec(location.hash) || [])[1];
 const rcCode = (/^#remote-([a-z]{4})$/i.exec(location.hash) || [])[1]; // QR-code van "telefoon als stuur"
+const syncCode = (/^#sync-([a-z]{4})$/i.exec(location.hash) || [])[1]; // QR-code van "apparaten samenvoegen"
 let updated = false;
 try { updated = sessionStorage.getItem('wb-updated') === '1'; sessionStorage.removeItem('wb-updated'); } catch {}
-if (updated || rcCode || join) show('home');
+if (updated || rcCode || join || syncCode) show('home');
 else {
   $('wl-name').textContent = P.onboarded ? P.name.toUpperCase() : 'NIEUW';
-  $('wl-lvl').textContent = levelOf(store.stats.xp);
+  $('wl-lvl').textContent = levelOf(groupTotals(store).xp);
   show('welcome');
 }
 $('s-welcome').onclick = () => { audio.unlock(); show('home'); }; // overal tikken mag
@@ -1697,6 +1779,7 @@ if (location.protocol === 'https:' && !rcCode) {
 }
 if (rcCode) { $('rc-code').value = rcCode.toUpperCase(); show('remote'); }
 if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); show('join'); }
+if (syncCode) { history.replaceState(null, '', location.pathname + location.search); show('profile'); showSync(syncCode); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (HOSTED) $('b-copy').textContent = 'Code kopiëren';
 window.__wb = { get race() { return race; }, get wk() { return wk; }, sel, trainer, sterzo, hrm, gyro, remote, rc, renderer, store }; // voor testen/debuggen
