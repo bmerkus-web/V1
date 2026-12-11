@@ -601,3 +601,6 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 /* apparaten samenvoegen: code van het andere apparaat invullen */
 .sy-join { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 10px 0 4px; }
 .sy-join input { width: 110px; text-align: center; font-size: 22px; letter-spacing: 4px; font-weight: 800; text-transform: uppercase; }
+/* bèta-sticker op de Z van het logo (groeit mee met het logo) */
+.logo span { position: relative; display: inline-block; }
+.logo .beta { position: absolute; top: 1.23em; right: -2.36em; transform: rotate(20deg); font: 900 .135em/1 system-ui, sans-serif; font-style: normal; letter-spacing: .12em; color: #0b0820; -webkit-text-fill-color: #0b0820; background: var(--pink, #ff3fa4); padding: .35em .6em; border-radius: .4em; box-shadow: 0 0 14px var(--pink, #ff3fa4), 0 0 0 2px #0b0820; text-shadow: none; white-space: nowrap; pointer-events: none; }
