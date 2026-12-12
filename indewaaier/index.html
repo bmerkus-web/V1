@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Watt Blitz × In de Waaier</title>
+<meta name="theme-color" content="#12032e">
+<style>html, body { margin: 0; height: 100%; background: #12032e; }</style>
+<script>
+  // Watt Blitz × In de Waaier: dezelfde game als op wattblitz.nl, als speciale editie (zie js/edition.js).
+  // We laden de gewone pagina en zetten er de editie en een basisadres (één map hoger) in.
+  fetch('../index.html', { cache: 'no-cache' }).then((r) => r.text()).then((html) => {
+    html = html.replace(/<head>/i, '<head><base href="../"><script>window.WB_EDITION = "indewaaier";<\/script>');
+    document.open(); document.write(html); document.close();
+  }).catch(() => { location.href = '../?ed=indewaaier'; });
+</script>
+</head>
+<body></body>
+</html>

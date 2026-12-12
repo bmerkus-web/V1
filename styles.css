@@ -621,3 +621,13 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .rate .thumbs button { font-size: 30px; padding: 6px 18px; background: rgba(255, 255, 255, .06); border: 1.5px solid var(--line); border-radius: 14px; }
 .rate .thumbs button.sel { border-color: var(--gold); background: rgba(255, 209, 102, .18); }
 #home-menu .logo .beta { pointer-events: auto; cursor: pointer; }
+/* speciale editie (bijv. In de Waaier): badge met het logo onder Watt Blitz, slotjes, toegang vragen */
+.ed-badge { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px auto 0; }
+.ed-badge span { font: 900 clamp(22px, 4vw, 34px)/1 system-ui, sans-serif; color: var(--text); text-shadow: 0 0 10px var(--pink); }
+.ed-badge img { height: clamp(54px, 10vw, 92px); border-radius: 8px; box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 197, 2, .55); transform: rotate(-3deg); }
+.ed-small img { height: 48px; }
+#home-menu .ed-small { margin: -4px auto 10px; }
+button.locked { opacity: .55; }
+.ac-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0; font-size: 14px; }
+.ac-row select { flex: 1; }
+.fb .fb-who + .ac-row + textarea { min-height: 70px; }

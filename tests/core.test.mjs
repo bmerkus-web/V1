@@ -2514,3 +2514,26 @@ test('Telling: welk parcours een rit gebruikt', async () => {
   assert.deepEqual(rideTracks({ plan: [{ track: 'polder' }, { track: 'kosmo' }, { track: 'polder' }] }), [{ id: 'polder' }, { id: 'kosmo' }], 'elke baan één keer');
   assert.deepEqual(rideTracks({ track: 'polder', koers: { def: { id: 'k-tempo', name: 'Tempo' } } }), [{ id: 'k-tempo', name: 'Tempo' }]);
 });
+
+test('Editie: In de Waaier heeft twee banen en zet zijn logo op reclameborden', async () => {
+  const { editionOf } = await import('../js/edition.js');
+  const { brand, ALL_TRACKS } = await import('../js/track.js');
+  const ed = editionOf('indewaaier');
+  assert.deepEqual(ed.tracks, ['polder', 'bos']);
+  assert.deepEqual(ed.locked, ['koers', 'workout']);
+  assert.equal(editionOf('onbekend'), null);
+  assert.equal(TRACK_DEFS.length, ALL_TRACKS.length, 'zonder editie alle banen');
+  const borden = (tr) => {
+    const all = [...tr.segs.flatMap((s) => s.sprites || []), ...(tr.free || [])];
+    return { ed: all.filter((s) => s.k === 'indewaaier').length, bb: all.filter((s) => s.k === 'billboard').length };
+  };
+  for (const id of ed.tracks) {
+    const vers = JSON.parse(JSON.stringify(getTrack(id)));
+    const voor = borden(vers);
+    assert.ok(voor.bb > 0, id + ' heeft reclameborden');
+    assert.equal(voor.ed, 0, 'volledige versie zonder editieborden');
+    const na = borden(brand(vers, ed));
+    assert.ok(na.ed > 0, id + ' krijgt editieborden');
+    assert.equal(na.ed + na.bb, voor.bb, 'evenveel borden');
+  }
+});

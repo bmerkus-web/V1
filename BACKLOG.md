@@ -113,6 +113,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-93 Special edition In de Waaier** (zelf, testversie): wattblitz.nl/indewaaier met alleen Neon Polder en Cross in het Bos, Koerstraining en Workout op slot, In de Waaier-reclameborden, logo bij het startscherm en een formulier om toegang tot de volledige versie te vragen. Zelfde opslag als de volledige versie, dus overstappen houdt alles. Tellingen onder /indewaaier/.
 - 📊 Telling solo of multiplayer (zelf): bij elke rit /spel/solo of /spel/multiplayer/<n>-spelers, plus /kamer/gemaakt en /kamer/meedoen
 - 📊 Telling per parcours (zelf): bij elke rit /parcours/<baan> (training: elke baan één keer; koerstraining: de koersbaan met lengte)
 - 💬 Feedback en anonieme telling (zelf): knop 💬 Feedback in het menu en tik op het bèta-label opent een formulier (idee, werkt niet, compliment; apparaat, browser en scherm gaan mee), via Formspree naar de mail. Na een rit af en toe (vanaf de 3e rit, hooguit eens per week) 👍/👎, bij 👎 een tekstvak. GoatCounter telt anoniem schermen, ritten per soort (start, klaar, gestopt; trainer of demo), duimen, remote en samenvoegen; niet lokaal, in de artifact of in tests. Privacyzin in Uitleg

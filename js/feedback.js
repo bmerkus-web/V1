@@ -13,8 +13,9 @@ export function canCount(loc, nav = {}, hosted = false) {
   return !/[?&]net=local\b/.test(loc.search || '');
 }
 
-let on = false;
-export function initCount(enabled) { on = !!enabled; }
+let on = false, prefix = '';
+// prefix: een speciale editie telt apart (bijvoorbeeld /indewaaier/…).
+export function initCount(enabled, pre = '') { on = !!enabled; prefix = pre; }
 
 // Een pad netjes maken: kleine letters, alleen letters, cijfers en streepjes.
 export const slug = (...parts) => '/' + parts.filter(Boolean).map((p) => String(p).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).join('/');
@@ -22,7 +23,7 @@ export const slug = (...parts) => '/' + parts.filter(Boolean).map((p) => String(
 // Eén telling. event=true voor een gebeurtenis (rit gestart, duim omhoog), anders een scherm.
 export function count(path, title = '', event = false) {
   if (!on) return;
-  const q = new URLSearchParams({ p: path, t: title || path, e: event ? 'true' : 'false', s: `${screen.width},${screen.height},${devicePixelRatio || 1}`, rnd: Math.random().toString(36).slice(2, 8) });
+  const q = new URLSearchParams({ p: prefix + path, t: title || path, e: event ? 'true' : 'false', s: `${screen.width},${screen.height},${devicePixelRatio || 1}`, rnd: Math.random().toString(36).slice(2, 8) });
   // Een plaatje is genoeg (zo werkt GoatCounter ook zonder hun script).
   try { new Image().src = `${GC}?${q}`; } catch { /* geen netwerk: niet erg */ }
 }
