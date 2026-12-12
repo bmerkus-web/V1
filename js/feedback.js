@@ -35,6 +35,13 @@ export function rideKind(cfg, kind) {
   return kind || 'race';
 }
 
+// Welke parcoursen een rit gebruikt: de koersbaan, alle etappes van een training, of de gekozen baan.
+export function rideTracks(cfg) {
+  if (cfg.koers?.def) return [{ id: cfg.koers.def.id, name: cfg.koers.def.name }];
+  const ids = cfg.plan ? cfg.plan.map((s) => s.track) : [cfg.track];
+  return [...new Set(ids.filter(Boolean))].map((id) => ({ id }));
+}
+
 // Na een rit af en toe vragen hoe hij was: vanaf de 3e rit en hooguit eens per week.
 export const ASK_AFTER = 3, ASK_EVERY = 7 * 864e5;
 export function shouldAsk(fb, now = Date.now()) {

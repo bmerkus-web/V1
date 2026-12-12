@@ -21,7 +21,7 @@ import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
 import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
-import { canCount, initCount, count, slug, rideKind, shouldAsk, browserName, sendFeedback } from './feedback.js';
+import { canCount, initCount, count, slug, rideKind, rideTracks, shouldAsk, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
@@ -1163,6 +1163,7 @@ function startRace(cfg) {
   lastCfg = cfg;
   rideNow = { kind: rideKind(cfg, raceKind(cfg)), src: trainer.connected ? 'trainer' : 'demo', room: !!room, ended: false };
   count(slug('rit', 'start', rideNow.kind, rideNow.src, rideNow.room && 'kamer'), '', true);
+  for (const t of rideTracks(cfg)) count(slug('parcours', t.id), 'Parcours: ' + (t.name || TRACK_DEFS.find((d) => d.id === t.id)?.name || t.id), true);
   hideOverlay();
   training = null;
   if (cfg.plan) {

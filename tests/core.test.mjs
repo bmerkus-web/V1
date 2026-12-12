@@ -2507,3 +2507,10 @@ test('Feedback: browsernaam voor bij een foutmelding', async () => {
   assert.equal(browserName('Mozilla/5.0 (iPad) Bluefy/3 Safari/604.1'), 'Bluefy');
   assert.equal(browserName('Mozilla/5.0 (Windows) Chrome/120 Safari/537.36 Edg/120'), 'Edge');
 });
+
+test('Telling: welk parcours een rit gebruikt', async () => {
+  const { rideTracks } = await import('../js/feedback.js');
+  assert.deepEqual(rideTracks({ track: 'polder' }), [{ id: 'polder' }]);
+  assert.deepEqual(rideTracks({ plan: [{ track: 'polder' }, { track: 'kosmo' }, { track: 'polder' }] }), [{ id: 'polder' }, { id: 'kosmo' }], 'elke baan één keer');
+  assert.deepEqual(rideTracks({ track: 'polder', koers: { def: { id: 'k-tempo', name: 'Tempo' } } }), [{ id: 'k-tempo', name: 'Tempo' }]);
+});
