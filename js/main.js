@@ -13,7 +13,7 @@ import { audio } from './audio.js';
 import { renderProfile } from './profilepage.js';
 import { addFtpLog } from './profile.js';
 import { ensureSync, addStats, groupTotals, payload as syncPayload, merge as syncMerge, linked } from './sync.js';
-import { store, save, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } from './storage.js';
+import { store, save, saveLater, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } from './storage.js';
 import { Room, makeCode, openLink } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
@@ -21,6 +21,7 @@ import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
 import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
+import { canCount, initCount, count, slug, rideKind, shouldAsk, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
@@ -42,6 +43,7 @@ const hrm = new HeartRate();
 const pads = []; // gekoppelde Zwift-knoppen
 const HOSTED = !!window.claude?.use; // draait als Claude-artifact
 const renderer = new Renderer($('game'));
+initCount(canCount(location, navigator, HOSTED)); // anonieme telling: zie feedback.js
 let race = null, room = null, paused = false, lastCfg = null, resultsTimer = null, rerenderResults = null, lobbyReady = false;
 const WARM_SECS = +new URLSearchParams(location.search).get('warm') || 420; // 7 minuten in- en uitrijden
 const T = (store.training ||= { plan: [{ track: 'polder', laps: 1 }, { track: 'vulkaan', laps: 1 }, { track: 'kosmo', laps: 1 }], warm: true, cool: true });
@@ -60,6 +62,7 @@ const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color:
 Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off', jury: store.jury !== false });
 Object.assign(sel, { wkLen: store.wkLen || 0, wkFoc: store.wkFoc || null, wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
 Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktStep: 'pick' });
+let rideNow = null; // de rit van nu, voor de anonieme telling: { kind, src, room, ended }
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
 
 // ---------- hulpjes ----------
@@ -77,6 +80,7 @@ const pShow = riderShow($('p-rider'), (W, H) => [{ x: W / 2, y: H * 0.95, u: H *
 function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== 's-' + name);
   $('ui').scrollTop = 0;
+  count(slug(name), name);
   if (name === 'home') renderHome();
   if (name === 'welcome') wlShow.start();
   if (name === 'profile') { $('pf-edit').appendChild(document.querySelector('.rider-card')); fillRider(); pShow.start(); renderProfile(); } // profiel = je gegevens aanpassen + alles over je renner
@@ -362,7 +366,7 @@ setInterval(() => { if (gyro.on && !race) devStatus(); }, 1000); // status van d
 // ---------- remote stuur (telefoon als stuur voor deze game) ----------
 remote.onaction = (a) => input.trigger(a); // power-up, elleboogje, schakelen, pauze, volgend nummer
 remote.onstatus = () => { devStatus(); const st = $('rm-st'); if (st) st.textContent = remote.connected ? '✓ verbonden' : 'Wacht op je telefoon…'; };
-remote.onconnect = () => { toast(`📲 Remote stuur verbonden (telefoon van ${remote.ctlName || 'je'})`); if ($('rm-st')) hideOverlay(); };
+remote.onconnect = () => { count('/remote-verbonden', '', true); toast(`📲 Remote stuur verbonden (telefoon van ${remote.ctlName || 'je'})`); if ($('rm-st')) hideOverlay(); };
 remote.onlost = () => toast('📲 Remote stuur: verbinding kwijt – hij verbindt vanzelf opnieuw');
 if (P.remoteOn && P.remoteCode) remote.start(P.remoteCode).then((c) => { P.remoteCode = c; save(); devStatus(); }, () => {});
 $('b-remote').onclick = async () => {
@@ -444,7 +448,7 @@ function syncRefresh() {
 }
 function syncShow(r, retry) {
   const st = $('sy-st');
-  if (r.ok) { save(); syncRefresh(); audio.sfx('pr'); }
+  if (r.ok) { save(); syncRefresh(); audio.sfx('pr'); count('/apparaten-samengevoegd', '', true); }
   if (!st) return;
   if (r.ok) { st.innerHTML = `✓ Samen met <b>${esc(r.other)}</b>${r.added.rides || r.added.records ? ` · +${r.added.rides} ritten · +${r.added.records} records` : ''}`; return; }
   const fresh = r.why === 'name' && P.name === 'Renner' && r.name && r.name !== 'Renner';
@@ -510,6 +514,80 @@ if (!HOSTED) {
   setInterval(() => { if (syncWait && (!race || race.state === 'done')) { const p = syncWait; syncWait = null; autoSync(p, () => remote.send({ t: 'sy', p: syncPayload(store) })); } }, 1000);
   rc.onopen = () => { if (store.sync.gid) rc.sendRaw({ t: 'sy', p: syncPayload(store) }); };
   rc.onsync = (p) => autoSync(p);
+}
+
+// ---------- feedback ----------
+// Einde van een rit tellen (één keer per rit): klaar of gestopt.
+function rideEnd(how) {
+  if (!rideNow || rideNow.ended) return;
+  rideNow.ended = true;
+  count(slug('rit', how, rideNow.kind, rideNow.src, rideNow.room && 'kamer'), '', true);
+}
+// Wat er automatisch meegaat met een bericht: genoeg om een fout terug te vinden, niets uit je profiel.
+function fbMeta() {
+  const scr = race && !race.ended ? 'rit' : [...document.querySelectorAll('.screen')].find((x) => !x.classList.contains('hidden'))?.id.slice(2) || '?';
+  const ver = new Date(document.lastModified).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+  const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches ? ' · app' : '';
+  return `${store.dev.label} · ${browserName(navigator.userAgent)} · versie ${ver} · scherm ${scr}${rideNow ? ` · laatste rit ${rideNow.kind}` : ''} · ${trainer.connected ? 'trainer' : 'demo'}${app}`;
+}
+const FB_KINDS = [['idee', '💡 Idee'], ['fout', '🐞 Werkt niet'], ['compliment', '👍 Compliment']];
+function showFeedback(kind = 'idee') {
+  if (HOSTED) { toast('💬 Feedback geven kan op wattblitz.nl'); return; }
+  const meta = fbMeta();
+  overlay(`<div class="fb"><h2>💬 Feedback</h2>
+    <div class="fb-kind">${FB_KINDS.map(([k, t]) => `<button data-k="${k}" class="${k === kind ? 'sel' : ''}">${t}</button>`).join('')}</div>
+    <textarea id="fb-msg" maxlength="3000" placeholder="Vertel het maar…"></textarea>
+    <div class="fb-who"><input id="fb-name" maxlength="40" value="${esc(P.name === 'Renner' ? '' : P.name)}" placeholder="Naam" aria-label="Naam"><input id="fb-mail" type="email" maxlength="80" placeholder="E-mail (als je antwoord wilt)" aria-label="E-mail"></div>
+    <p class="fb-meta">Gaat mee: ${esc(meta)}</p>
+    <p class="small" id="fb-st" style="text-align:center"></p>
+    <div class="menu"><button class="ghost" id="fb-cancel">Annuleren</button><button class="big" id="fb-send">Versturen ⚡</button></div></div>`);
+  for (const b of document.querySelectorAll('.fb-kind button')) b.onclick = () => { kind = b.dataset.k; for (const x of document.querySelectorAll('.fb-kind button')) x.classList.toggle('sel', x === b); };
+  $('fb-cancel').onclick = hideOverlay;
+  $('fb-send').onclick = async () => {
+    const msg = $('fb-msg').value.trim(), mail = $('fb-mail').value.trim();
+    if (msg.length < 3) { $('fb-st').textContent = 'Typ eerst je bericht.'; $('fb-msg').focus(); return; }
+    $('fb-send').disabled = true; $('fb-st').textContent = 'Versturen…';
+    const ok = await sendFeedback({ soort: kind, bericht: msg, naam: $('fb-name').value.trim(), ...(mail ? { email: mail } : {}), apparaat: meta, _subject: `Watt Blitz: ${FB_KINDS.find(([k]) => k === kind)[1]}` });
+    if (!ok) { $('fb-send').disabled = false; $('fb-st').textContent = '⚠️ Versturen lukte niet. Heb je internet? Probeer het nog eens.'; return; }
+    count(slug('feedback', kind), '', true);
+    audio.sfx('pr');
+    overlay('<div class="fb"><p class="fb-thanks">⚡</p><h2>Bedankt!</h2><p class="small" style="text-align:center">Je bericht is verstuurd.</p><div class="menu"><button class="big" id="ov-close">Verder</button></div></div>');
+    $('ov-close').onclick = hideOverlay;
+  };
+}
+$('b-feedback').onclick = () => { audio.unlock(); showFeedback(); };
+document.querySelector('#home-menu .beta').onclick = (e) => { e.stopPropagation(); audio.unlock(); showFeedback(); };
+// Na een rit af en toe: hoe was deze rit? (één keer per rit beslissen, zie shouldAsk)
+function rateFor(r) {
+  if (r._rate !== undefined) return r._rate;
+  const fb = (store.fb ||= {});
+  fb.n = (fb.n || 0) + 1;
+  r._rate = !HOSTED && shouldAsk(fb) ? { pick: null, text: '', sent: false, kind: rideNow?.kind || 'rit' } : null;
+  if (r._rate) fb.asked = Date.now();
+  saveLater();
+  return r._rate;
+}
+function mountRate(r) {
+  const el = $('ov-rate'), rt = r._rate;
+  if (!el || !rt) return;
+  if (rt.sent || rt.pick === 'up') { el.innerHTML = `<b>${rt.sent ? 'Dank je, daar gaan we mee aan de slag!' : 'Dank je! ⚡'}</b>`; return; }
+  el.innerHTML = `<b>Hoe was deze rit?</b><div class="thumbs"><button data-v="up" aria-label="Goed">👍</button><button data-v="down" aria-label="Kan beter" class="${rt.pick === 'down' ? 'sel' : ''}">👎</button></div>`
+    + (rt.pick === 'down' ? `<textarea id="rt-msg" maxlength="2000" placeholder="Wat kan beter?">${esc(rt.text)}</textarea><p class="small" id="rt-st"></p><div class="menu"><button class="big" id="rt-send">Versturen</button></div>` : '');
+  for (const b of el.querySelectorAll('.thumbs button')) b.onclick = () => {
+    if (rt.pick === b.dataset.v) return;
+    rt.pick = b.dataset.v;
+    count(slug('duim', rt.pick === 'up' ? 'omhoog' : 'omlaag', rt.kind), '', true);
+    mountRate(r);
+    if (rt.pick === 'down') $('rt-msg')?.focus();
+  };
+  if ($('rt-msg')) $('rt-msg').oninput = (e) => { rt.text = e.target.value; };
+  if ($('rt-send')) $('rt-send').onclick = async () => {
+    if (rt.text.trim().length < 3) { $('rt-st').textContent = 'Typ eerst wat er beter kan.'; return; }
+    $('rt-send').disabled = true;
+    const ok = await sendFeedback({ soort: 'na de rit: kan beter', bericht: rt.text.trim(), naam: P.name === 'Renner' ? '' : P.name, apparaat: fbMeta(), _subject: `Watt Blitz: 👎 na ${rt.kind}` });
+    if (!ok) { $('rt-send').disabled = false; $('rt-st').textContent = '⚠️ Versturen lukte niet. Probeer het nog eens.'; return; }
+    rt.sent = true; count(slug('feedback', 'na-rit'), '', true); mountRate(r);
+  };
 }
 function rcSteerLoop() {
   if ($('rc').classList.contains('hidden')) return;
@@ -894,6 +972,7 @@ function emit(type, data) {
     case 'stage': if (wk) finishWorkout(); else nextStage(); break;
     case 'finish': {
       audio.sfx('finish'); renderer.party();
+      if (!wk && !(training && training.stages[training.idx + 1]?.kind === 'stage')) rideEnd('klaar');
       const r = race;
       if (!wk) noteEfforts(r, r.stats.secs); // eFTP: ook een race telt
       if (wk?.game) { // workout-game: finish na het laatste zware blok; de uitslag volgt na de cooling-down
@@ -1082,6 +1161,8 @@ function startRace(cfg) {
   $('wk').classList.toggle('hidden', !wk);
   $('wk-skip').classList.toggle('hidden', !!room); // in een kamer rijdt iedereen tegelijk
   lastCfg = cfg;
+  rideNow = { kind: rideKind(cfg, raceKind(cfg)), src: trainer.connected ? 'trainer' : 'demo', room: !!room, ended: false };
+  count(slug('rit', 'start', rideNow.kind, rideNow.src, rideNow.room && 'kamer'), '', true);
   hideOverlay();
   training = null;
   if (cfg.plan) {
@@ -1183,6 +1264,7 @@ function endRace() {
 }
 
 function quitToMenu() {
+  rideEnd('gestopt');
   endRace();
   if (room?.isHost) { room.toLobby(); show('setup'); renderSetup(); }
   else if (room) { leaveRoom(); show('home'); }
@@ -1308,6 +1390,7 @@ function finishWorkout(partial = false) {
   if (!race || !wk || wk.ended) return;
   const r = race, w = wk.w, log = wk.log;
   wk.ended = true; wk.partial = partial;
+  rideEnd(partial ? 'gestopt' : 'klaar');
   r.state = 'done'; r.ended = true; r.wkName = w.name; paused = false;
   hideOverlay();
   const raced = wk.game && r.me.finished && r.riders.length > 1;
@@ -1358,6 +1441,7 @@ function showWkSummary() {
     <p><b>Per blok</b></p><table class="wk-sum"><tr><th>Blok</th><th>Tijd</th><th>Doel</th><th>Gereden</th><th>In zone</th><th></th></tr>${rows.join('')}</table>
     <p class="small">In de zone = binnen 5% van je doel. 🥇 90% of meer · 🥈 75% · 🥉 50%. NP, IF en TSS zeggen hoe zwaar de workout was (een uur op je FTP = 100 TSS).</p>
     ${r.ns === 'demo' ? '<p class="small">Demo-modus: het vermogen volgde vanzelf het doel.</p>' : ''}
+    ${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}
     <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
     <div class="menu">${wk.game && r.me.finished ? '<button class="big" id="ov-res">🏆 Uitslag</button>' : ''}${room ? '' : `<button class="${wk.game && r.me.finished ? 'ghost' : 'big'}" id="ov-again">Nog een keer</button>`}<button class="ghost" id="ov-quit">${room ? 'Kamer verlaten' : 'Menu'}</button></div>`);
   drawWorkout($('wk-sum-chart'), w, { pad: 16, top: 14, bottom: 8, log, ftpLine: true, line: 3, avg: 10, finish: wk.finish });
@@ -1372,6 +1456,7 @@ function showWkSummary() {
   if ($('ov-again')) $('ov-again').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });
   $('ov-quit').onclick = quitToMenu;
   wireFtpTip();
+  mountRate(r);
   if ($('ov-rampftp')) $('ov-rampftp').onclick = (e) => { setFtp(+e.target.dataset.ftp); save(); $('p-ftp').value = P.ftp; e.target.outerHTML = `<b>✓ Je FTP is nu ${P.ftp} W</b>`; };
   wireSave(r);
 }
@@ -1479,7 +1564,7 @@ function showResults(jump) {
         ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}
         ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
         <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
-        ${ftpTipHtml()}
+        ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}
         <div class="menu">${buttons()}</div>`;
     }
     const card = $('overlay-card');
@@ -1497,6 +1582,7 @@ function showResults(jump) {
     if ($('ov-quit')) $('ov-quit').onclick = quitToMenu;
     wireFtpTip();
     wireSave(r);
+    mountRate(r);
   };
   rerenderResults = render;
   render();

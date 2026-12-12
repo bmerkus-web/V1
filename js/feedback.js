@@ -1,0 +1,60 @@
+// Feedback en anonieme telling.
+// - Telling via GoatCounter: welke schermen en welke soorten ritten gebruikt worden. Geen cookies, geen namen,
+//   niets uit je profiel. Niet op je eigen computer (localhost), in de Claude-artifact of tijdens geautomatiseerde tests.
+// - Feedback via Formspree: het formulier stuurt een bericht door naar de mail van de maker (het adres staat
+//   alleen bij Formspree, niet in deze code).
+const GC = 'https://wattblitz.goatcounter.com/count';
+const FORM = 'https://formspree.io/f/xwlbldwq';
+
+// Mag deze pagina tellen? (los te testen)
+export function canCount(loc, nav = {}, hosted = false) {
+  if (hosted || nav.webdriver) return false;
+  if (!/^https:$/.test(loc.protocol) || /^(localhost|127\.|192\.168\.|10\.)/.test(loc.hostname)) return false;
+  return !/[?&]net=local\b/.test(loc.search || '');
+}
+
+let on = false;
+export function initCount(enabled) { on = !!enabled; }
+
+// Een pad netjes maken: kleine letters, alleen letters, cijfers en streepjes.
+export const slug = (...parts) => '/' + parts.filter(Boolean).map((p) => String(p).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).join('/');
+
+// Eén telling. event=true voor een gebeurtenis (rit gestart, duim omhoog), anders een scherm.
+export function count(path, title = '', event = false) {
+  if (!on) return;
+  const q = new URLSearchParams({ p: path, t: title || path, e: event ? 'true' : 'false', s: `${screen.width},${screen.height},${devicePixelRatio || 1}`, rnd: Math.random().toString(36).slice(2, 8) });
+  // Een plaatje is genoeg (zo werkt GoatCounter ook zonder hun script).
+  try { new Image().src = `${GC}?${q}`; } catch { /* geen netwerk: niet erg */ }
+}
+
+// Soort rit, voor de telling: koers, ramptest, workout-…, training, race, tt of ttt.
+export function rideKind(cfg, kind) {
+  if (cfg.koers) return 'koers';
+  if (cfg.workout) return cfg.workout.ramp ? 'ramptest' : 'workout-' + (cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'));
+  if (cfg.plan) return 'training';
+  return kind || 'race';
+}
+
+// Na een rit af en toe vragen hoe hij was: vanaf de 3e rit en hooguit eens per week.
+export const ASK_AFTER = 3, ASK_EVERY = 7 * 864e5;
+export function shouldAsk(fb, now = Date.now()) {
+  return (fb.n || 0) >= ASK_AFTER && now - (fb.asked || 0) >= ASK_EVERY;
+}
+
+// Browser in gewone woorden (voor bij een foutmelding).
+export function browserName(ua = '') {
+  if (/Bluefy/i.test(ua)) return 'Bluefy';
+  if (/EdgA?\//.test(ua)) return 'Edge';
+  if (/CriOS|Chrome\//.test(ua)) return 'Chrome';
+  if (/FxiOS|Firefox\//.test(ua)) return 'Firefox';
+  if (/Safari\//.test(ua)) return 'Safari';
+  return 'browser';
+}
+
+// Bericht versturen. Geeft true terug als het aankwam.
+export async function sendFeedback(fields) {
+  try {
+    const res = await fetch(FORM, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
+    return res.ok;
+  } catch { return false; }
+}
