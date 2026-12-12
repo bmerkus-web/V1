@@ -926,6 +926,7 @@ $('b-ready').onclick = () => { if (!room || room.isHost) return; room.setReady(!
 $('b-host').onclick = async () => {
   audio.unlock();
   $('b-host').disabled = true;
+  count('/kamer/gemaakt', '', true);
   room = new Room(makeCode(), true, { name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(groupTotals(store).xp) });
   try {
     await room.open();
@@ -941,6 +942,7 @@ $('b-dojoin').onclick = async () => {
   if (code.length !== 4) { $('j-msg').textContent = 'Vul de 4 letters van de kamercode in.'; return; }
   $('j-msg').textContent = 'Verbinden…';
   $('b-dojoin').disabled = true;
+  count('/kamer/meedoen', '', true);
   room = new Room(code, false, { name: P.name, color: P.color, ftp: P.ftp, kg: P.weight, lvl: levelOf(groupTotals(store).xp) });
   wireRoom();
   const r = room;
@@ -1163,6 +1165,7 @@ function startRace(cfg) {
   lastCfg = cfg;
   rideNow = { kind: rideKind(cfg, raceKind(cfg)), src: trainer.connected ? 'trainer' : 'demo', room: !!room, ended: false };
   count(slug('rit', 'start', rideNow.kind, rideNow.src, rideNow.room && 'kamer'), '', true);
+  count(rideNow.room ? `/spel/multiplayer/${room.players.length}-spelers` : '/spel/solo', rideNow.room ? 'Multiplayer' : 'Solo', true);
   for (const t of rideTracks(cfg)) count(slug('parcours', t.id), 'Parcours: ' + (t.name || TRACK_DEFS.find((d) => d.id === t.id)?.name || t.id), true);
   hideOverlay();
   training = null;
