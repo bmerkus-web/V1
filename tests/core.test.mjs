@@ -2466,3 +2466,44 @@ test('Sync: rommel van buiten wordt genegeerd', async () => {
   assert.equal(a.rides.length, 1); assert.equal(a.rides[0].secs, 0); assert.equal(a.power[5], undefined); assert.equal(a.profile.ftp, 200);
   assert.equal(merge(a, null).ok, false); assert.equal(merge(a, { v: 2 }).ok, false);
 });
+
+// ---------- feedback en anonieme telling ----------
+test('Telling: alleen op de echte site, niet lokaal, in de artifact of in tests', async () => {
+  const { canCount } = await import('../js/feedback.js');
+  const site = { protocol: 'https:', hostname: 'wattblitz.nl', search: '' };
+  assert.equal(canCount(site), true);
+  assert.equal(canCount({ ...site, protocol: 'http:', hostname: 'localhost' }), false);
+  assert.equal(canCount({ ...site, search: '?net=local' }), false);
+  assert.equal(canCount(site, { webdriver: true }), false);
+  assert.equal(canCount(site, {}, true), false, 'artifact');
+});
+
+test('Telling: soort rit en nette paden', async () => {
+  const { rideKind, slug } = await import('../js/feedback.js');
+  assert.equal(rideKind({ koers: true, workout: {} }), 'koers');
+  assert.equal(rideKind({ workout: { ramp: true } }), 'ramptest');
+  assert.equal(rideKind({ workout: {}, zen: true }), 'workout-zen');
+  assert.equal(rideKind({ workout: {}, wgame: true }), 'workout-game');
+  assert.equal(rideKind({ plan: [] }), 'training');
+  assert.equal(rideKind({}, 'tt'), 'tt');
+  assert.equal(slug('rit', 'Start', 'workout-zen', 'trainer'), '/rit/start/workout-zen/trainer');
+  assert.equal(slug('duim omhoog!', ''), '/duim-omhoog');
+});
+
+test('Feedback: na een rit pas vanaf de 3e rit en hooguit eens per week vragen', async () => {
+  const { shouldAsk, ASK_EVERY } = await import('../js/feedback.js');
+  const now = 1e12;
+  assert.equal(shouldAsk({ n: 2 }, now), false);
+  assert.equal(shouldAsk({ n: 3 }, now), true);
+  assert.equal(shouldAsk({ n: 9, asked: now - 1000 }, now), false);
+  assert.equal(shouldAsk({ n: 9, asked: now - ASK_EVERY }, now), true);
+});
+
+test('Feedback: browsernaam voor bij een foutmelding', async () => {
+  const { browserName } = await import('../js/feedback.js');
+  assert.equal(browserName('Mozilla/5.0 (iPhone) AppleWebKit Version/18 Mobile Safari/604.1'), 'Safari');
+  assert.equal(browserName('Mozilla/5.0 (iPhone) CriOS/120 Mobile Safari/604.1'), 'Chrome');
+  assert.equal(browserName('Mozilla/5.0 (Linux; Android) Chrome/120 Mobile Safari/537.36'), 'Chrome');
+  assert.equal(browserName('Mozilla/5.0 (iPad) Bluefy/3 Safari/604.1'), 'Bluefy');
+  assert.equal(browserName('Mozilla/5.0 (Windows) Chrome/120 Safari/537.36 Edg/120'), 'Edge');
+});
