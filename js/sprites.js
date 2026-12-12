@@ -346,6 +346,25 @@ if (typeof document !== 'undefined') {
   }
 }
 
+// Reclamebord met een logo (voor een speciale editie). Het bord staat er meteen; het logo verschijnt zodra het geladen is.
+export function addLogoBoard(key, src, bg = '#ffc502') {
+  if (typeof document === 'undefined') return;
+  const w = 9, h = 6.5, cv = document.createElement('canvas');
+  cv.width = Math.round(w * PX); cv.height = Math.round(h * PX);
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height, ph = H * 0.6;
+  c.fillStyle = '#2b2540'; c.fillRect(W * 0.15, ph, W * 0.05, H - ph); c.fillRect(W * 0.8, ph, W * 0.05, H - ph);
+  c.fillStyle = bg; c.fillRect(0, 0, W, ph);
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min((W - 8) / img.width, (ph - 8) / img.height), iw = img.width * k, ih = img.height * k;
+    c.drawImage(img, (W - iw) / 2, (ph - ih) / 2, iw, ih);
+    c.strokeStyle = '#111'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, ph - 4);
+  };
+  img.src = src;
+  c.strokeStyle = '#111'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, ph - 4);
+  SCENERY[key] = { w, h, cv };
+}
+
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   const ch = (s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f + (f > 1 ? 255 * (f - 1) * 0.6 : 0))));

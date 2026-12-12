@@ -21,6 +21,8 @@ import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
 import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
+import { ED } from './edition.js';
+import { addLogoBoard } from './sprites.js';
 import { canCount, initCount, count, slug, rideKind, rideTracks, shouldAsk, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
@@ -43,10 +45,19 @@ const hrm = new HeartRate();
 const pads = []; // gekoppelde Zwift-knoppen
 const HOSTED = !!window.claude?.use; // draait als Claude-artifact
 const renderer = new Renderer($('game'));
-initCount(canCount(location, navigator, HOSTED)); // anonieme telling: zie feedback.js
+initCount(canCount(location, navigator, HOSTED), ED ? '/' + ED.id : ''); // anonieme telling: zie feedback.js
+// Speciale editie (zie edition.js): logo op de borden, eigen titel en badge, vergrendelde onderdelen.
+if (ED) {
+  addLogoBoard(ED.id, ED.logo);
+  document.body.classList.add('ed', 'ed-' + ED.id);
+  document.title = 'Watt Blitz × ' + ED.name;
+  for (const el of document.querySelectorAll('.ed-badge')) { el.classList.remove('hidden'); el.querySelector('img').alt = ED.name; }
+  document.querySelector('.wl-tag').textContent = `${ED.name.toUpperCase()} · ${ED.tag}`;
+}
 let race = null, room = null, paused = false, lastCfg = null, resultsTimer = null, rerenderResults = null, lobbyReady = false;
 const WARM_SECS = +new URLSearchParams(location.search).get('warm') || 420; // 7 minuten in- en uitrijden
 const T = (store.training ||= { plan: [{ track: 'polder', laps: 1 }, { track: 'vulkaan', laps: 1 }, { track: 'kosmo', laps: 1 }], warm: true, cool: true });
+if (ED) { T.plan = T.plan.filter((s) => ED.tracks.includes(s.track)); if (!T.plan.length) T.plan = ED.tracks.map((track) => ({ track, laps: 1 })); }
 const sel = { track: 'polder', laps: 2, botsOn: true, bots: 5, diff: 'normaal', fair: P.fair, rubber: false, mode: 'race', plan: T.plan, warm: T.warm, cool: T.cool };
 let training = null; // lopende training: { stages, idx, courseLen, gone }
 // De lopende toestand, voor de uitgesplitste modules (die kunnen `race = …` van hier niet zien).
@@ -557,6 +568,41 @@ function showFeedback(kind = 'idee') {
 }
 $('b-feedback').onclick = () => { audio.unlock(); showFeedback(); };
 document.querySelector('#home-menu .beta').onclick = (e) => { e.stopPropagation(); audio.unlock(); showFeedback(); };
+// ---------- speciale editie: vergrendelde onderdelen en toegang vragen tot de volledige versie ----------
+function locked(what) {
+  if (!ED?.locked.includes(what)) return false;
+  count(slug('slot', what), '', true);
+  showAccess(what);
+  return true;
+}
+if (ED) {
+  for (const id of ED.locked.map((m) => 'm-' + m)) { const b = $(id); if (b) { b.classList.add('locked'); b.textContent = '🔒 ' + b.textContent.replace(/^\S+\s/, ''); } }
+  $('b-full').classList.remove('hidden');
+  $('b-full').onclick = () => { audio.unlock(); showAccess('menu'); };
+}
+function showAccess(from = 'menu') {
+  count(slug('toegang', 'open', from), '', true);
+  overlay(`<div class="fb"><h2>🔓 Volledige versie</h2>
+    <p class="small" style="text-align:center">Deze ${esc(ED?.name || '')}-editie heeft twee banen. De volledige Watt Blitz heeft meer banen, workouts, koerstraining met een virtueel peloton, een ramptest en meer. Laat je gegevens achter, dan krijg je toegang.</p>
+    <div class="fb-who"><input id="ac-name" maxlength="40" value="${esc(P.name === 'Renner' ? '' : P.name)}" placeholder="Naam" aria-label="Naam"><input id="ac-mail" type="email" maxlength="80" placeholder="E-mail" aria-label="E-mail"></div>
+    <label class="ac-row">Waar rijd je op? <select id="ac-bike"><option value="">Kies…</option><option>Wahoo KICKR</option><option>Tacx / Garmin</option><option>Elite</option><option>Zwift Hub</option><option>Andere slimme trainer</option><option>Nog geen trainer</option></select></label>
+    <textarea id="ac-msg" maxlength="1000" placeholder="Opmerking (mag leeg)"></textarea>
+    <p class="small" id="ac-st" style="text-align:center"></p>
+    <div class="menu"><button class="ghost" id="ac-cancel">Later</button><button class="big" id="ac-send">Toegang aanvragen ⚡</button></div></div>`);
+  const back = () => { hideOverlay(); if (from === 'uitslag' && rerenderResults) { rerenderResults(); resultsTimer = setInterval(rerenderResults, 250); } };
+  $('ac-cancel').onclick = back;
+  $('ac-send').onclick = async () => {
+    const name = $('ac-name').value.trim(), mail = $('ac-mail').value.trim();
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { $('ac-st').textContent = 'Vul je naam en een geldig e-mailadres in.'; return; }
+    $('ac-send').disabled = true; $('ac-st').textContent = 'Versturen…';
+    const ok = await sendFeedback({ soort: 'toegang volledige versie', naam: name, email: mail, trainer: $('ac-bike').value, bericht: $('ac-msg').value.trim() || '-', editie: ED?.name || '-', via: from, apparaat: fbMeta(), _subject: `Watt Blitz: toegang aangevraagd (${ED?.name || 'volledige versie'})` });
+    if (!ok) { $('ac-send').disabled = false; $('ac-st').textContent = '⚠️ Versturen lukte niet. Heb je internet? Probeer het nog eens.'; return; }
+    count(slug('toegang', 'aangevraagd', from), '', true);
+    audio.sfx('pr');
+    overlay('<div class="fb"><p class="fb-thanks">⚡</p><h2>Aangevraagd!</h2><p class="small" style="text-align:center">Je hoort het per e-mail zodra je toegang hebt.</p><div class="menu"><button class="big" id="ov-close">Verder</button></div></div>');
+    $('ov-close').onclick = back;
+  };
+}
 // Na een rit af en toe: hoe was deze rit? (één keer per rit beslissen, zie shouldAsk)
 function rateFor(r) {
   if (r._rate !== undefined) return r._rate;
@@ -879,9 +925,9 @@ $('t-add').onclick = () => { if (sel.plan.length < 8) { sel.plan.push({ track: T
 $('t-warm').onchange = (e) => { sel.warm = e.target.checked; planChanged(); };
 $('t-cool').onchange = (e) => { sel.cool = e.target.checked; planChanged(); };
 $('m-race').onclick = () => { sel.mode = 'race'; pushSettings(); };
-$('m-koers').onclick = () => { sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
+$('m-koers').onclick = () => { if (locked('koers')) return; sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
 $('m-training').onclick = () => { sel.mode = 'training'; pushSettings(); };
-$('m-workout').onclick = () => { sel.mode = 'workout'; sel.wkStep = 'pick'; pushSettings(); };
+$('m-workout').onclick = () => { if (locked('workout')) return; sel.mode = 'workout'; sel.wkStep = 'pick'; pushSettings(); };
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
   if (id === 'o-assist-wk' && allWorkouts().find((x) => x.id === sel.wk)?.ramp) store.rampAssist = e.target.checked; // ramptest: eigen keuze, standaard aan
@@ -1568,7 +1614,7 @@ function showResults(jump) {
         ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}
         ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
         <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
-        ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}
+        ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}${ED ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Meer banen, workouts en koerstraining</button></div>' : ''}
         <div class="menu">${buttons()}</div>`;
     }
     const card = $('overlay-card');
@@ -1587,6 +1633,7 @@ function showResults(jump) {
     wireFtpTip();
     wireSave(r);
     mountRate(r);
+    if ($('ov-full')) $('ov-full').onclick = () => { clearInterval(resultsTimer); showAccess('uitslag'); };
   };
   rerenderResults = render;
   render();

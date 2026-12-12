@@ -2,7 +2,7 @@
 // Uit een koers maken we drie dingen: de workout (blokken en ploegleider-berichten), een eigen baan waarop elk
 // moment precies valt waar dat blok gereden wordt, en de briefing van de ploegleider.
 import { finish } from './workout.js';
-import { TRACK_DEFS, SEG } from './track.js';
+import { ALL_TRACKS, SEG } from './track.js';
 import { steadySpeed, REF_FTP } from './physics.js';
 import { mulberry, hashStr } from './util.js';
 import { BOT_NAMES } from './game.js';
@@ -460,7 +460,7 @@ export function buildKoers(id, len) {
   // Uitloop: wie sneller rijdt dan gepland, komt niet meteen weer bij de start uit.
   const tail = Math.round((dist * 0.12) / SEG) * SEG;
   sections.push({ len: tail, curve: 0, grade: 0, zone: null });
-  const base = TRACK_DEFS.find((d) => d.id === k.theme) || TRACK_DEFS[0];
+  const base = ALL_TRACKS.find((d) => d.id === k.theme) || ALL_TRACKS[0];
   const def = {
     id: `koers-${k.id}-${len}`, name: k.name, desc: k.desc, theme: base.theme, music: base.music || base.id,
     sections, cobbles, winds, obstacles: [],

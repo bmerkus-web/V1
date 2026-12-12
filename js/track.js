@@ -1,6 +1,7 @@
 // Banen: opgebouwd uit secties [lengte m, bocht, helling %, zone].
 import { mulberry, hashStr, mod } from './util.js';
 import { buildCx, CX_DEF, SNOW_DEF, BOS_DEF } from './cx.js';
+import { ED } from './edition.js';
 
 export const SEG = 5; // meter per wegsegment
 export const ROAD_W = 4.5;
@@ -13,7 +14,8 @@ const T = (len, curve = 0, grade = 0, zone = null) => ({ len, curve, grade, zone
 const sprint = (name) => ({ type: 'sprint', name });
 const climb = (name) => ({ type: 'climb', name });
 
-export const TRACK_DEFS = [
+// Alle banen. In een speciale editie zie je er maar een paar (TRACK_DEFS); opzoeken kan altijd (ALL_TRACKS).
+export const ALL_TRACKS = [
   {
     id: 'polder',
     name: 'Neon Polder',
@@ -112,6 +114,7 @@ export const TRACK_DEFS = [
   SNOW_DEF,
   BOS_DEF,
 ];
+export const TRACK_DEFS = ED ? ALL_TRACKS.filter((d) => ED.tracks.includes(d.id)) : ALL_TRACKS;
 
 function blur(arr, win) {
   const n = arr.length;
@@ -127,8 +130,18 @@ function blur(arr, win) {
 const cache = new Map();
 
 export function getTrack(id) {
-  if (!cache.has(id)) { const d = TRACK_DEFS.find((x) => x.id === id) || TRACK_DEFS[0]; cache.set(id, d.cx ? buildCx(d) : build(d)); };
+  if (!cache.has(id)) { const d = ALL_TRACKS.find((x) => x.id === id) || TRACK_DEFS[0]; cache.set(id, brand(d.cx ? buildCx(d) : build(d))); }
   return cache.get(id);
+}
+
+// Speciale editie: een deel van de reclameborden krijgt het logo van de editie (op de weg om en om, bij de veldrit allemaal).
+export function brand(tr, ed = ED) {
+  if (!ed) return tr;
+  let i = 0;
+  const swap = (sp) => { if (sp.k === 'billboard' && (tr.m7 || i++ % 2 === 0)) sp.k = ed.id; };
+  for (const sg of tr.segs || []) for (const sp of sg.sprites || []) swap(sp);
+  for (const fr of tr.free || []) swap(fr);
+  return tr;
 }
 
 // Een baan die niet in TRACK_DEFS staat (zoals de baan van een koerstraining) bouwen en onder zijn id bewaren.
