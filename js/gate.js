@@ -45,12 +45,30 @@
   }
   function safeNext(n) { return /^[?#]/.test(n || '') ? n : ''; }
 
+  // Een uitnodigingslink met ?code=… (bijvoorbeeld voor een vriendenrace) geeft meteen toegang. De game laat daarna één keer
+  // zien welke code dat was (link: true). Geeft de nieuwe zoekstring zonder code en via terug, of null.
+  function fromLink(loc, ls) {
+    var q = loc.search || '', m = /[?&]code=([^&#]*)/.exec(q);
+    if (!m) return null;
+    var code = m[1], v = /[?&]via=([a-z0-9-]{1,30})/.exec(q);
+    try { code = decodeURIComponent(code); } catch (e) { /* kapotte link */ }
+    if (checkCode(code) && !read(ls, KEY)) grant(ls, { code: norm(code), bron: v ? v[1] : 'link', t: Date.now(), link: true });
+    var rest = q.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^(code|via)=/.test(x); }).join('&');
+    return rest ? '?' + rest : '';
+  }
+
   function run(loc, ls, ed) {
     if (!storageOk(ls)) return false;
+    var clean = fromLink(loc, ls), here = loc;
+    if (clean !== null) {
+      // De code uit de adresbalk halen (zonder herladen); verder rekenen met het schone adres.
+      try { g.history.replaceState(null, '', (loc.pathname || '') + clean + (loc.hash || '')); } catch (e) { /* geen history (test) */ }
+      here = { hostname: loc.hostname, search: clean, hash: loc.hash };
+    }
     var ok = hasAccess(ls);
     // Eerste keer in een speciale editie zonder toegang: onthouden, zodat dat profiel geen 'bestaande speler' wordt.
     if (ed && !ok) write(ls, ED_SEEN, String(ed));
-    if (!ok && gated(loc, ed)) { loc.replace(target(loc)); return true; }
+    if (!ok && gated(here, ed)) { loc.replace(target(here)); return true; }
     return false;
   }
 
