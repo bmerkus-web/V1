@@ -63,6 +63,33 @@ Per pakket: eerst een test die het probleem laat zien, dan de fix met een kleine
 | WB-48 | Workouts: medailles en bogen op de weg voor het volgende blok, en een spook van je vorige poging. | zelf | S |
 | WB-46 | Sterren van een kasseienstrook laten meetellen (nu alleen een label). Voorstel: 3★ / 4★ / 5★ = 10% / 15% / 20% trager op de stenen, lage / normale / hoge kans op lek, licht / normaal / stevig hobbelen op de trainer, breed / normaal / smal gootje. Eerst WB-06 afwachten. | zelf | S |
 
+## Lancering en marketing (december–januari)
+
+Uit de gesprekken van 13 december: schaarste tot 31 december, In de Waaier, een kleine betaalde campagne en een verdienmodel. "voorstel" = idee van Claude, nog niet gekozen.
+
+| # | Wat | Bron | Grootte |
+|---|---|---|---|
+| WB-96 | **Founding Riders**: wie vóór 1 januari binnenkomt, krijgt een blijvende badge in het spel (gouden naam of eigen trui) en de hele winter gratis de volledige versie, plus levenslang de helft van de prijs. Nog kiezen: winter gratis + korting, of voor altijd gratis. | zelf | M |
+| WB-97 | Aftelklok "invite only tot 31 december" op de landingspagina en in het menu. | voorstel | S |
+| WB-98 | 3 uitnodigingen per speler zichtbaar in het spel (niet afgedwongen, wel schaars gevoel); later per actie extra. Zie ook WB-23. | voorstel | S |
+| WB-99 | Kerstcross met In de Waaier (27–31 december): snelste tijd op Cross in het Bos wint iets kleins (merch of een vermelding); spelers sturen hun screenshot in. | voorstel | S |
+| WB-100 | In de Waaier benaderen: vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Conceptmail staat klaar. | zelf | S |
+| WB-101 | LSRF: samenwerking verkennen (eigen editie, vermelding of actie). | zelf | M |
+| WB-102 | Advertentiefilmpjes: 3 varianten van 15 s (chaos, tegen vrienden, de banen), in 9:16 en 1:1 (16:9 voor YouTube), met tekst in beeld; muziek uit de bibliotheek van Meta/YouTube. | zelf | M |
+| WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
+| WB-104 | Meta Pixel met cookiebanner, zodat Meta kan sturen op aanvragen; privacytekst op de landingspagina aanpassen (daar staat nu "zonder cookies"). | zelf | S |
+| WB-105 | YouTube-advertenties (Shorts en bij wielervideo's) als Meta goed werkt. | voorstel | S |
+| WB-106 | Codes per kanaal met einddatum (bijv. WAAIER, INSTA, een Story-code die 24 uur geldt) en tellen welke code gebruikt is. | voorstel | S |
+| WB-107 | Uitslagkaart voor Stories (9:16) met naam, tijd, plaats, badge en wattblitz.nl: elke gedeelde uitslag is reclame. | voorstel | M |
+| WB-108 | Verdienmodel: gratis spelen (2 banen, solo en vriendenrace) plus een Winterpas (ongeveer €19, oktober–maart) met alle banen, workouts, koerstraining, ramptest, records en Strava-export. | voorstel | M |
+| WB-109 | De organisator betaalt, vrienden rijden gratis mee op alle banen. | voorstel | S |
+| WB-110 | Betalen met een Mollie-betaallink (iDEAL); het Apps Script mailt na betaling een Pro-code. | voorstel | M |
+| WB-111 | Edities voor clubs, fietsenwinkels en evenementen (eigen logo, borden en link; ongeveer €99–249 per seizoen). Fietsenwinkels geven een Winterpas mee bij een trainer. | voorstel | L |
+| WB-112 | Social (eigen posts, arbeidsintensief, voor later): de bots als personages ("Het peloton van Watt Blitz"), korte clips van grappige momenten, bouwen in het openbaar, inhaken op het crossseizoen; @wattblitz claimen op Instagram, TikTok, Strava en Bluesky. | voorstel | M |
+| WB-113 | Vóór er betaald wordt: inschrijving KvK (kleineondernemersregeling voor de btw bekijken), voorwaarden en privacyverklaring. Zie ook WB-27. | voorstel | M |
+| WB-114 | Toegangsmail: naam in het onderwerp van de aanvraag zetten, zodat het Apps Script hem betrouwbaar leest; tekst op de landingspagina "binnen een minuut per e-mail". | voorstel | S |
+| WB-115 | Toegangsmail binnen een paar seconden: Apps Script als webapp, de landingspagina stuurt de aanvraag daar rechtstreeks heen. | voorstel | M |
+
 ## Publieke beta
 
 Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
