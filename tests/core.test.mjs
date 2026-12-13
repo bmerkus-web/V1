@@ -2652,3 +2652,20 @@ test('Editie: LSRF heeft Neon Polder en Maanhoven, eigen borden en sponsoren om 
   const { sourceOf } = await import('../js/feedback.js');
   assert.equal(sourceOf('', 'https://wattblitz.nl/lsrf/'), 'lsrf');
 });
+
+test('Dashboard: backlog wordt een bord met korte titels per kolom', async () => {
+  const { parseBacklog, shortTitle, groupOf } = await import('../tools/dashboard-data.mjs');
+  assert.equal(shortTitle('Workouts: medailles en bogen op de weg. Meer tekst.'), 'Workouts: medailles en bogen op de weg');
+  assert.equal(shortTitle('Eigen iPhone-app (bijv. met Capacitor), alleen als Bluefy tegenvalt. Vraagt een account.'), 'Eigen iPhone-app (bijv. met Capacitor), alleen als Bluefy tegenvalt');
+  assert.equal(shortTitle('**Pakket 4, vervolg.** Verder opdelen'), 'Pakket 4, vervolg');
+  const md = '## Jij aan zet\n\n| # | Wat | Bron | Grootte |\n|---|---|---|---|\n| WB-1 | Mail sturen. Daarna wachten. | zelf | S |\n\n## Publieke beta\n\n| # | Wat | Grootte |\n|---|---|---|\n| WB-2 | Naam checken. | S |\n\n## Gedaan (recent)\n- **WB-3 Iets moois** (zelf): uitleg\n- 📊 Telling (zelf): uitleg\n';
+  const c = parseBacklog(md);
+  assert.deepEqual(c.map((x) => [x.id, x.kolom, x.titel, x.bron, x.grootte]), [
+    ['WB-1', 'Jij: regelen', 'Mail sturen', 'zelf', 'S'],
+    ['WB-2', 'Later', 'Naam checken', '', 'S'],
+    ['WB-3', 'Klaar', 'Iets moois', '', ''],
+    ['klaar-2', 'Klaar', '📊 Telling', '', ''],
+  ]);
+  assert.equal(groupOf('/code/aangevraagd/indewaaier'), 'Code aangevraagd');
+  assert.equal(groupOf('/deel/uitslag'), 'Gedeeld');
+});

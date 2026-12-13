@@ -5,6 +5,18 @@ Wensen, bugs en ideeën op één plek. Elk punt heeft een nummer (WB-…), zodat
 **Grootte:** S = een avondje, M = een paar avonden, L = groot project of eerst iets regelen.
 **Bron:** wie het vroeg. Namen alleen met voornaam of initiaal.
 
+## Jij aan zet
+
+Dingen die alleen jij kunt doen (mail sturen, account aanmaken, sleutel invullen). Staan op het dashboard in de kolom "Jij: regelen".
+
+| # | Wat | Bron | Grootte |
+|---|---|---|---|
+| WB-117 | GoatCounter-sleutel aanmaken (Settings › API, alleen lezen) en invullen in het formulier dat Claude toont, zodat bezoeken, aanvragen en deelacties op het dashboard komen. | zelf | S |
+| WB-100 | In de Waaier benaderen: vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Conceptmail staat klaar. | zelf | S |
+| WB-101 | LSRF: samenwerking verkennen. Proefeditie staat klaar (zie Gedaan, WB-116); conceptmail aan LSRF ligt bij zelf. | zelf | M |
+| WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
+| WB-20 | Naam checken bij BOIP en EUIPO; domein en e-mailadres vastleggen. | zelf | S |
+
 ## Wacht op een test op de fiets
 
 Gebouwd, maar nog niet met echte hardware getest. Eerst terugkoppeling, dan bijstellen.
@@ -73,10 +85,7 @@ Uit de gesprekken van 13 december: schaarste tot 31 december, In de Waaier, een 
 | WB-97 | Aftelklok "invite only tot 31 december" op de landingspagina en in het menu. | voorstel | S |
 | WB-98 | 3 uitnodigingen per speler zichtbaar in het spel (niet afgedwongen, wel schaars gevoel); later per actie extra. Zie ook WB-23. | voorstel | S |
 | WB-99 | Kerstcross met In de Waaier (27–31 december): snelste tijd op Cross in het Bos wint iets kleins (merch of een vermelding); spelers sturen hun screenshot in. | voorstel | S |
-| WB-100 | In de Waaier benaderen: vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Conceptmail staat klaar. | zelf | S |
-| WB-101 | LSRF: samenwerking verkennen. Proefeditie staat klaar (zie Gedaan, WB-116); conceptmail aan LSRF ligt bij zelf. | zelf | M |
 | WB-102 | Advertentiefilmpjes: 3 varianten van 15 s (chaos, tegen vrienden, de banen), in 9:16 en 1:1 (16:9 voor YouTube), met tekst in beeld; muziek uit de bibliotheek van Meta/YouTube. | zelf | M |
-| WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
 | WB-104 | Meta Pixel met cookiebanner, zodat Meta kan sturen op aanvragen; privacytekst op de landingspagina aanpassen (daar staat nu "zonder cookies"). | zelf | S |
 | WB-105 | YouTube-advertenties (Shorts en bij wielervideo's) als Meta goed werkt. | voorstel | S |
 | WB-106 | Codes per kanaal met einddatum (bijv. WAAIER, INSTA, een Story-code die 24 uur geldt) en tellen welke code gebruikt is. | voorstel | S |
@@ -96,7 +105,6 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 
 | # | Wat | Grootte |
 |---|---|---|
-| WB-20 | Naam checken bij BOIP en EUIPO; domein en e-mailadres vastleggen. | S |
 | WB-21 | Landingspagina met promofilmpje en wachtlijst (aanmelden met bevestigingsmail). | M |
 | WB-22 | Accounts: naam, nickname, e-mail en wachtwoord; account- en profielpagina. | M |
 | WB-23 | Invites: 5 per account. | S |
@@ -140,6 +148,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-118 Dashboard met kanbanbord** (zelf): eigen dashboard in Claude met het bord uit BACKLOG.md en GitHub (Jij: testen, Jij: regelen, Te doen, Bezig, Klaar), wat er de laatste weken is opgeleverd en de tellingen uit GoatCounter (aanvragen per bron, gedeeld, ritten). Gegevens via tools/dashboard-data.mjs
 - **WB-116 Special edition LSRF / Team Bomba Join** (zelf, proefversie): wattblitz.nl/lsrf met Neon Polder en Maanhoven, alle renners in het roze Team Bomba Join-tenue (helm in eigen kleur), borden van LSRF en Bomba/JOIN met sponsoren ertussen. Editiecode algemener gemaakt: meerdere borden per editie, tekstborden, tenue per editie, terug-link op de landingspagina per editie.
 - **WB-95 Delen met vrienden en een rustiger menu** (zelf): menu met twee hoofdkeuzes (Solo rijden, Race tegen vrienden → Race organiseren of Meedoen) en tegels voor de rest; 'kamer' heet nu vriendenrace en racecode. Knop Delen in het menu, Vrienden uitnodigen in de lobby en Daag een vriend uit in de uitslag na een overwinning of record, met de naam van de renner in het bericht. Een race-uitnodiging bevat de toegangscode: de vriend zit er meteen in, ziet één keer welke code dat was en maakt eerst zijn renner aan. Telling /deel/<plek>.
 - **WB-94 Landingspagina met toegangscode** (zelf): wattblitz.nl/welkom/ met screenshots, uitleg en een formulier om een toegangscode aan te vragen. Zonder code stuurt wattblitz.nl je daarheen (niet waterdicht, code in js/gate.js); de code wordt onthouden. Bestaande spelers houden toegang. De In de Waaier-editie verwijst naar dezelfde pagina; aanvragen en ingevulde codes worden geteld per bron (/code/aangevraagd/home, /code/aangevraagd/indewaaier, ?via=… voor andere links).
