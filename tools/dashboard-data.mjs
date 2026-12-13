@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { EDITIONS } from '../js/edition.js';
 
 const REPO = 'bmerkus-web/V1';
 const GC = 'https://wattblitz.goatcounter.com/api/v0';
@@ -80,7 +81,8 @@ function goat(url) {
 const day = (d) => d.toISOString().slice(0, 10);
 
 // Groep van een telpad, zodat het dashboard kan optellen
-export function groupOf(p) {
+export function groupOf(path) {
+  const p = '/' + path.replace(/^\/+/, '');
   if (p.startsWith('/code/aangevraagd')) return 'Code aangevraagd';
   if (p.startsWith('/code/ingevuld')) return 'Code ingevuld';
   if (p.startsWith('/code/fout')) return 'Code fout';
@@ -96,31 +98,42 @@ export function groupOf(p) {
   if (p.startsWith('/duim')) return 'Duim na rit';
   if (p.startsWith('/slot')) return 'Op slot geklikt';
   if (p.startsWith('/toegang')) return 'Toegang geopend';
+  if (p.split('/').length === 2) return 'Scherm';
   return 'Overig';
 }
 
-// De laatste stukjes van een pad: bron, kanaal of baan
-const detailOf = (p) => p.split('/').filter(Boolean).slice(1).join(' · ') || p;
+// Splits een telpad in editie, groep en detail (bron, kanaal of baan).
+// GoatCounter bewaart gebeurtenissen zonder voorloopslash; een editie zet haar id ervoor.
+export function splitPath(path) {
+  let parts = path.split('/').filter(Boolean);
+  let editie = '';
+  if (parts.length > 1 && EDITIONS[parts[0]]) { editie = parts[0]; parts = parts.slice(1); }
+  const rest = '/' + parts.join('/');
+  const groep = groupOf(rest);
+  // Hoeveel stukjes bij de groep horen: code/aangevraagd, welkom/knop, toegang/open, rit/start tellen twee
+  const deep = /^\/(code|welkom\/knop|toegang|rit\/start|spel\/multiplayer)\//.test(rest) ? 2 : 1;
+  const detail = (groep === 'Scherm' ? parts : parts.slice(deep)).join(' · ') || rest;
+  return { editie, groep, detail };
+}
 
 function stats(now) {
   const end = day(new Date(now.getTime() + 864e5));
   const start = day(new Date(now.getTime() - 30 * 864e5));
   const hits = [];
-  let more = true;
-  let offset = 0;
-  while (more && offset < 2000) {
-    const r = goat(`/stats/hits?start=${start}&end=${end}&limit=100&offset=${offset}&daily=true`);
+  // Doorbladeren gaat met exclude_paths (de API kent geen offset)
+  for (let more = true, n = 0; more && n < 20; n++) {
+    const skip = hits.map((h) => h.path_id).join(',');
+    const r = goat(`/stats/hits?start=${start}&end=${end}&limit=100&daily=true${skip ? '&exclude_paths=' + skip : ''}`);
     if (!r || !Array.isArray(r.hits)) return null;
     hits.push(...r.hits);
-    more = !!r.more;
-    offset += r.hits.length || 100;
+    more = !!r.more && r.hits.length > 0;
   }
   const week = day(new Date(now.getTime() - 7 * 864e5));
   const tellingen = hits.map((h) => {
     const dagen = (h.stats || []).map((s) => ({ dag: s.day, n: Number(s.daily) || 0 }));
     const n30 = dagen.reduce((a, s) => a + s.n, 0) || Number(h.count) || 0;
     const n7 = dagen.filter((s) => s.dag >= week).reduce((a, s) => a + s.n, 0);
-    return { pad: h.path, groep: groupOf(h.path), detail: detailOf(h.path), laatste_7_dagen: n7, laatste_30_dagen: n30 };
+    return { pad: h.path, ...splitPath(h.path), laatste_7_dagen: n7, laatste_30_dagen: n30 };
   }).filter((r) => r.laatste_30_dagen > 0);
   const tot = goat(`/stats/total?start=${start}&end=${end}`);
   const bezoek = (tot?.stats || []).map((s) => ({ dag: s.day, bezoeken: Number(s.daily) || 0 }));
