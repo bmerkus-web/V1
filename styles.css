@@ -628,6 +628,3 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .ed-small img { height: 48px; }
 #home-menu .ed-small { margin: -4px auto 10px; }
 button.locked { opacity: .55; }
-.ac-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0; font-size: 14px; }
-.ac-row select { flex: 1; }
-.fb .fb-who + .ac-row + textarea { min-height: 70px; }

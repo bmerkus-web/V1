@@ -66,3 +66,13 @@ export async function sendFeedback(fields) {
     return res.ok;
   } catch { return false; }
 }
+
+// Waar een bezoeker van de landingspagina vandaan komt (voor de telling en in de aanvraag):
+// ?via=… (bijvoorbeeld uit de In de Waaier-editie of een link in shownotes), anders de editie waar hij net was, anders de homepage.
+export function sourceOf(search = '', referrer = '') {
+  const via = new URLSearchParams(search).get('via');
+  const s = via ? slug(via).slice(1, 31) : '';
+  if (s) return s;
+  if (/\/indewaaier\b/.test(referrer)) return 'indewaaier';
+  return 'home';
+}

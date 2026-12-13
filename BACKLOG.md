@@ -113,6 +113,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-94 Landingspagina met toegangscode** (zelf): wattblitz.nl/welkom/ met screenshots, uitleg en een formulier om een toegangscode aan te vragen. Zonder code stuurt wattblitz.nl je daarheen (niet waterdicht, code in js/gate.js); de code wordt onthouden. Bestaande spelers houden toegang. De In de Waaier-editie verwijst naar dezelfde pagina; aanvragen en ingevulde codes worden geteld per bron (/code/aangevraagd/home, /code/aangevraagd/indewaaier, ?via=… voor andere links).
 - **WB-93 Special edition In de Waaier** (zelf, testversie): wattblitz.nl/indewaaier met alleen Neon Polder en Cross in het Bos, Koerstraining en Workout op slot, In de Waaier-reclameborden, logo bij het startscherm en een formulier om toegang tot de volledige versie te vragen. Zelfde opslag als de volledige versie, dus overstappen houdt alles. Tellingen onder /indewaaier/.
 - 📊 Telling solo of multiplayer (zelf): bij elke rit /spel/solo of /spel/multiplayer/<n>-spelers, plus /kamer/gemaakt en /kamer/meedoen
 - 📊 Telling per parcours (zelf): bij elke rit /parcours/<baan> (training: elke baan één keer; koerstraining: de koersbaan met lengte)
