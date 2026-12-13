@@ -582,26 +582,8 @@ if (ED) {
 }
 function showAccess(from = 'menu') {
   count(slug('toegang', 'open', from), '', true);
-  overlay(`<div class="fb"><h2>🔓 Volledige versie</h2>
-    <p class="small" style="text-align:center">Deze ${esc(ED?.name || '')}-editie heeft twee banen. De volledige Watt Blitz heeft meer banen, workouts, koerstraining met een virtueel peloton, een ramptest en meer. Laat je gegevens achter, dan krijg je toegang.</p>
-    <div class="fb-who"><input id="ac-name" maxlength="40" value="${esc(P.name === 'Renner' ? '' : P.name)}" placeholder="Naam" aria-label="Naam"><input id="ac-mail" type="email" maxlength="80" placeholder="E-mail" aria-label="E-mail"></div>
-    <label class="ac-row">Waar rijd je op? <select id="ac-bike"><option value="">Kies…</option><option>Wahoo KICKR</option><option>Tacx / Garmin</option><option>Elite</option><option>Zwift Hub</option><option>Andere slimme trainer</option><option>Nog geen trainer</option></select></label>
-    <textarea id="ac-msg" maxlength="1000" placeholder="Opmerking (mag leeg)"></textarea>
-    <p class="small" id="ac-st" style="text-align:center"></p>
-    <div class="menu"><button class="ghost" id="ac-cancel">Later</button><button class="big" id="ac-send">Toegang aanvragen ⚡</button></div></div>`);
-  const back = () => { hideOverlay(); if (from === 'uitslag' && rerenderResults) { rerenderResults(); resultsTimer = setInterval(rerenderResults, 250); } };
-  $('ac-cancel').onclick = back;
-  $('ac-send').onclick = async () => {
-    const name = $('ac-name').value.trim(), mail = $('ac-mail').value.trim();
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { $('ac-st').textContent = 'Vul je naam en een geldig e-mailadres in.'; return; }
-    $('ac-send').disabled = true; $('ac-st').textContent = 'Versturen…';
-    const ok = await sendFeedback({ soort: 'toegang volledige versie', naam: name, email: mail, trainer: $('ac-bike').value, bericht: $('ac-msg').value.trim() || '-', editie: ED?.name || '-', via: from, apparaat: fbMeta(), _subject: `Watt Blitz: toegang aangevraagd (${ED?.name || 'volledige versie'})` });
-    if (!ok) { $('ac-send').disabled = false; $('ac-st').textContent = '⚠️ Versturen lukte niet. Heb je internet? Probeer het nog eens.'; return; }
-    count(slug('toegang', 'aangevraagd', from), '', true);
-    audio.sfx('pr');
-    overlay('<div class="fb"><p class="fb-thanks">⚡</p><h2>Aangevraagd!</h2><p class="small" style="text-align:center">Je hoort het per e-mail zodra je toegang hebt.</p><div class="menu"><button class="big" id="ov-close">Verder</button></div></div>');
-    $('ov-close').onclick = back;
-  };
+  // Naar de landingspagina van de volledige versie: daar vraag je een toegangscode aan (en zie je waar die vandaan kwam).
+  location.href = `welkom/?via=${encodeURIComponent(ED?.id || 'app')}&van=${encodeURIComponent(from)}`;
 }
 // Na een rit af en toe: hoe was deze rit? (één keer per rit beslissen, zie shouldAsk)
 function rateFor(r) {

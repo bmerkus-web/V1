@@ -2537,3 +2537,73 @@ test('Editie: In de Waaier heeft twee banen en zet zijn logo op reclameborden', 
     assert.equal(na.ed + na.bb, voor.bb, 'evenveel borden');
   }
 });
+
+// Toegangscode: js/gate.js is een gewoon script; we laden het in een eigen context.
+async function loadGate() {
+  const vm = await import('node:vm');
+  const ctx = { WBGATE_NORUN: true };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(new URL('../js/gate.js', import.meta.url), 'utf8'), ctx);
+  return ctx.WBGate;
+}
+const memLS = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
+const fakeLoc = (href) => { const u = new URL(href); return { hostname: u.hostname, search: u.search, hash: u.hash, replaced: null, replace(t) { this.replaced = t; } }; };
+
+test('Toegang: code controleren zonder op hoofdletters, spaties of streepjes te letten', async () => {
+  const G = await loadGate();
+  assert.ok(G.checkCode(G.CODES[0]));
+  assert.ok(G.checkCode(' ' + G.CODES[0].toLowerCase().split('').join(' ') + ' '));
+  assert.ok(!G.checkCode('fout'));
+  assert.ok(!G.checkCode(''));
+});
+
+test('Toegang: zonder code op wattblitz.nl naar de landingspagina, met behoud van #-link', async () => {
+  const G = await loadGate();
+  const loc = fakeLoc('https://wattblitz.nl/#room-AB12');
+  assert.equal(G.run(loc, memLS(), undefined), true);
+  assert.equal(loc.replaced, 'welkom/?next=' + encodeURIComponent('#room-AB12'));
+  const ok = fakeLoc('https://wattblitz.nl/');
+  assert.equal(G.run(ok, memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false, 'met code: gewoon spelen');
+  assert.equal(ok.replaced, null);
+});
+
+test('Toegang: niet op je eigen computer, in een speciale editie of zonder opslag', async () => {
+  const G = await loadGate();
+  assert.equal(G.run(fakeLoc('http://localhost:8093/'), memLS(), undefined), false);
+  assert.equal(G.run(fakeLoc('http://localhost:8093/?gate=1'), memLS(), undefined), true, 'lokaal proberen met ?gate=1');
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), memLS(), 'indewaaier'), false);
+  const broken = { getItem: () => null, setItem: () => { throw new Error('vol'); }, removeItem() {} };
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), broken, undefined), false, 'zonder opslag kan de code niet onthouden worden');
+});
+
+test('Toegang: bestaande spelers houden toegang, een profiel uit alleen de editie niet', async () => {
+  const G = await loadGate();
+  const prof = JSON.stringify({ profile: { name: 'Anna', onboarded: true } });
+  const old = memLS({ wattblitz1: prof });
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), old, undefined), false);
+  assert.equal(JSON.parse(old.getItem('wb-toegang')).bron, 'bestaand', 'toegang meteen vastgelegd');
+  // Nieuw in de editie: gemarkeerd, en na het aanmaken van een profiel daar toch naar de landingspagina.
+  const ed = memLS();
+  G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), ed, 'indewaaier');
+  assert.equal(ed.getItem('wb-editie'), 'indewaaier');
+  ed.setItem('wattblitz1', prof);
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), ed, undefined), true);
+  // Een bestaande speler die eerst de editie opent, houdt toegang.
+  const both = memLS({ wattblitz1: prof });
+  G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), both, 'indewaaier');
+  assert.equal(both.getItem('wb-editie'), null);
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), both, undefined), false);
+});
+
+test('Toegang: alleen veilige terugadressen en de bron van een bezoeker', async () => {
+  const G = await loadGate();
+  assert.equal(G.safeNext('#sync-AB12'), '#sync-AB12');
+  assert.equal(G.safeNext('?net=local'), '?net=local');
+  assert.equal(G.safeNext('//evil.example'), '');
+  assert.equal(G.safeNext(null), '');
+  const { sourceOf } = await import('../js/feedback.js');
+  assert.equal(sourceOf('?via=indewaaier&van=koers'), 'indewaaier');
+  assert.equal(sourceOf('?via=Insta Gram!'), 'insta-gram');
+  assert.equal(sourceOf('', 'https://wattblitz.nl/indewaaier/'), 'indewaaier');
+  assert.equal(sourceOf(''), 'home');
+});

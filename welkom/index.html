@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12032e">
+<title>Watt Blitz: arcade-racen op je fietstrainer</title>
+<meta name="description" content="Trap hard, stuur slim en pak de power-ups. Race solo of met vrienden, ieder op je eigen slimme trainer. Vraag een toegangscode aan.">
+<meta property="og:title" content="Watt Blitz">
+<meta property="og:description" content="Arcade-racen op je fietstrainer. Vraag een toegangscode aan.">
+<meta property="og:image" content="https://wattblitz.nl/data/landing/polder.jpg">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="welkom.css">
+<script>window.WBGATE_NORUN = true;</script>
+<script src="../js/gate.js"></script>
+</head>
+<body>
+<header class="hero">
+  <div class="sky"></div><div class="sun"></div><div class="grid"></div>
+  <div class="hero-in">
+    <h1 class="logo">WATT<span>BLITZ<b class="beta">BÈTA</b></span><i>⚡</i></h1>
+    <p class="tag">ARCADE-RACEN OP JE FIETSTRAINER</p>
+    <p class="lead">Trap hard, stuur slim en pak de power-ups. Race tegen bots of tegen je vrienden, ieder op je eigen trainer.</p>
+    <div class="cta">
+      <a class="big" href="#aanvraag" data-go="aanvraag">Vraag een toegangscode aan ⚡</a>
+      <a class="ghost" href="#code" data-go="code">Ik heb een code</a>
+    </div>
+    <p class="back hidden" id="back-ed"><a href="../indewaaier/">← Terug naar de In de Waaier-editie</a></p>
+  </div>
+  <figure class="screen"><img src="../data/landing/polder.jpg" alt="Een race over de Neon Polder met andere renners om je heen" width="1280" height="720"></figure>
+</header>
+
+<main>
+  <section class="feat">
+    <div class="f"><b>⚡</b><h3>Jouw watts</h3><p>Koppel je slimme trainer via Bluetooth. Hoe harder je trapt, hoe harder je gaat. Bergop wordt het zwaarder.</p></div>
+    <div class="f"><b>🚀</b><h3>Power-ups</h3><p>Pak ze onderweg en gebruik ze slim: een turbo, een vuurpijl op de renner vóór je of punaises voor wie achter je zit.</p></div>
+    <div class="f"><b>👥</b><h3>Samen racen</h3><p>Maak een kamer en deel de code. Iedereen rijdt thuis op zijn eigen trainer in dezelfde race.</p></div>
+    <div class="f"><b>📈</b><h3>Trainen</h3><p>Workouts, koerstraining in een virtueel peloton en een ramptest om je FTP te bepalen.</p></div>
+  </section>
+
+  <section class="gallery" aria-label="Banen">
+    <figure><img src="../data/landing/vulkaan.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>Vulkaanpas</figcaption></figure>
+    <figure><img src="../data/landing/kosmo.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>Kosmodroom</figcaption></figure>
+    <figure><img src="../data/landing/maanhoven.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>Veldrit in de sneeuw</figcaption></figure>
+    <figure><img src="../data/landing/bos.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>Cross in het Bos</figcaption></figure>
+  </section>
+
+  <section class="need">
+    <h2>Wat heb je nodig?</h2>
+    <ul>
+      <li><b>🚲</b>Een slimme trainer met Bluetooth (Wahoo, Tacx, Elite, Zwift Hub en andere). Geen trainer? Dan speel je in demo-modus.</li>
+      <li><b>💻</b>Chrome of Edge op je laptop, pc of Android-telefoon of -tablet.</li>
+      <li><b>📱</b>iPhone of iPad: via de gratis app Bluefy.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="aanvraag">
+    <h2>Toegangscode aanvragen</h2>
+    <p class="small">Watt Blitz is in bèta. Laat je naam en e-mail achter, dan krijg je een toegangscode.</p>
+    <form id="f-req" novalidate>
+      <div class="two"><input id="r-name" maxlength="40" placeholder="Naam" aria-label="Naam" autocomplete="given-name"><input id="r-mail" type="email" maxlength="80" placeholder="E-mail" aria-label="E-mail" autocomplete="email"></div>
+      <label>Waar rijd je op?
+        <select id="r-bike"><option value="">Kies…</option><option>Wahoo KICKR</option><option>Tacx / Garmin</option><option>Elite</option><option>Zwift Hub</option><option>Andere slimme trainer</option><option>Nog geen trainer</option></select>
+      </label>
+      <p class="st" id="r-st" role="status"></p>
+      <button class="big" id="r-send" type="submit">Code aanvragen ⚡</button>
+    </form>
+    <div class="done hidden" id="r-done"><p class="pop">⚡</p><h3>Aangevraagd!</h3><p class="small">Je krijgt de code per e-mail. Vul hem hieronder in.</p></div>
+  </section>
+
+  <section class="card" id="code">
+    <h2>Heb je een code?</h2>
+    <form id="f-code" class="codeform" novalidate>
+      <input id="c-code" maxlength="20" placeholder="CODE" aria-label="Toegangscode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
+      <button class="big alt" id="c-go" type="submit">Naar het spel →</button>
+    </form>
+    <p class="st" id="c-st" role="status"></p>
+    <p class="small hidden" id="c-have">Deze browser heeft al toegang. <a href="../">Speel verder →</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Watt Blitz is in bèta en wordt nog elke week beter.</p>
+  <p class="small">Privacy: we tellen anoniem welke pagina's bezocht worden, zonder cookies. Je naam en e-mail gebruiken we alleen om je de code te sturen.</p>
+</footer>
+<script type="module" src="welkom.js"></script>
+</body>
+</html>
