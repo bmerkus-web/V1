@@ -73,6 +73,7 @@ export function sourceOf(search = '', referrer = '') {
   const via = new URLSearchParams(search).get('via');
   const s = via ? slug(via).slice(1, 31) : '';
   if (s) return s;
-  if (/\/indewaaier\b/.test(referrer)) return 'indewaaier';
+  const ed = /\/(indewaaier|lsrf)\b/.exec(referrer);
+  if (ed) return ed[1];
   return 'home';
 }
