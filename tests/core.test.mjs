@@ -2668,4 +2668,12 @@ test('Dashboard: backlog wordt een bord met korte titels per kolom', async () =>
   ]);
   assert.equal(groupOf('/code/aangevraagd/indewaaier'), 'Code aangevraagd');
   assert.equal(groupOf('/deel/uitslag'), 'Gedeeld');
+  // GoatCounter bewaart gebeurtenissen zonder voorloopslash en met de editie ervoor
+  const { splitPath } = await import('../tools/dashboard-data.mjs');
+  assert.equal(groupOf('code/aangevraagd/home'), 'Code aangevraagd');
+  assert.deepEqual(splitPath('lsrf/slot/koers'), { editie: 'lsrf', groep: 'Op slot geklikt', detail: 'koers' });
+  assert.deepEqual(splitPath('/indewaaier/home'), { editie: 'indewaaier', groep: 'Scherm', detail: 'home' });
+  assert.deepEqual(splitPath('/welkom/indewaaier'), { editie: '', groep: 'Landingspagina', detail: 'indewaaier' });
+  assert.deepEqual(splitPath('code/aangevraagd/home'), { editie: '', groep: 'Code aangevraagd', detail: 'home' });
+  assert.deepEqual(splitPath('/welcome'), { editie: '', groep: 'Scherm', detail: 'welcome' });
 });
