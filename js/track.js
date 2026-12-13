@@ -1,7 +1,7 @@
 // Banen: opgebouwd uit secties [lengte m, bocht, helling %, zone].
 import { mulberry, hashStr, mod } from './util.js';
 import { buildCx, CX_DEF, SNOW_DEF, BOS_DEF } from './cx.js';
-import { ED } from './edition.js';
+import { ED, boardSeq } from './edition.js';
 
 export const SEG = 5; // meter per wegsegment
 export const ROAD_W = 4.5;
@@ -137,8 +137,9 @@ export function getTrack(id) {
 // Speciale editie: een deel van de reclameborden krijgt het logo van de editie (op de weg om en om, bij de veldrit allemaal).
 export function brand(tr, ed = ED) {
   if (!ed) return tr;
-  let i = 0;
-  const swap = (sp) => { if (sp.k === 'billboard' && (tr.m7 || i++ % 2 === 0)) sp.k = ed.id; };
+  const seq = boardSeq(ed);
+  let i = 0, j = 0;
+  const swap = (sp) => { if (sp.k === 'billboard' && (tr.m7 || i++ % 2 === 0)) sp.k = seq[j++ % seq.length]; };
   for (const sg of tr.segs || []) for (const sp of sg.sprites || []) swap(sp);
   for (const fr of tr.free || []) swap(fr);
   return tr;

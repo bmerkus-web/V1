@@ -347,13 +347,33 @@ if (typeof document !== 'undefined') {
 }
 
 // Reclamebord met een logo (voor een speciale editie). Het bord staat er meteen; het logo verschijnt zodra het geladen is.
-export function addLogoBoard(key, src, bg = '#ffc502') {
-  if (typeof document === 'undefined') return;
+// Leeg bord op palen (voor een logo of tekst van een speciale editie).
+function boardFrame(key, bg) {
   const w = 9, h = 6.5, cv = document.createElement('canvas');
   cv.width = Math.round(w * PX); cv.height = Math.round(h * PX);
   const c = cv.getContext('2d'), W = cv.width, H = cv.height, ph = H * 0.6;
   c.fillStyle = '#2b2540'; c.fillRect(W * 0.15, ph, W * 0.05, H - ph); c.fillRect(W * 0.8, ph, W * 0.05, H - ph);
   c.fillStyle = bg; c.fillRect(0, 0, W, ph);
+  SCENERY[key] = { w, h, cv };
+  return { c, W, ph };
+}
+
+// Bord met een naam in grote letters (bijvoorbeeld een sponsor van een ploeg).
+export function addTextBoard(key, text, bg = '#1d2440', fg = '#ffffff') {
+  if (typeof document === 'undefined') return;
+  const { c, W, ph } = boardFrame(key, bg);
+  let fs = ph * 0.46;
+  const font = () => `italic 900 ${fs}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  c.font = font();
+  while (c.measureText(text).width > W * 0.84 && fs > 8) { fs -= 2; c.font = font(); }
+  c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(text, W / 2, ph / 2 + fs * 0.04);
+  c.strokeStyle = '#111'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, ph - 4);
+}
+
+export function addLogoBoard(key, src, bg = '#ffc502') {
+  if (typeof document === 'undefined') return;
+  const { c, W, ph } = boardFrame(key, bg);
   const img = new Image();
   img.onload = () => {
     const k = Math.min((W - 8) / img.width, (ph - 8) / img.height), iw = img.width * k, ih = img.height * k;
@@ -362,8 +382,11 @@ export function addLogoBoard(key, src, bg = '#ffc502') {
   };
   img.src = src;
   c.strokeStyle = '#111'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, ph - 4);
-  SCENERY[key] = { w, h, cv };
 }
+
+// Tenue van een speciale editie (alle renners in het ploegshirt; de helm houdt je eigen kleur).
+let KIT = null;
+export function setKit(k) { KIT = k || null; }
 
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
@@ -376,6 +399,7 @@ const GREEN_DARK = '#15a34a', GREEN_LIGHT = '#7cf0a6';
 
 export function drawRider(c, X, Y, u, r, t, opts = {}) {
   const m = r.mask || 0;
+  const kit = KIT && !opts.green && !opts.polka && !opts.team ? KIT : null, shorts = kit ? kit.shorts : '#15152a';
   c.save();
   c.translate(X, Y - (m & 2048 ? Math.abs(Math.sin(t * 38 + X)) * 0.04 * u : 0)); // stuiteren op de kasseien
   c.fillStyle = 'rgba(0,0,0,.35)';
@@ -424,20 +448,20 @@ export function drawRider(c, X, Y, u, r, t, opts = {}) {
     if (run) { // rennen: lange passen, voeten om en om van de grond
       const lift = Math.max(0, Math.sin(ph * 1.6 + (s > 0 ? Math.PI : 0))) * 0.22 * u, foot = -0.02 * u - lift, knee = -0.5 * u - lift * 0.6;
       c.strokeStyle = '#e8b58f'; c.lineWidth = 0.09 * u; c.beginPath(); c.moveTo(s * 0.13 * u, knee); c.lineTo(s * 0.12 * u, foot); c.stroke();
-      c.strokeStyle = '#15152a'; c.lineWidth = 0.13 * u; c.beginPath(); c.moveTo(s * 0.1 * u, -0.98 * u); c.lineTo(s * 0.13 * u, knee); c.stroke();
+      c.strokeStyle = shorts; c.lineWidth = 0.13 * u; c.beginPath(); c.moveTo(s * 0.1 * u, -0.98 * u); c.lineTo(s * 0.13 * u, knee); c.stroke();
       c.fillStyle = '#f5f5ff'; c.fillRect(s * 0.12 * u - 0.05 * u, foot - 0.02 * u, 0.1 * u, 0.07 * u);
       continue;
     }
     const foot = -0.3 * u + s * Math.sin(ph) * 0.15 * u, knee = foot - 0.36 * u;
     c.strokeStyle = '#e8b58f'; c.lineWidth = 0.09 * u; c.beginPath(); c.moveTo(s * 0.14 * u, knee); c.lineTo(s * 0.12 * u, foot); c.stroke();
-    c.strokeStyle = '#15152a'; c.lineWidth = 0.13 * u; c.beginPath(); c.moveTo(s * 0.1 * u, -0.98 * u); c.lineTo(s * 0.14 * u, knee); c.stroke();
+    c.strokeStyle = shorts; c.lineWidth = 0.13 * u; c.beginPath(); c.moveTo(s * 0.1 * u, -0.98 * u); c.lineTo(s * 0.14 * u, knee); c.stroke();
     c.fillStyle = '#f5f5ff'; c.fillRect(s * 0.12 * u - 0.05 * u, foot - 0.02 * u, 0.1 * u, 0.07 * u);
   }
   // stuur (achter de romp, zodat alleen de uiteinden naast het lichaam te zien zijn)
   if (!run) { c.strokeStyle = '#23233a'; c.lineWidth = 0.05 * u; c.beginPath(); c.moveTo(-0.34 * u, -1.08 * u); c.lineTo(0.34 * u, -1.08 * u); c.stroke(); }
   // romp
   // Ploegen: trui in de ploegkleur; de groene trui en bolletjestrui houden hun patroon, met mouwen en rand in de ploegkleur.
-  const jersey = opts.green ? GREEN_DARK : opts.polka ? '#fbfbff' : opts.team || r.color;
+  const jersey = opts.green ? GREEN_DARK : opts.polka ? '#fbfbff' : opts.team || (kit ? kit.base : r.color);
   c.fillStyle = jersey;
   c.beginPath(); c.moveTo(-0.19 * u, -0.92 * u); c.quadraticCurveTo(-0.3 * u, -1.25 * u, -0.22 * u, -1.45 * u);
   c.lineTo(0.22 * u, -1.45 * u); c.quadraticCurveTo(0.3 * u, -1.25 * u, 0.19 * u, -0.92 * u); c.fill();
@@ -460,6 +484,24 @@ export function drawRider(c, X, Y, u, r, t, opts = {}) {
     c.beginPath(); c.moveTo(0.05 * u, -1.38 * u); c.lineTo(-0.08 * u, -1.17 * u); c.lineTo(-0.005 * u, -1.17 * u);
     c.lineTo(-0.05 * u, -0.99 * u); c.lineTo(0.09 * u, -1.22 * u); c.lineTo(0.015 * u, -1.22 * u); c.closePath(); c.fill(); c.stroke();
     c.restore();
+  } else if (kit) {
+    // ploegshirt: rode stempelprint (band, ring en vlekken) en de naam van de ploeg op de rug
+    c.save(); c.clip();
+    c.globalAlpha *= 0.8;
+    c.fillStyle = kit.print;
+    c.fillRect(-0.32 * u, -1.15 * u, 0.64 * u, 0.08 * u);
+    c.fillRect(-0.32 * u, -1.43 * u, 0.2 * u, 0.06 * u);
+    c.beginPath(); c.arc(-0.13 * u, -1.0 * u, 0.06 * u, 0, 7); c.fill();
+    c.strokeStyle = kit.print; c.lineWidth = 0.035 * u;
+    c.beginPath(); c.arc(0.12 * u, -1.0 * u, 0.08 * u, 0, 7); c.stroke();
+    c.globalAlpha /= 0.8;
+    if (u > 18) {
+      c.fillStyle = kit.text; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `900 ${0.12 * u}px system-ui, sans-serif`; c.fillText('JOIN', 0, -1.27 * u);
+      c.font = `900 ${0.075 * u}px system-ui, sans-serif`; c.fillText('bomba', 0, -1.37 * u);
+      c.textBaseline = 'alphabetic';
+    }
+    c.restore();
   } else if (!opts.team) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-0.035 * u, -1.44 * u, 0.07 * u, 0.5 * u); }
   if (opts.team && (opts.green || opts.polka)) { // rand in de ploegkleur
     c.beginPath(); c.moveTo(-0.19 * u, -0.92 * u); c.quadraticCurveTo(-0.3 * u, -1.25 * u, -0.22 * u, -1.45 * u);
@@ -473,7 +515,7 @@ export function drawRider(c, X, Y, u, r, t, opts = {}) {
       if (u > 16) { c.fillStyle = '#111'; c.font = `800 ${0.095 * u}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(opts.bib), bx + bw / 2, by + bh / 2 + 0.005 * u); c.textBaseline = 'alphabetic'; }
     }
   }
-  c.fillStyle = '#15152a'; c.fillRect(-0.19 * u, -0.98 * u, 0.38 * u, 0.1 * u);
+  c.fillStyle = shorts; c.fillRect(-0.19 * u, -0.98 * u, 0.38 * u, 0.1 * u);
   // armen + stuur
   c.strokeStyle = opts.team && (opts.green || opts.polka) ? opts.team : jersey; c.lineWidth = 0.09 * u; // mouwen in de ploegkleur
   c.lineJoin = 'round';

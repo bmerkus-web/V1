@@ -2632,3 +2632,23 @@ test('Toegang: een uitnodigingslink met code geeft meteen toegang en haalt de co
   assert.equal(G.run(bad, memLS(), undefined), true);
   assert.equal(bad.replaced, 'welkom/?next=' + encodeURIComponent('?join=ABCD'), 'foute code: wel naar de landingspagina, zonder code in het adres');
 });
+
+test('Editie: LSRF heeft Neon Polder en Maanhoven, eigen borden en sponsoren om en om', async () => {
+  const { editionOf, boardSeq, boardsOf } = await import('../js/edition.js');
+  const { brand } = await import('../js/track.js');
+  const ed = editionOf('lsrf');
+  assert.deepEqual(ed.tracks, ['polder', 'maanhoven']);
+  assert.ok(ed.kit && ed.kit.base && ed.kit.shorts, 'ploegshirt');
+  const seq = boardSeq(ed);
+  assert.equal(seq[0], 'lsrf');
+  assert.ok(seq.some((k) => k.startsWith('sp-')), 'sponsoren ertussen');
+  assert.deepEqual(boardSeq(editionOf('indewaaier')), ['indewaaier'], 'zonder lijst: alleen het logo');
+  const keys = new Set(boardsOf(ed).map((b) => b.key));
+  for (const id of ed.tracks) {
+    const tr = brand(JSON.parse(JSON.stringify(getTrack(id))), ed);
+    const ks = [...tr.segs.flatMap((s) => s.sprites || []), ...(tr.free || [])].map((s) => s.k).filter((k) => keys.has(k));
+    assert.ok(new Set(ks).size >= 3, id + ': verschillende borden');
+  }
+  const { sourceOf } = await import('../js/feedback.js');
+  assert.equal(sourceOf('', 'https://wattblitz.nl/lsrf/'), 'lsrf');
+});

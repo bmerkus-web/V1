@@ -21,8 +21,8 @@ import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
 import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
-import { ED } from './edition.js';
-import { addLogoBoard } from './sprites.js';
+import { ED, boardsOf } from './edition.js';
+import { addLogoBoard, addTextBoard, setKit } from './sprites.js';
 import { canCount, initCount, count, slug, rideKind, rideTracks, shouldAsk, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
 import { shareMsg, share } from './share.js';
@@ -49,10 +49,11 @@ const renderer = new Renderer($('game'));
 initCount(canCount(location, navigator, HOSTED), ED ? '/' + ED.id : ''); // anonieme telling: zie feedback.js
 // Speciale editie (zie edition.js): logo op de borden, eigen titel en badge, vergrendelde onderdelen.
 if (ED) {
-  addLogoBoard(ED.id, ED.logo);
+  for (const b of boardsOf(ED)) { if (b.text) addTextBoard(b.key, b.text, b.bg, b.fg); else addLogoBoard(b.key, b.src, b.bg); }
+  setKit(ED.kit);
   document.body.classList.add('ed', 'ed-' + ED.id);
   document.title = 'Watt Blitz × ' + ED.name;
-  for (const el of document.querySelectorAll('.ed-badge')) { el.classList.remove('hidden'); el.querySelector('img').alt = ED.name; }
+  for (const el of document.querySelectorAll('.ed-badge')) { el.classList.remove('hidden'); const im = el.querySelector('img'); im.src = ED.logo; im.alt = ED.name; }
   document.querySelector('.wl-tag').textContent = `${ED.name.toUpperCase()} · ${ED.tag}`;
 }
 let race = null, room = null, paused = false, lastCfg = null, resultsTimer = null, rerenderResults = null, lobbyReady = false;

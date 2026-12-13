@@ -1,5 +1,6 @@
 // Landingspagina: toegangscode aanvragen (Formspree) en invullen (zie js/gate.js). Telt anoniem waar aanvragen vandaan komen.
 import { canCount, initCount, count, slug, sendFeedback, browserName, sourceOf } from '../js/feedback.js';
+import { editionOf } from '../js/edition.js';
 
 const G = window.WBGate;
 const $ = (id) => document.getElementById(id);
@@ -12,12 +13,14 @@ const set = (k, v) => { try { ls?.setItem(k, v); } catch { /* niet erg */ } };
 const bron = sourceOf(location.search, document.referrer);
 const van = slug(q.get('van') || '').slice(1, 31);
 const next = G.safeNext(q.get('next'));
-const NAMES = { home: 'de homepage', indewaaier: 'In de Waaier' };
+const NAMES = { home: 'de homepage', indewaaier: 'In de Waaier', lsrf: 'LSRF' };
 
 initCount(canCount(location, navigator), '');
 count(slug('welkom', bron), 'Landingspagina');
 
-if (bron === 'indewaaier') $('back-ed').classList.remove('hidden');
+// Uit een speciale editie: een link terug naar die editie.
+const ed = editionOf(bron);
+if (ed) { const a = $('back-ed').querySelector('a'); a.href = `../${ed.id}/`; a.textContent = `← Terug naar de ${ed.name}-editie`; $('back-ed').classList.remove('hidden'); }
 if (ls && G.hasAccess(ls)) $('c-have').classList.remove('hidden');
 if (q.get('code')) $('c-code').value = G.norm(q.get('code'));
 
