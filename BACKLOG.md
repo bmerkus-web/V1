@@ -12,8 +12,8 @@ Dingen die alleen jij kunt doen (mail sturen, account aanmaken, sleutel invullen
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
 | WB-117 | GoatCounter-sleutel aanmaken (Settings › API, alleen lezen) en invullen in het formulier dat Claude toont, zodat bezoeken, aanvragen en deelacties op het dashboard komen. | zelf | S |
-| WB-100 | In de Waaier benaderen: vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Conceptmail staat klaar. | zelf | S |
-| WB-101 | LSRF: samenwerking verkennen. Proefeditie staat klaar (zie Gedaan, WB-116); conceptmail aan LSRF ligt bij zelf. | zelf | M |
+| WB-100 | **In de Waaier mailen** (conceptmail staat klaar): vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Adres nog vinden: hun site is van hieruit niet bereikbaar; kijk in de shownotes of op Instagram. adverteren@dagennacht.nl is alleen voor advertenties. | zelf | S |
+| WB-101 | **LSRF mailen** (info@lsrf.cc, conceptmail staat klaar): samenwerking verkennen met de proefeditie wattblitz.nl/lsrf (zie Gedaan, WB-116). | zelf | M |
 | WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
 | WB-20 | Naam checken bij BOIP en EUIPO; domein en e-mailadres vastleggen. | zelf | S |
 
