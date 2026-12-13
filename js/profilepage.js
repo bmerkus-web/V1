@@ -55,7 +55,7 @@ export function renderProfile() {
   const ns = Object.keys(store.pr.real).some((k) => k.endsWith('|lap')) ? 'real' : 'demo';
   const laps = TRACK_DEFS.map((d) => [d.name, store.pr[ns][`${d.id}|lap`]?.t]).filter(([, t]) => t);
   const f = rideFacts(store.rides), medal = ['🥇', '🥈', '🥉'];
-  $('pf-notes').innerHTML = (pl.length ? `<ul class="pf-list">${pl.map((x) => `<li><div>${medal[x.rank - 1] || x.rank + 'e'} <b>${esc(x.label)}</b></div><span>${x.rank}e van ${x.of}</span></li>`).join('')}</ul>` : '<p class="small">Zodra je met maten in een kamer rijdt, zie je hier waar je het hoogst staat in het klassement.</p>')
+  $('pf-notes').innerHTML = (pl.length ? `<ul class="pf-list">${pl.map((x) => `<li><div>${medal[x.rank - 1] || x.rank + 'e'} <b>${esc(x.label)}</b></div><span>${x.rank}e van ${x.of}</span></li>`).join('')}</ul>` : '<p class="small">Zodra je tegen vrienden racet, zie je hier waar je het hoogst staat in het klassement.</p>')
     + (laps.length ? `<h3>Beste ronde${ns === 'demo' ? ' (demo)' : ''}</h3><ul class="pf-list">${laps.map(([n, t]) => `<li>${esc(n)}<span>${fmtTime(t)}</span></li>`).join('')}</ul>` : '')
     + (f ? `<h3>Uit je ritten</h3><ul class="pf-list"><li>Favoriete baan<span>${esc(f.fav)}</span></li><li>Langste rit<span>${clock(f.longest.secs)} · ${esc(f.longest.track)}</span></li><li>Hoogste gemiddelde<span>${f.bestAvg.avgP} W · ${esc(f.bestAvg.track)}</span></li></ul>` : '');
   const rides = (store.rides || []).slice().reverse().slice(0, 10);

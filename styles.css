@@ -628,3 +628,21 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
 .ed-small img { height: 48px; }
 #home-menu .ed-small { margin: -4px auto 10px; }
 button.locked { opacity: .55; }
+/* menu: twee hoofdkeuzes, daaronder rustige tegels */
+.hm-main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 560px; align-self: center; }
+.hm-main .big { min-width: 0; padding: 18px 12px; font-size: clamp(18px, 3.2vw, 22px); }
+.hm-friends { grid-template-columns: 1fr 1fr auto; }
+.hm-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.hm-org { background: linear-gradient(135deg, #ff9a1c, #ff3fa4); box-shadow: 0 4px 0 #99124f, 0 0 22px rgba(255, 154, 28, .4); }
+.hm-opt small { font-size: 13px; font-weight: 600; font-style: normal; opacity: .85; line-height: 1.25; }
+.hm-back { padding: 0 16px; font-size: 22px; }
+.hm-friends:not(.hidden) .hm-opt { animation: hm-in .25s ease-out both; }
+.hm-friends:not(.hidden) .hm-opt + .hm-opt { animation-delay: .05s; }
+@keyframes hm-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.hm-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 560px; align-self: center; margin-top: 4px; }
+.tile { flex: 0 0 calc(25% - 7.5px); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; font-size: 13px; font-weight: 700; line-height: 1.2;
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 14px; color: var(--text); }
+.tile b { font-size: 24px; line-height: 1; }
+.tile:hover { border-color: var(--cyan); }
+.acc-code { margin: 6px 0; text-align: center; font-size: 34px; font-weight: 900; letter-spacing: .2em; color: var(--gold); text-shadow: 0 0 14px rgba(255, 209, 102, .6); }
+@media (prefers-reduced-motion: reduce) { .hm-friends .hm-opt { animation: none !important; } }

@@ -25,6 +25,7 @@ import { ED } from './edition.js';
 import { addLogoBoard } from './sprites.js';
 import { canCount, initCount, count, slug, rideKind, rideTracks, shouldAsk, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
+import { shareMsg, share } from './share.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
@@ -114,8 +115,11 @@ const ns = () => (trainer.connected ? 'real' : 'demo');
 if (P.onboarded == null) P.onboarded = store.stats.races > 0 || store.stats.km > 0 || P.name !== 'Renner';
 let homeAt = P.onboarded ? 'menu' : 'rider';
 function homeStep(step) { homeAt = step; show('home'); }
+// Race tegen vrienden: eerst kiezen tussen zelf organiseren en meedoen.
+function friendsOpen(on) { $('hm-main').classList.toggle('hidden', on); $('hm-friends').classList.toggle('hidden', !on); }
 function renderHome() {
   for (const [id, st] of [['home-rider', 'rider'], ['home-dev', 'dev'], ['home-menu', 'menu']]) $(id).classList.toggle('hidden', homeAt !== st);
+  friendsOpen(false);
   if (homeAt === 'rider') { $('home-rider').insertBefore(document.querySelector('.rider-card'), $('b-rider-next').parentElement); pShow.start(); }
   for (const el of document.querySelectorAll('#s-home .steps')) el.classList.toggle('hidden', !!P.onboarded);
   $('b-rider-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
@@ -276,7 +280,11 @@ async function connect(dev, label) {
 }
 $('b-trainer').onclick = () => connect(trainer, 'Trainer');
 $('b-rider-next').onclick = () => homeStep(P.onboarded ? 'menu' : 'dev');
-$('b-dev-next').onclick = () => { audio.unlock(); P.onboarded = true; save(); homeStep('menu'); };
+$('b-dev-next').onclick = () => {
+  audio.unlock(); P.onboarded = true; save(); homeStep('menu');
+  // Uitgenodigd voor een race: na het kennismaken meteen door naar meedoen.
+  if ($('j-code').value && !room) show('join');
+};
 $('hm-status').onclick = () => homeStep('dev');
 // Koppelscherm: laat live zien dat het werkt (watt en cadans, hartslag, een stuurbolletje).
 setInterval(() => {
@@ -644,6 +652,17 @@ $('rc-stop').onclick = () => { rc.stop(); $('rc').classList.add('hidden'); rcWak
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
 $('b-me').onclick = () => show('profile');
 $('b-records').onclick = () => show('records');
+$('b-friends').onclick = () => { audio.unlock(); friendsOpen(true); };
+$('b-friends-back').onclick = () => friendsOpen(false);
+// Delen: deelmenu van de telefoon, of de tekst met link naar het klembord.
+async function shareNow(msg, where) {
+  const how = await share(msg);
+  if (how === 'copied') toast('Link gekopieerd: plak hem in een berichtje');
+  else if (how === 'fail') toast(`${msg.text} ${msg.url}`);
+  if (how === 'shared' || how === 'copied') count(slug('deel', where), '', true);
+}
+const myCode = () => { try { return window.WBGate?.info(localStorage)?.code || window.WBGate?.CODES?.[0] || ''; } catch { return ''; } };
+$('b-share').onclick = () => { audio.unlock(); shareNow(shareMsg({ name: P.name, ed: ED }), 'menu'); };
 $('b-board').onclick = () => show('board');
 $('b-help').onclick = () => show('help');
 $('b-settings').onclick = () => {
@@ -704,7 +723,7 @@ function renderSetup() {
   const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout', kt_ = sel.mode === 'koers';
   if (lobby) sel.wkMode = 'game'; // samen een workout = altijd de Game-modus
   const kind = sel.ttt ? (sel.teams && sel.teams !== '0' ? 'Ploegentijdrit' : 'Individuele tijdrit') : sel.teams && sel.teams !== '0' ? 'Ploegenrace' : 'Race';
-  $('setup-title').textContent = kt_ ? 'Koerstraining' : tr_ ? (sel.ttt ? 'Vrije rit · tijdrit' : 'Vrije rit') : wk_ ? 'Workout' : lobby ? `Kamer · ${kind}` : kind;
+  $('setup-title').textContent = kt_ ? 'Koerstraining' : tr_ ? (sel.ttt ? 'Vrije rit · tijdrit' : 'Vrije rit') : wk_ ? 'Workout' : lobby ? `👥 Vriendenrace · ${kind}` : kind;
   $('m-race').classList.toggle('sel', !tr_ && !wk_ && !kt_); $('m-training').classList.toggle('sel', tr_); $('m-workout').classList.toggle('sel', wk_); $('m-koers').classList.toggle('sel', kt_);
   $('m-race').disabled = $('m-training').disabled = $('m-koers').disabled = !canEdit;
   $('m-workout').disabled = !canEdit;
@@ -721,9 +740,9 @@ function renderSetup() {
     const src = trainer.connected ? 'trainer' : 'demo';
     if (room.isHost) { const me0 = room.players[0]; if (me0) { me0.ready = true; me0.src = src; } }
     else if (room.me.src !== src) { room.me.src = src; room.setReady(!!room.me.ready); }
-    $('players').innerHTML = room.players.map((p) => `<div class="prow" style="border-color:${esc(p.color)}"><b>${esc(p.name)}${p.id === room.me.id ? (room.isHost ? ' (host)' : ' (jij)') : p.id === 'p0' ? ' (host)' : ''}</b><span class="chip${p.src === 'trainer' ? '' : ' demo'}">${p.src === 'trainer' ? '🚴 trainer' : '⌨️ demo'}</span><span class="chip ${p.ready ? 'ok' : 'wait'}">${p.ready ? '✅ klaar' : '⏳ nog niet klaar'}</span></div>`).join('');
+    $('players').innerHTML = room.players.map((p) => `<div class="prow" style="border-color:${esc(p.color)}"><b>${esc(p.name)}${p.id === room.me.id ? (room.isHost ? ' 👑 (jij)' : ' (jij)') : p.id === 'p0' ? ' 👑' : ''}</b><span class="chip${p.src === 'trainer' ? '' : ' demo'}">${p.src === 'trainer' ? '🚴 trainer' : '⌨️ demo'}</span><span class="chip ${p.ready ? 'ok' : 'wait'}">${p.ready ? '✅ klaar' : '⏳ nog niet klaar'}</span></div>`).join('');
     const nReady = room.players.filter((p) => p.ready).length;
-    $('lobby-note').textContent = `${nReady} van ${room.players.length} klaar · ${room.isHost ? 'je kunt altijd starten. Lege plekken kun je vullen met bots.' : 'wacht tot de host start…'}`;
+    $('lobby-note').textContent = `${nReady} van ${room.players.length} klaar · ${room.isHost ? 'je kunt altijd starten. Lege plekken kun je vullen met bots.' : 'wacht tot de organisator start…'}`;
     $('b-ready').classList.toggle('hidden', room.isHost);
     $('b-ready').textContent = room.me.ready ? '✅ Klaar (tik om te wachten)' : 'Ik ben klaar';
   }
@@ -785,7 +804,7 @@ function renderSetup() {
   for (const id of ['o-laps', 'o-bots', 'o-diff', 'o-fair', 'o-rubber', 'o-jury']) $(id).disabled = !canEdit;
   $('o-ghost-l').classList.toggle('hidden', tr_); // een training heeft geen race-PR
   $('b-start').classList.toggle('hidden', !canEdit);
-  $('b-back').textContent = lobby ? '← Kamer verlaten' : '← Terug';
+  $('b-back').textContent = lobby ? '← Race verlaten' : '← Terug';
   if (kt_) renderKoers(); // koerstraining: eerst kiezen, dan de briefing (met START)
   if (wk_) renderWorkouts(); // workout: eerst kiezen, dan baan en instellingen (met START)
 }
@@ -933,7 +952,7 @@ function wireRoom() {
     if (race && !race.free) {
       lobbyReady = true;
       if (race.state === 'done') rerenderResults?.();
-      else toast('De host is terug in de kamer – rij je race gerust uit');
+      else toast('De organisator is terug in de lobby – rij je race gerust uit');
       return;
     }
     endRace(); show('setup'); renderSetup();
@@ -961,13 +980,13 @@ $('b-host').onclick = async () => {
     wireRoom();
     room.setSettings({ ...sel });
     show('setup'); renderSetup();
-  } catch (e) { room?.close(); room = null; toast('Kamer maken mislukt: ' + e.message); }
+  } catch (e) { room?.close(); room = null; toast('Race organiseren mislukt: ' + e.message); }
   $('b-host').disabled = false;
 };
 $('b-join').onclick = () => { audio.unlock(); $('j-msg').textContent = ''; show('join'); $('j-code').focus(); };
 $('b-dojoin').onclick = async () => {
   const code = $('j-code').value.trim().toUpperCase();
-  if (code.length !== 4) { $('j-msg').textContent = 'Vul de 4 letters van de kamercode in.'; return; }
+  if (code.length !== 4) { $('j-msg').textContent = 'Vul de 4 letters van de racecode in.'; return; }
   $('j-msg').textContent = 'Verbinden…';
   $('b-dojoin').disabled = true;
   count('/kamer/meedoen', '', true);
@@ -983,8 +1002,9 @@ $('b-dojoin').onclick = async () => {
   $('b-dojoin').disabled = false;
 };
 $('b-copy').onclick = async () => {
-  const url = HOSTED ? room.code : `${location.origin}${location.pathname}?join=${room.code}`;
-  try { await navigator.clipboard.writeText(url); toast('Link gekopieerd'); } catch (e) { toast(url); }
+  if (HOSTED) { try { await navigator.clipboard.writeText(room.code); toast('Code gekopieerd'); } catch (e) { toast(room.code); } return; }
+  // De uitnodiging bevat de toegangscode: een vriend zonder code zit zo meteen in de race.
+  shareNow(shareMsg({ kind: 'race', name: P.name, room: room.code, code: myCode(), ed: ED }), 'race');
 };
 
 // ---------- race ----------
@@ -1126,7 +1146,7 @@ $('wk-skip').addEventListener('pointerdown', (e) => {
 });
 function wkSkip() {
   if (!wk || wk.koers || !race || race.state !== 'race') return;
-  if (room) { toast('In een kamer rijdt iedereen tegelijk: overslaan kan niet'); return; }
+  if (room) { toast('Tegen vrienden rijdt iedereen tegelijk: overslaan kan niet'); return; }
   const p = wkAt(wk.w, wkTime());
   if (p.done) return;
   if (wk.ramp && !wk.rampDone && wkTime() > RAMP_WARM) { rampEnd(); return; } // ramptest: overslaan = stoppen
@@ -1475,7 +1495,7 @@ function showWkSummary() {
     ${r.ns === 'demo' ? '<p class="small">Demo-modus: het vermogen volgde vanzelf het doel.</p>' : ''}
     ${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}
     <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
-    <div class="menu">${wk.game && r.me.finished ? '<button class="big" id="ov-res">🏆 Uitslag</button>' : ''}${room ? '' : `<button class="${wk.game && r.me.finished ? 'ghost' : 'big'}" id="ov-again">Nog een keer</button>`}<button class="ghost" id="ov-quit">${room ? 'Kamer verlaten' : 'Menu'}</button></div>`);
+    <div class="menu">${wk.game && r.me.finished ? '<button class="big" id="ov-res">🏆 Uitslag</button>' : ''}${room ? '' : `<button class="${wk.game && r.me.finished ? 'ghost' : 'big'}" id="ov-again">Nog een keer</button>`}<button class="ghost" id="ov-quit">${room ? 'Race verlaten' : 'Menu'}</button></div>`);
   drawWorkout($('wk-sum-chart'), w, { pad: 16, top: 14, bottom: 8, log, ftpLine: true, line: 3, avg: 10, finish: wk.finish });
   if ($('ov-res')) $('ov-res').onclick = () => showResults('final');
   if (wk.zen) { // zen: de grafiek is de ritfoto
@@ -1520,9 +1540,9 @@ function showResults(jump) {
     return Object.entries(g).map(([k, v]) => `${v.n > 1 ? v.n + '× ' : ''}${esc(k)}${v.vic.length ? ` <small>(${esc([...new Set(v.vic)].join(', '))})</small>` : ''} <b>+${v.secs} s</b>`).join('<br>');
   };
   const buttons = () => room
-    ? room.isHost ? '<button class="big" id="ov-lobby">Terug naar kamer</button>'
-      : lobbyReady ? '<button class="big" id="ov-room">Naar de kamer</button><button class="ghost" id="ov-quit">Verlaten</button>'
-        : '<p class="small">Wacht op de host voor de volgende race… Dit scherm blijft staan.</p><button class="ghost" id="ov-quit">Verlaten</button>'
+    ? room.isHost ? '<button class="big" id="ov-lobby">Terug naar de lobby</button>'
+      : lobbyReady ? '<button class="big" id="ov-room">Naar de lobby</button><button class="ghost" id="ov-quit">Verlaten</button>'
+        : '<p class="small">Wacht op de organisator voor de volgende race… Dit scherm blijft staan.</p><button class="ghost" id="ov-quit">Verlaten</button>'
     : r.multi ? '<button class="big" id="ov-quit">Menu</button>'
       : '<button class="big" id="ov-again">Nog een keer</button><button class="ghost" id="ov-quit">Menu</button>';
   const render = () => {
@@ -1596,6 +1616,7 @@ function showResults(jump) {
         ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}
         ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
         <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
+        ${!HOSTED && !r.wk && (win || r.prs.length) ? '<div class="menu"><button class="ghost" id="ov-share">📣 Daag een vriend uit</button></div>' : ''}
         ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}${ED ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Meer banen, workouts en koerstraining</button></div>' : ''}
         <div class="menu">${buttons()}</div>`;
     }
@@ -1616,6 +1637,12 @@ function showResults(jump) {
     wireSave(r);
     mountRate(r);
     if ($('ov-full')) $('ov-full').onclick = () => { clearInterval(resultsTimer); showAccess('uitslag'); };
+    if ($('ov-share')) $('ov-share').onclick = () => {
+      const me = r.me, win = me.rank === 1 && r.results().length > 1;
+      const time = win ? fmtTime(me.finishTime, 1) : r.prs[0] ? fmtTime(r.prs[0].t, 1) : '';
+      const track = win || !r.prs[0] ? r.track.name : `${r.track.name} (${r.prs[0].label})`;
+      shareNow(shareMsg({ kind: 'uitslag', name: P.name, ed: ED, track, time, win }), 'uitslag');
+    };
   };
   rerenderResults = render;
   render();
@@ -1897,8 +1924,18 @@ if (location.protocol === 'https:' && !rcCode) {
   }, 3000);
 }
 if (rcCode) { $('rc-code').value = rcCode.toUpperCase(); show('remote'); }
-if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); show('join'); }
+if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); if (P.onboarded) show('join'); }
 if (syncCode) { history.replaceState(null, '', location.pathname + location.search); show('profile'); showSync(syncCode); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-if (HOSTED) $('b-copy').textContent = 'Code kopiëren';
+if (HOSTED) { $('b-copy').textContent = 'Code kopiëren'; $('b-share').classList.add('hidden'); }
+// Binnengekomen via een uitnodiging met toegangscode: één keer laten zien welke code dat was.
+try {
+  const acc = window.WBGate?.info(localStorage);
+  if (acc?.link && !acc.told) {
+    window.WBGate.grant(localStorage, { ...acc, told: true });
+    count(slug('code', 'ingevuld', acc.bron), '', true);
+    overlay(`<div class="fb"><p class="fb-thanks">🔑</p><h2>Je bent binnen!</h2><p class="small" style="text-align:center">Via de uitnodiging van je vriend. Je toegangscode is</p><p class="acc-code">${esc(acc.code)}</p><p class="small" style="text-align:center">Deze browser onthoudt hem. Op een ander apparaat vul je hem in op wattblitz.nl.</p><div class="menu"><button class="big" id="ov-close">Verder</button></div></div>`);
+    $('ov-close').onclick = hideOverlay;
+  }
+} catch { /* geen opslag */ }
 window.__wb = { get race() { return race; }, get wk() { return wk; }, sel, trainer, sterzo, hrm, gyro, remote, rc, renderer, store }; // voor testen/debuggen

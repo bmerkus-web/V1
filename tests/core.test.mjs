@@ -2607,3 +2607,28 @@ test('Toegang: alleen veilige terugadressen en de bron van een bezoeker', async 
   assert.equal(sourceOf('', 'https://wattblitz.nl/indewaaier/'), 'indewaaier');
   assert.equal(sourceOf(''), 'home');
 });
+
+test('Delen: race-uitnodiging met naam en toegangscode, de rest naar de landingspagina', async () => {
+  const { shareMsg } = await import('../js/share.js');
+  const r = shareMsg({ kind: 'race', name: 'Anna', room: 'ABCD', code: 'BLITZ26' });
+  assert.match(r.text, /^Anna daagt je uit/);
+  assert.match(r.text, /ABCD/);
+  assert.equal(r.url, 'https://wattblitz.nl/?join=ABCD&code=BLITZ26&via=race');
+  assert.equal(shareMsg({ kind: 'race', name: 'Anna', room: 'ABCD', ed: { id: 'indewaaier', name: 'In de Waaier' } }).url, 'https://wattblitz.nl/indewaaier/?join=ABCD', 'editie: geen code nodig');
+  const u = shareMsg({ kind: 'uitslag', name: 'Anna', track: 'Neon Polder', time: '7:12.3', win: true });
+  assert.match(u.text, /^Anna won op Neon Polder in 7:12\.3\. Kun jij dat beter\?/);
+  assert.equal(u.url, 'https://wattblitz.nl/welkom/?via=vriend');
+  assert.match(shareMsg({ name: 'Renner' }).text, /^Een vriend nodigt je uit/, 'standaardnaam niet noemen');
+});
+
+test('Toegang: een uitnodigingslink met code geeft meteen toegang en haalt de code uit het adres', async () => {
+  const G = await loadGate();
+  const ls = memLS();
+  const loc = fakeLoc('https://wattblitz.nl/?join=ABCD&code=' + G.CODES[0].toLowerCase() + '&via=race');
+  assert.equal(G.run(loc, ls, undefined), false, 'niet naar de landingspagina');
+  const acc = JSON.parse(ls.getItem('wb-toegang'));
+  assert.equal(acc.code, G.CODES[0]); assert.equal(acc.bron, 'race'); assert.equal(acc.link, true);
+  const bad = fakeLoc('https://wattblitz.nl/?join=ABCD&code=fout');
+  assert.equal(G.run(bad, memLS(), undefined), true);
+  assert.equal(bad.replaced, 'welkom/?next=' + encodeURIComponent('?join=ABCD'), 'foute code: wel naar de landingspagina, zonder code in het adres');
+});

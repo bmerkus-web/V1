@@ -64,8 +64,8 @@ async function peerTransport(code, isHost, cb) {
     conn.on('error', () => {});
   };
   peer.on('error', (e) => {
-    const msg = e.type === 'unavailable-id' ? 'Deze kamercode is al in gebruik' :
-      e.type === 'peer-unavailable' ? 'Kamer niet gevonden' : 'Verbindingsfout (' + e.type + ')';
+    const msg = e.type === 'unavailable-id' ? 'Deze racecode is al in gebruik' :
+      e.type === 'peer-unavailable' ? 'Race niet gevonden. Klopt de code?' : 'Verbindingsfout (' + e.type + ')';
     cb.error(msg);
   });
   peer.on('disconnected', () => { if (!closed) peer.reconnect(); });
@@ -193,7 +193,7 @@ export class Room {
         },
         gone: (from) => this._gone(from),
         error: fail,
-        timeout: () => { if (!done) fail('Kamer niet gevonden'); },
+        timeout: () => { if (!done) fail('Race niet gevonden. Klopt de code?'); },
       };
       const make = window.claude?.use ? roomTransport : LOCAL ? bcTransport : peerTransport;
       Promise.resolve().then(() => make(this.code, this.isHost, cb))
@@ -216,7 +216,7 @@ export class Room {
       if (msg.t === 'hello') {
         if (this._ids.has(from)) return; // dezelfde verbinding meldt zich nog eens: niet nog een speler
         if (typeof msg.name !== 'string') return;
-        if (this.players.length >= 6 || this.inRace) { this.t.send(from, { t: 'full', why: this.inRace ? 'De race is al bezig' : 'De kamer is vol' }); return; }
+        if (this.players.length >= 6 || this.inRace) { this.t.send(from, { t: 'full', why: this.inRace ? 'De race is al bezig' : 'De race is vol' }); return; }
         const id = 'p' + this._nextId++;
         this._ids.set(from, id);
         this.players.push({ id, name: String(msg.name).slice(0, 14), color: msg.color, ftp: +msg.ftp || 0, kg: +msg.kg || 0, lvl: +msg.lvl || 1 }); // ftp/kg/lvl: om ploegen eerlijk te verdelen
@@ -256,7 +256,7 @@ export class Room {
   _gone(from) {
     this._seen.delete(from);
     this._limit = new RateLimit(); // opnieuw beginnen
-    if (!this.isHost) { clearInterval(this._beat); this.onClosed('De host heeft de kamer verlaten'); return; }
+    if (!this.isHost) { clearInterval(this._beat); this.onClosed('De organisator heeft de race verlaten'); return; }
     const id = this._ids.get(from);
     if (!id) return;
     this._ids.delete(from);
