@@ -11,7 +11,6 @@ Dingen die alleen jij kunt doen (mail sturen, account aanmaken, sleutel invullen
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-117 | GoatCounter-sleutel aanmaken (Settings › API, alleen lezen) en invullen in het formulier dat Claude toont, zodat bezoeken, aanvragen en deelacties op het dashboard komen. | zelf | S |
 | WB-100 | **In de Waaier mailen** (conceptmail staat klaar): vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Adres nog vinden: hun site is van hieruit niet bereikbaar; kijk in de shownotes of op Instagram. adverteren@dagennacht.nl is alleen voor advertenties. | zelf | S |
 | WB-101 | **LSRF mailen** (info@lsrf.cc, conceptmail staat klaar): samenwerking verkennen met de proefeditie wattblitz.nl/lsrf (zie Gedaan, WB-116). | zelf | M |
 | WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
@@ -26,12 +25,8 @@ Gebouwd, maar nog niet met echte hardware getest. Eerst terugkoppeling, dan bijs
 | WB-01 | Strava toont geen hoogtemeters. Drie testvarianten (TCX met GPS, FIT virtueel met en zonder GPS) uploaden en kijken welke werkt. Wacht op het .tcx-bestand. | zelf | S |
 | WB-02 | Click v2 blijft verbonden (elke 50 s opnieuw verbinden). Controleren of Y de hele rit blijft werken; anders het diagnosescherm sturen. | zelf | S |
 | WB-03 | Virtueel schakelen op een Zwift Ride. Werkt het, reageert het snel genoeg, en voelt 0,5% per versnelling goed? | maat met Zwift Ride | S |
-| WB-04 | Afstellen op gevoel: breedte van de short cut (vooral in de afdaling van de Vulkaanpas), stuurdrempel van de kwak, hoe hard een bocht je naar buiten duwt, extra weerstand in de berm. | zelf | S |
 | WB-05 | Multiplayer met 5–6 spelers en via mobiel internet. Werkt het vinden van elkaar en blijft het soepel? | zelf | S |
-| WB-06 | Kasseien op de fiets: voelt het hobbelen van de trainer goed, is het gootje te vinden en niet te breed, en hoe vaak rijd je lek? Ook kijken of de tablet niet hapert op de stenen. | zelf | S |
-| WB-49 | Workouts uit JOIN en Fondo: beide exporteren .zwo, dat lezen we al. Een echt bestand importeren en kijken of blokken, wattages en namen goed overkomen. | zelf | S |
 | WB-71 | Pakket 1 op de KICKR: zie je "weerstand aan", voel je hellingen en ERG, gaat de weerstand eraf bij pauze? Met de Wahoo-app open op je telefoon: verschijnt "weerstand geweigerd"? Trainergevoel op 0%: blijft hij vlak in de berm? Spindown: zie je in de pauze (solo) de knop Kalibreren, en lukt de spindown via de game? | zelf | S |
-| WB-07 | iPhone: in Bluefy verbinden met KICKR, Sterzo, Click en hartslagmeter; voelt de helling, werkt ERG, blijft het scherm aan, speelt de muziek? En de telefoonindeling op een echte iPhone (notch, duimknoppen), en sturen met de telefoon vast op het stuur: voelt het goed, welke gevoeligheid, verloopt het midden? En de telefoon als stuur voor de tablet (WB-53): QR scannen, vertraging bij het sturen, blijft de verbinding staan? | zelf | S |
 
 ## Betrouwbaarheid en technical debt (uit de audit, eigen volgorde)
 
@@ -148,6 +143,11 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-117 GoatCounter-sleutel ingesteld** (zelf, afgevinkt op het dashboard 13 december): tellingen uit GoatCounter staan op het dashboard
+- **WB-07 iPhone met Bluefy getest** (zelf, afgevinkt op het dashboard 13 december): verbinden met KICKR, Sterzo, Click en hartslag, scherm en muziek
+- **WB-49 Workouts uit JOIN en Fondo getest** (zelf, afgevinkt op het dashboard 13 december): .zwo uit JOIN en Fondo komt goed binnen
+- **WB-04 Afstellen op gevoel getest** (zelf, afgevinkt op het dashboard 13 december): short cut, kwak, bochten en berm voelen goed
+- **WB-06 Kasseien op de fiets getest** (zelf, afgevinkt op het dashboard 13 december): hobbelen, gootje en lek rijden op de kasseien
 - **WB-118 Dashboard met kanbanbord** (zelf): eigen dashboard in Claude met het bord uit BACKLOG.md en GitHub (Jij: testen, Jij: regelen, Te doen, Bezig, Klaar), wat er de laatste weken is opgeleverd en de tellingen uit GoatCounter (aanvragen per bron, gedeeld, ritten). Gegevens via tools/dashboard-data.mjs. Kaarten bij "Jij" vink je af met ✓ Klaar of ✗ Hapert nog (met notitie); de ochtendtaak (5:47) verwerkt dat in deze backlog
 - **WB-116 Special edition LSRF / Team Bomba Join** (zelf, proefversie): wattblitz.nl/lsrf met Neon Polder en Maanhoven, alle renners in het roze Team Bomba Join-tenue (helm in eigen kleur), borden van LSRF en Bomba/JOIN met sponsoren ertussen. Editiecode algemener gemaakt: meerdere borden per editie, tekstborden, tenue per editie, terug-link op de landingspagina per editie.
 - **WB-95 Delen met vrienden en een rustiger menu** (zelf): menu met twee hoofdkeuzes (Solo rijden, Race tegen vrienden → Race organiseren of Meedoen) en tegels voor de rest; 'kamer' heet nu vriendenrace en racecode. Knop Delen in het menu, Vrienden uitnodigen in de lobby en Daag een vriend uit in de uitslag na een overwinning of record, met de naam van de renner in het bericht. Een race-uitnodiging bevat de toegangscode: de vriend zit er meteen in, ziet één keer welke code dat was en maakt eerst zijn renner aan. Telling /deel/<plek>.
