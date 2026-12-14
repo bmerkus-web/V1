@@ -68,12 +68,15 @@ export async function sendFeedback(fields) {
 }
 
 // Waar een bezoeker van de landingspagina vandaan komt (voor de telling en in de aanvraag):
-// ?via=… (bijvoorbeeld uit de In de Waaier-editie of een link in shownotes), anders de editie waar hij net was, anders de homepage.
+// ?via=… (bijvoorbeeld uit de In de Waaier-editie, een advertentie of een link in shownotes), anders de editie waar hij net was,
+// anders een gewone link uit een ChatGPT-antwoord (ChatGPT zet daar utm_source=chatgpt.com achter), anders de homepage.
+// Advertenties in ChatGPT linken met ?via=chatgpt, zodat ze niet tussen de gewone ChatGPT-links vallen.
 export function sourceOf(search = '', referrer = '') {
   const via = new URLSearchParams(search).get('via');
   const s = via ? slug(via).slice(1, 31) : '';
   if (s) return s;
   const ed = /\/(indewaaier|lsrf)\b/.exec(referrer);
   if (ed) return ed[1];
+  if (/[?&]utm_source=chatgpt\.com\b/.test(search) || /^https?:\/\/(www\.)?chatgpt\.com\//.test(referrer)) return 'chatgpt-antwoord';
   return 'home';
 }
