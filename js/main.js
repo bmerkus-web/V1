@@ -47,7 +47,7 @@ const pads = []; // gekoppelde Zwift-knoppen
 const HOSTED = !!window.claude?.use; // draait als Claude-artifact
 const renderer = new Renderer($('game'));
 // Anonieme telling (zie feedback.js); een editie en de demo tellen apart.
-initCount(canCount(location, navigator, HOSTED), LIMITS ? '/' + LIMITS.id : '');
+initCount(canCount(location, navigator, HOSTED), ED ? '/' + ED.id : DEMO ? '/demo' : '');
 // Speciale editie (zie edition.js): logo op de borden, eigen titel en badge, vergrendelde onderdelen.
 if (ED) {
   for (const b of boardsOf(ED)) { if (b.text) addTextBoard(b.key, b.text, b.bg, b.fg); else addLogoBoard(b.key, b.src, b.bg); }

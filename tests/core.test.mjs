@@ -2520,7 +2520,6 @@ test('Editie: In de Waaier heeft twee banen en zet zijn logo op reclameborden', 
   const { brand, ALL_TRACKS } = await import('../js/track.js');
   const ed = editionOf('indewaaier');
   assert.deepEqual(ed.tracks, ['polder', 'bos']);
-  assert.deepEqual(ed.locked, ['koers', 'workout']);
   assert.equal(editionOf('onbekend'), null);
   assert.equal(TRACK_DEFS.length, ALL_TRACKS.length, 'zonder editie alle banen');
   const borden = (tr) => {
@@ -2649,19 +2648,43 @@ test('Toegang: een uitnodigingslink van een vriend geeft geen toegang, ook een o
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false);
 });
 
-test('Demo: Neon Polder en Moddermolen open, koers, workouts en records op slot', async () => {
-  const { DEMO_DEF, limitsOf, trackOpen, editionOf } = await import('../js/edition.js');
+test('Gratis banen: Neon Polder en Moddermolen open, koers, workouts en records op slot', async () => {
+  const { FREE, limitsOf, trackOpen } = await import('../js/edition.js');
   const { ALL_TRACKS } = await import('../js/track.js');
-  assert.deepEqual(DEMO_DEF.tracks, ['polder', 'modder']);
-  for (const id of DEMO_DEF.tracks) assert.ok(ALL_TRACKS.some((d) => d.id === id), id + ' bestaat');
-  assert.deepEqual(DEMO_DEF.locked, ['koers', 'workout', 'records']);
-  assert.equal(limitsOf(null, false), null, 'volledige versie: geen sloten');
-  assert.equal(limitsOf(null, true), DEMO_DEF);
-  assert.equal(limitsOf(editionOf('lsrf'), true), editionOf('lsrf'), 'een editie houdt haar eigen banen');
-  const lim = limitsOf(null, true);
-  assert.ok(trackOpen(lim, 'modder') && trackOpen(lim, 'polder'));
-  assert.ok(!trackOpen(lim, 'vulkaan'));
+  assert.deepEqual(FREE.tracks, ['polder', 'modder']);
+  for (const id of FREE.tracks) assert.ok(ALL_TRACKS.some((d) => d.id === id), id + ' bestaat');
+  assert.deepEqual(FREE.locked, ['koers', 'workout', 'records']);
+  assert.equal(limitsOf({}), null, 'volledige versie (of je eigen computer): geen sloten');
+  const lim = limitsOf({ demo: true });
+  assert.deepEqual(lim.tracks, ['polder', 'modder']);
+  assert.ok(trackOpen(lim, 'modder') && !trackOpen(lim, 'vulkaan'));
   assert.ok(trackOpen(null, 'vulkaan'));
+});
+
+test('Gratis banen: wat je in een editie gratis reed, blijft overal open; met een code staat alles open', async () => {
+  const { limitsOf, editionOf } = await import('../js/edition.js');
+  const waaier = editionOf('indewaaier'), lsrf = editionOf('lsrf');
+  // In de editie zonder code: de gratis banen plus die van de editie (en van eerder bezochte edities).
+  assert.deepEqual(limitsOf({ ed: waaier }).tracks, ['polder', 'modder', 'bos']);
+  assert.deepEqual(limitsOf({ ed: waaier, seen: ['lsrf'] }).tracks, ['polder', 'modder', 'bos', 'maanhoven']);
+  assert.deepEqual(limitsOf({ ed: lsrf }).locked, ['koers', 'workout', 'records'], 'overal dezelfde sloten');
+  // Op wattblitz.nl zonder code, na een bezoek aan In de Waaier: Cross in het Bos blijft open.
+  assert.deepEqual(limitsOf({ demo: true, seen: ['indewaaier', 'onbekend'] }).tracks, ['polder', 'modder', 'bos']);
+  // Met een code: alles open, ook in een editie (die houdt wel haar borden en trui).
+  assert.equal(limitsOf({ ed: waaier, access: true }), null);
+  assert.equal(limitsOf({ demo: false, access: true, seen: ['lsrf'] }), null);
+});
+
+test('Toegang: de browser onthoudt welke edities hij bezocht', async () => {
+  const G = await loadGate();
+  const ls = memLS({ 'wb-editie': 'lsrf' });
+  G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), ls, 'indewaaier');
+  G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), ls, 'indewaaier');
+  assert.deepEqual([...G.editions(ls)].sort(), ['indewaaier', 'lsrf'], 'ook de editie van vóór deze lijst, en geen dubbele');
+  const met = memLS({ 'wb-toegang': '{"code":"X"}' });
+  G.run(fakeLoc('https://wattblitz.nl/lsrf/'), met, 'lsrf');
+  assert.deepEqual([...G.editions(met)], ['lsrf'], 'ook met code (handig als de code ooit verdwijnt)');
+  assert.deepEqual([...G.editions(memLS())], []);
 });
 
 test('Editie: LSRF heeft Neon Polder en Maanhoven, eigen borden en sponsoren om en om', async () => {

@@ -32,6 +32,8 @@ img { display: block; max-width: 100%; height: auto; }
 .lead { margin: 14px auto 0; max-width: 34em; font-size: clamp(17px, 2.4vw, 20px); text-shadow: 0 2px 8px #12032e; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 22px; }
 .back { margin: 14px 0 0; font-size: 15px; }
+.ed-line { display: inline-flex; align-items: center; gap: 10px; margin: 16px 0 0; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(18, 3, 46, .75); border: 1px solid var(--line); font-weight: 700; font-size: 15px; }
+.ed-line img { width: 44px; height: 44px; border-radius: 999px; object-fit: contain; padding: 3px; background: #000; }
 .screen { position: relative; max-width: 900px; margin: 34px auto 0; border-radius: 14px; overflow: hidden; border: 2px solid rgba(125, 249, 255, .5);
   box-shadow: 0 0 0 6px rgba(18, 3, 46, .7), 0 0 50px rgba(255, 63, 164, .45); }
 

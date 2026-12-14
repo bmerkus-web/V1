@@ -14,7 +14,7 @@ const T = (len, curve = 0, grade = 0, zone = null) => ({ len, curve, grade, zone
 const sprint = (name) => ({ type: 'sprint', name });
 const climb = (name) => ({ type: 'climb', name });
 
-// Alle banen. In een speciale editie zie je er maar een paar (TRACK_DEFS); opzoeken kan altijd (ALL_TRACKS).
+// Alle banen (ook de banen van een koerstraining zoek je hier op).
 export const ALL_TRACKS = [
   {
     id: 'polder',
@@ -114,7 +114,8 @@ export const ALL_TRACKS = [
   SNOW_DEF,
   BOS_DEF,
 ];
-export const TRACK_DEFS = ED ? ALL_TRACKS.filter((d) => ED.tracks.includes(d.id)) : ALL_TRACKS;
+// Alle banen zijn te zien, ook in een editie; welke open zijn, staat in LIMITS (edition.js).
+export const TRACK_DEFS = ALL_TRACKS;
 
 function blur(arr, win) {
   const n = arr.length;

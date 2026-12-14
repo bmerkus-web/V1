@@ -3,7 +3,7 @@
 // 'demo', want dat is spelen zonder trainer). De code krijg je per e-mail als je als bètatester gekozen bent.
 // Gewoon script (geen module) in de <head> van index.html, zodat het vóór de game draait. De landingspagina gebruikt dezelfde functies.
 (function (g) {
-  var KEY = 'wb-toegang', STORE = 'wattblitz1', ED_SEEN = 'wb-editie', DEMO_SEEN = 'wb-demo';
+  var KEY = 'wb-toegang', STORE = 'wattblitz1', ED_SEEN = 'wb-editie', DEMO_SEEN = 'wb-demo', EDS = 'wb-edities';
   // Geldige codes, in hoofdletters zonder spaties of streepjes.
   var CODES = ['BLITZ26'];
 
@@ -40,6 +40,16 @@
     return /^(www\.)?wattblitz\.nl$|^bmerkus-web\.github\.io$/.test(loc.hostname || '');
   }
 
+  // Welke edities deze browser bezocht (de banen daarvan blijven open, zie limitsOf in edition.js).
+  function editions(ls) {
+    var l = String(read(ls, EDS) || '').split(',').concat(read(ls, ED_SEEN) || []);
+    return l.filter(function (x, i) { return /^[a-z0-9-]{1,30}$/.test(x) && l.indexOf(x) === i; });
+  }
+  function visit(ls, ed) {
+    var l = editions(ls);
+    if (l.indexOf(String(ed)) < 0) write(ls, EDS, l.concat(String(ed)).join(','));
+  }
+
   // Naar de landingspagina, met de zoekstring en #-link (kamer, koppelen) om daarna mee verder te gaan.
   function target(loc) {
     var next = (loc.search || '') + (loc.hash || '');
@@ -70,6 +80,7 @@
     }
     var ok = hasAccess(ls);
     // Eerste keer zonder toegang in een editie: onthouden, zodat dat profiel later geen 'bestaande speler' wordt.
+    if (ed) visit(ls, ed);
     if (ed && !ok) write(ls, ED_SEEN, String(ed));
     if (ok || !gated(here, ed)) return false;
     if (read(ls, DEMO_SEEN)) return true;
@@ -77,10 +88,13 @@
     return false;
   }
 
-  g.WBGate = { KEY: KEY, ED_SEEN: ED_SEEN, DEMO_SEEN: DEMO_SEEN, CODES: CODES, norm: norm, checkCode: checkCode, storageOk: storageOk, hasAccess: hasAccess, grant: grant, info: info, gated: gated, target: target, played: played, safeNext: safeNext, run: run };
+  g.WBGate = { KEY: KEY, ED_SEEN: ED_SEEN, DEMO_SEEN: DEMO_SEEN, CODES: CODES, norm: norm, checkCode: checkCode, storageOk: storageOk, hasAccess: hasAccess, grant: grant, info: info, gated: gated, target: target, played: played, editions: editions, safeNext: safeNext, run: run };
   if (!g.WBGATE_NORUN && typeof location !== 'undefined') {
     var ls = null;
     try { ls = g.localStorage; } catch (e) { /* opslag geblokkeerd */ }
     g.WB_DEMO = run(location, ls, g.WB_EDITION);
+    // Voor de game (edition.js): heeft deze browser een code, en welke edities bezocht hij?
+    g.WB_ACCESS = storageOk(ls) && hasAccess(ls);
+    g.WB_EDITIONS = storageOk(ls) ? editions(ls) : [];
   }
 })(globalThis);
