@@ -3,6 +3,8 @@
 // "with barometer"; anders rekent het de hoogte zelf uit en komt een indoorrit op 0 uit.
 const BASE_ALT = 50; // de start ligt op 50 m, zodat de hoogte nooit negatief wordt
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+// staat in de beschrijving van de rit en op de foto's: zo zien anderen waar je reed
+export const PROMO = 'Gratis proberen? www.wattblitz.nl';
 const xml = (s) => String(s).replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // log = [[t (s), afstand (m), watt, cadans, hartslag, snelheid (m/s), hoogte (m)], ...]
@@ -23,7 +25,7 @@ export function buildTcx({ startedAt, log, name }) {
     `<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>
 <Track>
 ${pts}
-</Track></Lap><Notes>${xml(name)}</Notes>
+</Track></Lap><Notes>${xml(`${name}\n\n${PROMO}`)}</Notes>
 <Creator xsi:type="Device_t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><Name>Watt Blitz with barometer</Name><UnitId>0</UnitId><ProductID>0</ProductID></Creator>
 </Activity></Activities></TrainingCenterDatabase>
 `;

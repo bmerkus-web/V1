@@ -7,7 +7,7 @@ import { Trainer, Sterzo, HeartRate, ZwiftPad, bleSupported, errText } from './b
 import { readPower } from './power.js';
 import { simBudget, SOLO_GAP } from './clock.js';
 import { GyroSteer } from './gyro.js';
-import { RemoteHost, RemoteCtl } from './remote.js';
+import { RemoteHost, RemoteCtl, isPhone } from './remote.js';
 import { input, bindTouch } from './input.js';
 import { audio } from './audio.js';
 import { renderProfile } from './profilepage.js';
@@ -418,7 +418,7 @@ setInterval(() => {
 
 // ---------- remote stuur: op de telefoon ----------
 let rcWake = null;
-$('b-rc').classList.toggle('hidden', !matchMedia('(pointer: coarse)').matches);
+$('b-rc').classList.toggle('hidden', !isPhone({ w: screen.width, h: screen.height, coarse: matchMedia('(pointer: coarse)').matches }));
 $('b-rc').onclick = () => { audio.unlock(); $('rc-msg').textContent = ''; show('remote'); };
 $('rc-code').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); };
 $('rc-go').onclick = async () => {
@@ -434,7 +434,17 @@ $('rc-go').onclick = async () => {
   navigator.wakeLock?.request('screen').then((w) => { rcWake = w; }).catch(() => {});
   rcRender(); rcSteerLoop();
   toast('📲 Remote stuur verbonden! Zet je telefoon vast op je stuur; rechtdoor is het midden.' + note);
+  // Nog niet samen met een ander apparaat: meteen vragen (één keer; daarna gaat het vanzelf, zie autoSync).
+  if (!store.sync.gid && !store.rcNoSync) { $('rc-sync-t').textContent = '🔗 Ritten en records samenvoegen met dit apparaat?'; $('rc-sync').querySelector('.rc-sync-b').classList.remove('hidden'); $('rc-sync').classList.remove('hidden'); }
 };
+let rcPair = false;
+const rcSyncDone = (text, ms = 4000) => { $('rc-sync-t').textContent = text; $('rc-sync').querySelector('.rc-sync-b').classList.add('hidden'); setTimeout(() => $('rc-sync').classList.add('hidden'), ms); };
+$('rc-sync-ja').onclick = () => {
+  rcPair = true;
+  rc.sendRaw({ t: 'sy', p: syncPayload(store), pair: true });
+  $('rc-sync-t').textContent = '🔗 Samenvoegen…'; $('rc-sync').querySelector('.rc-sync-b').classList.add('hidden');
+};
+$('rc-sync-nee').onclick = () => { store.rcNoSync = true; save(); $('rc-sync').classList.add('hidden'); };
 function hopIcon(r, me) {
   if (!r.track.m7 || !me) return '🐇';
   return me.run ? '🚲' : r._cxAhead(me).stairs != null || me.v < JUMP_V ? '🏃' : '🐇';
@@ -453,6 +463,7 @@ function rcRender() {
   document.querySelector('#rc [data-a=gearUp]').textContent = st.wk ? '+5%' : '+';
   // Grote knop links: springen (zoals op de tablet de 🐇/🏃/🚲).
   $('rc-act-i').textContent = st.hp || '🐇';
+  $('rc-act-n').textContent = { '🏃': 'afstappen', '🚲': 'opstappen' }[st.hp] || 'springen';
   $('rc-gyro').classList.toggle('off', !(rc.useGyro && gyro.on));
 }
 rc.onstate = rc.onstatus = () => { if (!$('rc').classList.contains('hidden')) rcRender(); };
@@ -524,17 +535,33 @@ async function showSync(join = '') {
 $('b-sync').onclick = () => { audio.unlock(); showSync(); };
 // Vanzelf: je eigen telefoon verbindt als remote stuur. Niet midden in een rit; dan na de finish.
 let syncWait = null;
-function autoSync(p, reply) {
-  const r = syncMerge(store, p);
-  if (!r.ok) return;
+// pair: de speler vroeg op de telefoon om samen te voegen (koppelen mag dan, met dezelfde rennersnaam); refuse: lukte niet.
+function autoSync(p, reply, pair = false, refuse) {
+  const r = syncMerge(store, p, { pair });
+  if (!r.ok) { if (pair) refuse?.(r); return r; }
   save(); syncRefresh(); reply?.();
-  if (r.added.rides || r.added.records) toast(`🔗 Bijgewerkt met ${r.other}`);
+  if (pair) toast(`🔗 Samen met ${r.other}`);
+  else if (r.added.rides || r.added.records) toast(`🔗 Bijgewerkt met ${r.other}`);
+  return r;
 }
 if (!HOSTED) {
-  remote.onsync = (p) => { syncWait = p; };
-  setInterval(() => { if (syncWait && (!race || race.state === 'done')) { const p = syncWait; syncWait = null; autoSync(p, () => remote.send({ t: 'sy', p: syncPayload(store) })); } }, 1000);
+  remote.onsync = (p, pair) => { syncWait = { p, pair }; };
+  setInterval(() => {
+    if (!syncWait || (race && race.state !== 'done')) return;
+    const { p, pair } = syncWait;
+    syncWait = null;
+    autoSync(p, () => remote.send({ t: 'sy', p: syncPayload(store) }), pair, (r) => remote.send({ t: 'sy-no', why: r.why, name: P.name }));
+  }, 1000);
   rc.onopen = () => { if (store.sync.gid) rc.sendRaw({ t: 'sy', p: syncPayload(store) }); };
-  rc.onsync = (p) => autoSync(p);
+  rc.onsync = (p) => {
+    const r = autoSync(p, null, rcPair);
+    if (rcPair) { rcPair = false; if (r?.ok) rcSyncDone(`✓ Samen met ${r.other}`); }
+  };
+  rc.onsyncno = (m) => {
+    rcPair = false;
+    const name = String(m.name || '?').slice(0, 14);
+    rcSyncDone(m.why === 'name' ? `⚠️ Op het andere apparaat heet je renner ${name}. Geef ze dezelfde naam (Profiel) en verbind opnieuw.` : '⚠️ Samenvoegen lukte niet.', 10000);
+  };
 }
 
 // ---------- feedback ----------
@@ -657,7 +684,7 @@ rcButton($('rc-gyro'), async () => {
   else { rc.useGyro = true; if (!gyro.on) { try { await gyro.start(); gyro.calibrate(); } catch (e) { rc.useGyro = false; toast('📱 ' + errText(e)); } } }
   rcRender();
 });
-$('rc-stop').onclick = () => { rc.stop(); $('rc').classList.add('hidden'); rcWake?.release?.(); rcWake = null; show('home'); };
+$('rc-stop').onclick = () => { rc.stop(); $('rc').classList.add('hidden'); $('rc-sync').classList.add('hidden'); rcWake?.release?.(); rcWake = null; show('home'); };
 
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
 $('b-me').onclick = () => show('profile');
