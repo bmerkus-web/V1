@@ -29,6 +29,18 @@ omdat de hook al over de fietstrainer gaat.
 - Hoofdtekst: Race tegen je vrienden, ieder op je eigen trainer. Speel gratis of meld je aan als bètatester op wattblitz.nl.
 - Link: https://wattblitz.nl/welkom/?via=meta
 
+## Bron per kanaal (via)
+
+Zet `?via=…` achter de link, dan zie je op het dashboard en in de aanmeldingsmail waar iemand vandaan komt.
+Een link naar wattblitz.nl zelf werkt ook: de bron gaat mee naar de landingspagina.
+
+| Kanaal | Link |
+|---|---|
+| Meta (Instagram, Facebook) | https://wattblitz.nl/welkom/?via=meta |
+| Advertenties in ChatGPT | https://wattblitz.nl/welkom/?via=chatgpt |
+
+Gewone links uit een ChatGPT-antwoord (geen advertentie) tellen vanzelf apart als `chatgpt-antwoord`.
+
 ## Andere hooks (niet gekozen)
 
 - Trap je vrienden eruit, ieder vanaf zijn eigen trainer.

@@ -50,10 +50,13 @@
     if (l.indexOf(String(ed)) < 0) write(ls, EDS, l.concat(String(ed)).join(','));
   }
 
-  // Naar de landingspagina, met de zoekstring en #-link (kamer, koppelen) om daarna mee verder te gaan.
-  function target(loc) {
-    var next = (loc.search || '') + (loc.hash || '');
-    return 'welkom/' + (next ? '?next=' + encodeURIComponent(next) : '');
+  // Naar de landingspagina, met de bron (via, bijvoorbeeld van een advertentie) en de zoekstring en #-link (kamer, koppelen)
+  // om daarna mee verder te gaan.
+  function target(loc, via) {
+    var next = (loc.search || '') + (loc.hash || ''), q = [];
+    if (via) q.push('via=' + via);
+    if (next) q.push('next=' + encodeURIComponent(next));
+    return 'welkom/' + (q.length ? '?' + q.join('&') : '');
   }
   // 'Speel nu' op de landingspagina: voortaan meteen naar het spel.
   function played(ls) { return write(ls, DEMO_SEEN, '1'); }
@@ -84,7 +87,8 @@
     if (ed && !ok) write(ls, ED_SEEN, String(ed));
     if (ok || !gated(here, ed)) return false;
     if (read(ls, DEMO_SEEN)) return true;
-    loc.replace(target(here));
+    var v = /[?&]via=([a-z0-9-]{1,30})(?=&|#|$)/i.exec(loc.search || '');
+    loc.replace(target(here, v && v[1].toLowerCase()));
     return false;
   }
 

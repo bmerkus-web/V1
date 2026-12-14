@@ -2641,11 +2641,29 @@ test('Toegang: een uitnodigingslink van een vriend geeft geen toegang, ook een o
   const loc = fakeLoc('https://wattblitz.nl/?join=ABCD&code=' + G.CODES[0].toLowerCase() + '&via=race');
   G.run(loc, ls, undefined);
   assert.equal(ls.getItem('wb-toegang'), null, 'geen toegang via de link');
-  assert.equal(loc.replaced, 'welkom/?next=' + encodeURIComponent('?join=ABCD'), 'via de landingspagina, zonder code, met de kamer');
+  assert.equal(loc.replaced, 'welkom/?via=race&next=' + encodeURIComponent('?join=ABCD'), 'via de landingspagina, zonder code, met de kamer en de bron');
   const played = memLS(); G.played(played);
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), played, undefined), true, 'al eens gespeeld: meteen de race in');
   // Wie al toegang heeft, rijdt gewoon mee in het volledige spel.
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false);
+});
+
+test('Bron: via ChatGPT-advertenties, en apart: gewone links uit ChatGPT-antwoorden', async () => {
+  const { sourceOf } = await import('../js/feedback.js');
+  assert.equal(sourceOf('?via=chatgpt'), 'chatgpt', 'de link in de advertentie');
+  assert.equal(sourceOf('?via=chatgpt&utm_source=chatgpt.com'), 'chatgpt', 'via gaat voor');
+  assert.equal(sourceOf('?utm_source=chatgpt.com'), 'chatgpt-antwoord', 'ChatGPT zet dit achter links in een antwoord');
+  assert.equal(sourceOf('', 'https://chatgpt.com/'), 'chatgpt-antwoord');
+  const { aanmelding } = await import('../welkom/aanmelding.js');
+  assert.match(aanmelding({ name: 'Anna', mail: 'a@b.nl', bron: 'chatgpt' })._subject, /via ChatGPT-advertentie/);
+  // Een advertentie die naar wattblitz.nl zelf linkt: de bron gaat mee naar de landingspagina.
+  const G = await loadGate();
+  const loc = fakeLoc('https://wattblitz.nl/?via=chatgpt');
+  G.run(loc, memLS(), undefined);
+  assert.equal(loc.replaced, 'welkom/?via=chatgpt');
+  const room = fakeLoc('https://wattblitz.nl/?join=ABCD&via=race');
+  G.run(room, memLS(), undefined);
+  assert.equal(room.replaced, 'welkom/?via=race&next=' + encodeURIComponent('?join=ABCD'));
 });
 
 test('Gratis banen: Neon Polder en Moddermolen open, koers, workouts en records op slot', async () => {
