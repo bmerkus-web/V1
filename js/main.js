@@ -601,7 +601,7 @@ if (LIMITS) {
 function showAccess(from = 'menu') {
   count(slug('toegang', 'open', from), '', true);
   // Naar de aanmelding op de landingspagina (die ziet waar je vandaan kwam).
-  location.href = `welkom/?via=${encodeURIComponent(ED?.id || (DEMO ? 'demo' : 'app'))}&van=${encodeURIComponent(from)}#aanvraag`;
+  location.href = `welkom/?via=${encodeURIComponent(ED?.id || (DEMO ? 'spel' : 'app'))}&van=${encodeURIComponent(from)}#aanvraag`;
 }
 // Na een rit af en toe: hoe was deze rit? (één keer per rit beslissen, zie shouldAsk)
 function rateFor(r) {

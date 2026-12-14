@@ -1,5 +1,6 @@
-// Toegangscode (bewust niet waterdicht): wie op de echte site nog geen code heeft, speelt de demo (twee banen, een paar
-// onderdelen op slot; zie DEMO in edition.js). De code krijg je per e-mail als je als bètatester gekozen bent (welkom/).
+// Toegangscode (bewust niet waterdicht): wie op de echte site nog geen code heeft, gaat eerst naar de landingspagina (welkom/).
+// Na 'Speel nu' daar speelt deze browser voortaan meteen op de gratis banen (DEMO in edition.js; in de game heet dat niet
+// 'demo', want dat is spelen zonder trainer). De code krijg je per e-mail als je als bètatester gekozen bent.
 // Gewoon script (geen module) in de <head> van index.html, zodat het vóór de game draait. De landingspagina gebruikt dezelfde functies.
 (function (g) {
   var KEY = 'wb-toegang', STORE = 'wattblitz1', ED_SEEN = 'wb-editie', DEMO_SEEN = 'wb-demo';
@@ -39,7 +40,14 @@
     return /^(www\.)?wattblitz\.nl$|^bmerkus-web\.github\.io$/.test(loc.hostname || '');
   }
 
-  // Waar de landingspagina na de code naartoe moet: alleen een zoekstring of #-link op dezelfde site.
+  // Naar de landingspagina, met de zoekstring en #-link (kamer, koppelen) om daarna mee verder te gaan.
+  function target(loc) {
+    var next = (loc.search || '') + (loc.hash || '');
+    return 'welkom/' + (next ? '?next=' + encodeURIComponent(next) : '');
+  }
+  // 'Speel nu' op de landingspagina: voortaan meteen naar het spel.
+  function played(ls) { return write(ls, DEMO_SEEN, '1'); }
+  // Waar de landingspagina naartoe moet: alleen een zoekstring of #-link op dezelfde site.
   function safeNext(n) { return /^[?#]/.test(n || '') ? n : ''; }
 
   // Een uitnodigingslink van een vriend (?join=…&via=race, of een oude met ?code=…) geeft alleen de demo: de code en via gaan
@@ -51,7 +59,7 @@
     return rest ? '?' + rest : '';
   }
 
-  // Geeft true als deze pagina de demo is.
+  // Geeft true als deze pagina het spel op de gratis banen is (zonder code, na 'Speel nu').
   function run(loc, ls, ed) {
     if (!storageOk(ls)) return false;
     var clean = fromLink(loc), here = loc;
@@ -61,14 +69,15 @@
       here = { hostname: loc.hostname, search: clean, hash: loc.hash };
     }
     var ok = hasAccess(ls);
-    // Eerste keer zonder toegang in een editie of de demo: onthouden, zodat dat profiel later geen 'bestaande speler' wordt.
+    // Eerste keer zonder toegang in een editie: onthouden, zodat dat profiel later geen 'bestaande speler' wordt.
     if (ed && !ok) write(ls, ED_SEEN, String(ed));
-    var demo = !ok && gated(here, ed);
-    if (demo) write(ls, DEMO_SEEN, '1');
-    return demo;
+    if (ok || !gated(here, ed)) return false;
+    if (read(ls, DEMO_SEEN)) return true;
+    loc.replace(target(here));
+    return false;
   }
 
-  g.WBGate = { KEY: KEY, ED_SEEN: ED_SEEN, DEMO_SEEN: DEMO_SEEN, CODES: CODES, norm: norm, checkCode: checkCode, storageOk: storageOk, hasAccess: hasAccess, grant: grant, info: info, gated: gated, safeNext: safeNext, run: run };
+  g.WBGate = { KEY: KEY, ED_SEEN: ED_SEEN, DEMO_SEEN: DEMO_SEEN, CODES: CODES, norm: norm, checkCode: checkCode, storageOk: storageOk, hasAccess: hasAccess, grant: grant, info: info, gated: gated, target: target, played: played, safeNext: safeNext, run: run };
   if (!g.WBGATE_NORUN && typeof location !== 'undefined') {
     var ls = null;
     try { ls = g.localStorage; } catch (e) { /* opslag geblokkeerd */ }

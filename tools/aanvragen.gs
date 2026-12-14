@@ -62,7 +62,7 @@ function bevestiging(naam) {
     tekst: 'Hoi ' + naam + ',\n\n' +
       'Bedankt voor je aanmelding als bètatester van Watt Blitz. We kiezen elke week een paar nieuwe testers. ' +
       'Ben jij erbij, dan krijg je een mail met je code.\n\n' +
-      'Intussen kun je de demo spelen: ' + SITE + '\n\n' +
+      'Intussen kun je al spelen op twee banen: ' + SITE + '\n\n' +
       'Groet,\nWatt Blitz',
   };
 }
