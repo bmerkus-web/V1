@@ -665,10 +665,10 @@ body.ed-lsrf .ed-badge img { box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 143,
 .tabs { display: flex; border-bottom: 1px solid var(--line); }
 .tabs button { flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--dim); font-weight: 700; padding: 10px; box-shadow: none; }
 .tabs button.on { color: var(--text); border-bottom-color: var(--pink); }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.acts .act { width: 96px; padding: 10px 4px 8px; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.acts .act i { font-style: normal; font-size: 22px; }
-.acts .shots, .acts .act-note { flex-basis: 100%; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.acts .act { flex: 1 1 0; min-width: 0; padding: 12px 6px; font-size: 14px; line-height: 1.25; }
+.acts .act2 { flex-basis: 100%; }
+.acts .shots, .acts .act-note, .acts p { flex-basis: 100%; }
 .ov-foot { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: nowrap; }
 .ov-foot .big { flex: 2; } .ov-foot .ghost { flex: 1; }
 .rate .stars { display: flex; gap: 4px; justify-content: center; }

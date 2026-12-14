@@ -1371,8 +1371,8 @@ function overlay(html) { const c = $('overlay-card'); c.innerHTML = html; c._v =
 function hideOverlay() { $('overlay').classList.add('hidden'); clearInterval(resultsTimer); }
 
 // Rit als .tcx-bestand opslaan; dat bestand kun je bij Strava uploaden.
-const SAVE_BTN = '<button class="ghost" id="ov-save">💾 Rit opslaan voor Strava</button>';
-const SHOT_BTN = '<button class="ghost" id="ov-shot">📸 Ritfoto\'s</button>';
+const SAVE_BTN = '<button class="ghost act" id="ov-save">💾 Rit opslaan voor Strava</button>';
+const SHOT_BTN = '<button class="ghost act" id="ov-shot">📸 Foto\'s downloaden</button>';
 let rideShots = []; // momentopnames: kort na de start, halverwege en bij de finish
 
 function download(blob, name) {
@@ -1657,11 +1657,12 @@ function showResults(jump) {
         <p class="small">In je doelband ${pct(kr.band)} · bij de groep op de sleutelmomenten ${pct(kr.key)}</p>` : '';
       const myTime = myRow?.finished ? fmtTime(myRow.time, 2) : fmtTime(st.secs.length, 0);
       const savedP = '<p class="small act-note">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>';
+      // drie even grote knoppen naast elkaar: Strava, ritfoto's en een vriend uitdagen
       const acts = [
-        '<button class="ghost act" id="ov-shot"><i>📸</i>Foto\'s</button>',
-        !HOSTED && !r.wk && (win || r.prs.length) ? '<button class="ghost act" id="ov-share"><i>📣</i>Uitdagen</button>' : '',
-        wk?.game ? '<button class="ghost act" id="ov-wksum"><i>📈</i>Nabespreking</button>' : '',
-      ].join('');
+        canSave(r) && !r.saved ? SAVE_BTN : '',
+        SHOT_BTN,
+        !HOSTED ? '<button class="ghost act" id="ov-share">📣 Vriend uitdagen</button>' : '',
+      ].join('') + (canSave(r) && r.saved ? savedP : '') + (wk?.game ? '<button class="ghost act2" id="ov-wksum">📈 Workout-nabespreking</button>' : '');
       // hooguit één tip tegelijk: de FTP-tip, anders de weg naar alle banen
       const tip = ftpTipHtml() || (LIMITS ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Alle banen, workouts en koerstraining</button></div>' : '');
       const tab = rv.tab || 'u';
@@ -1678,7 +1679,7 @@ function showResults(jump) {
         ${r.ns === 'demo' ? '<p class="small">Demo-modus: tijden tellen apart van je trainer-records.</p>' : ''}
         ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}`;
       const main = `${r.ttt ? teamBlock : ''}<table class="rv-table">${rows}</table>
-        ${canSave(r) ? `<div class="menu">${r.saved ? savedP : SAVE_BTN}</div>` : ''}<div class="acts">${acts}</div>${tip}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}`;
+        <div class="acts">${acts}</div>${tip}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}`;
       body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}${r.training ? `Vrije rit · ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km` : 'Definitieve uitslag'}${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>${ktHtml}
         <div class="big3"><div><b>${myTime}</b>tijd</div><div><b>${Math.round(avgP)} W</b>gemiddeld</div><div><b>${(st.km || 0).toFixed(1)}</b>km</div></div>
         ${badgeHtml ? `<div class="badges">${badgeHtml}</div>` : ''}
@@ -1707,7 +1708,7 @@ function showResults(jump) {
     if ($('ov-share')) $('ov-share').onclick = () => {
       const me = r.me, win = me.rank === 1 && r.results().length > 1;
       const time = win ? fmtTime(me.finishTime, 1) : r.prs[0] ? fmtTime(r.prs[0].t, 1) : '';
-      const track = win || !r.prs[0] ? r.track.name : `${r.track.name} (${r.prs[0].label})`;
+      const track = !win && !r.prs[0] ? '' : win || !r.prs[0] ? r.track.name : `${r.track.name} (${r.prs[0].label})`; // geen prestatie: een gewone uitnodiging
       shareNow(shareMsg({ kind: 'uitslag', name: P.name, ed: ED, track, time, win }), 'uitslag');
     };
   };
