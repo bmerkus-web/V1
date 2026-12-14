@@ -139,6 +139,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **Advertentiebeeld voor WB-103** (zelf): twee beelden van 800 × 800 (met en zonder tekst), hook "Saai op de fietstrainer? Niet meer." en advertentietekst in docs/marketing/README.md
 - **WB-77, 77b en 77c Koerstraining** (zelf): koers die de structuur van een workout volgt, 14 koersen (7 types als knecht en als kopman) in 30, 45 en 60 min, helling in plaats van ERG, ploegen Blitz tegen Lava, rollen met eigen gedrag, ploegleider met briefing en berichten, uitslag met "je kopman won dankzij jou", keuzescherm met filters en kaartjes (hoogteprofiel, km, hoogtemeters, TSS). Wat nog open is staat in WB-77d
 - **WB-117 GoatCounter-sleutel ingesteld** (zelf, afgevinkt op het dashboard 13 december): tellingen uit GoatCounter staan op het dashboard
 - **WB-07 iPhone met Bluefy getest** (zelf, afgevinkt op het dashboard 13 december): verbinden met KICKR, Sterzo, Click en hartslag, scherm en muziek
