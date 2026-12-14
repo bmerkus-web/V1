@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* Advertentiebeeld voor kleine weergave (zoals in ChatGPT): groot logo, renners dichtbij, een power-up, geen kleine tekst. */
+*{box-sizing:border-box;margin:0}
+body{width:800px;height:800px;overflow:hidden;background:#12032e;font-family:Inter,sans-serif;position:relative}
+.shot{position:absolute;inset:0;background:url(klein-race.jpg) center/cover no-repeat}
+.fade{position:absolute;inset:0;background:linear-gradient(180deg,#12032e 0%,rgba(18,3,46,.96) 30%,rgba(18,3,46,.7) 38%,rgba(18,3,46,0) 50%)}
+.logo{position:absolute;top:34px;left:0;right:0;text-align:center;font-size:150px;font-weight:900;font-style:italic;letter-spacing:-4px;line-height:.95;color:#fff;
+ text-shadow:0 0 8px #fff,0 0 28px #ff3fa4,0 0 60px #ff3fa4,5px 5px 0 #8a0d52}
+.logo span{display:block;color:#ffd166;text-shadow:0 0 8px #fff,0 0 28px #ffd166,5px 5px 0 #8a5a00}
+.logo svg{width:.55em;height:.72em;vertical-align:-.05em;margin-left:.06em;filter:drop-shadow(0 0 16px #ffd166)}
+.item{position:absolute;right:22px;bottom:22px;width:196px;height:196px;border-radius:32px;overflow:hidden;transform:rotate(-6deg);
+ box-shadow:0 0 0 6px #12032e,0 0 50px rgba(255,209,102,.8)}
+.item img{width:100%;height:100%;display:block}
+</style></head><body>
+<div class="shot"></div><div class="fade"></div>
+<div class="logo">WATT<span>BLITZ<svg viewBox="140 60 210 395"><path d="M290 70 150 280h90l-30 162 152-220h-92z" fill="#ffe26b" stroke="#12032e" stroke-width="14" stroke-linejoin="round"/></svg></span></div>
+<div class="item"><img src="klein-vuurpijl.png" alt=""></div>
+</body></html>
