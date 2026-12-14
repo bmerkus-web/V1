@@ -45,6 +45,8 @@ Het is een web-app zonder installatie: hij draait in **Chrome op een Android-tab
 
 Zonder trainer start het spel in **demo-modus**: ↑ = trappen, Shift = sprinten. Demo-tijden worden apart van je echte records bewaard.
 
+Op wattblitz.nl speel je zonder toegangscode de **demo**: Neon Polder en Moddermolen, solo en tegen vrienden. Alle banen, workouts, koerstraining en records krijg je als bètatester (aanmelden op wattblitz.nl/welkom; de code komt per e-mail). Lokaal proberen: `?gate=1`.
+
 ## Online zetten
 
 Bluetooth in de browser werkt alleen via **https** (of `localhost`). De makkelijkste manier is GitHub Pages:
@@ -75,6 +77,9 @@ js/track.js              de banen
 js/physics.js            watt -> snelheid
 js/ble.js                KICKR (FTMS/CPS) en Sterzo
 js/net.js                kamers via PeerJS
+js/gate.js, edition.js    toegangscode, demo en speciale edities
+welkom/                  landingspagina met aanmelding
+tools/aanvragen.gs       Google Apps Script: aanmeldingen in een privé Sheet, bevestiging en welkomstmail
 tests/                   `npm test`
 ```
 
