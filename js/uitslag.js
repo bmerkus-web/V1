@@ -18,3 +18,13 @@ export function timeCells(rows, key = 'time') {
   }
   return out;
 }
+
+// Records van één rit: per onderdeel alleen de beste tijd (een baanrecord kan in één rit meer dan eens verbeterd worden).
+// Badges tonen alleen echte verbeteringen (met een vorige tijd), hooguit `max`; de rest staat bij Details.
+export function recordBadges(prs, max = 3) {
+  const best = new Map();
+  for (const p of prs) if (!best.has(p.label) || p.t < best.get(p.label).t) best.set(p.label, p);
+  const all = [...best.values()];
+  const shown = all.filter((p) => p.prev).slice(0, max);
+  return { all, shown, more: all.length - shown.length };
+}
