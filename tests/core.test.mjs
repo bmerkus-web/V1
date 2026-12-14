@@ -147,6 +147,8 @@ test('TCX-export: geldig bestand met vermogen, hartslag en afstand', async () =>
   assert.ok(tcx.includes('<ns3:Watts>184</ns3:Watts>'));
   assert.ok(tcx.includes('<HeartRateBpm><Value>150</Value></HeartRateBpm>'));
   assert.ok(!tcx.includes('Test <&>'));
+  // een oproep om het zelf gratis te proberen in de beschrijving
+  assert.match(tcx, /<Notes>[^<]*wattblitz\.nl[^<]*<\/Notes>/);
   assert.match(tcxFilename(Date.now()), /^watt-blitz-\d{8}-\d{4}\.tcx$/);
   assert.equal(buildTcx({ startedAt: 0, log: [], name: '' }), null);
 });
@@ -2664,6 +2666,35 @@ test('Bron: via ChatGPT-advertenties, en apart: gewone links uit ChatGPT-antwoor
   const room = fakeLoc('https://wattblitz.nl/?join=ABCD&via=race');
   G.run(room, memLS(), undefined);
   assert.equal(room.replaced, 'welkom/?via=race&next=' + encodeURIComponent('?join=ABCD'));
+});
+
+test('Remote stuur: de knop "Deze telefoon als stuur" alleen op een telefoon, niet op een tablet of laptop', async () => {
+  const { isPhone } = await import('../js/remote.js');
+  assert.ok(isPhone({ w: 412, h: 915, coarse: true }), 'Android-telefoon');
+  assert.ok(isPhone({ w: 390, h: 844, coarse: true }), 'iPhone');
+  assert.ok(isPhone({ w: 915, h: 412, coarse: true }), 'telefoon gekanteld');
+  assert.ok(!isPhone({ w: 1138, h: 712, coarse: true }), 'Android-tablet');
+  assert.ok(!isPhone({ w: 800, h: 1280, coarse: true }), 'tablet staand');
+  assert.ok(!isPhone({ w: 1440, h: 900, coarse: false }), 'laptop');
+});
+
+test('Remote stuur: de telefoon kan bij het verbinden vragen om samen te voegen, en hoort of het lukte', async () => {
+  const { RemoteHost, RemoteCtl } = await import('../js/remote.js');
+  // Zonder constructor (die start een timer): alleen de berichtafhandeling.
+  const host = Object.create(RemoteHost.prototype);
+  host._check = () => {};
+  const got = [];
+  host.onsync = (p, pair) => got.push([p.name, pair]);
+  host._recv({ t: 'sy', p: { name: 'Bo' } });
+  host._recv({ t: 'sy', p: { name: 'Bo' }, pair: true });
+  assert.deepEqual(got, [['Bo', false], ['Bo', true]], 'gewoon bijwerken, of koppelen op verzoek');
+  const ctl = new RemoteCtl(null);
+  const res = [];
+  ctl.onsync = (p) => res.push(['ok', p.name]);
+  ctl.onsyncno = (m) => res.push(['nee', m.why, m.name]);
+  ctl._data({ t: 'sy', p: { name: 'Bo' } });
+  ctl._data({ t: 'sy-no', why: 'name', name: 'Anna' });
+  assert.deepEqual(res, [['ok', 'Bo'], ['nee', 'name', 'Anna']]);
 });
 
 test('Gratis banen: Neon Polder en Moddermolen open, koers, workouts en records op slot', async () => {

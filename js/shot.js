@@ -55,6 +55,12 @@ export function compose(shot, title, stats) {
       g.font = '700 24px system-ui, sans-serif'; g.fillStyle = '#a9a3c9'; g.fillText(l.toUpperCase(), x + 2, H - 36);
     });
   }
+  // rechtsboven: waar je het zelf kunt proberen
+  g.font = '800 30px system-ui, sans-serif'; g.fillStyle = '#f5f5ff'; g.textBaseline = 'top'; g.textAlign = 'right';
+  g.fillText('wattblitz.nl', W - 48, 56);
+  g.font = '700 22px system-ui, sans-serif'; g.fillStyle = '#ff3fa4';
+  g.fillText('GRATIS PROBEREN', W - 48, 96);
+  g.textAlign = 'left';
   g.strokeStyle = '#ff3fa4'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8);
   return c;
 }

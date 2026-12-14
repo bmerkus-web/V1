@@ -5,6 +5,9 @@
 import { openLink, makeCode } from './net.js';
 
 // Acties die de telefoon mag sturen (de rest negeren we).
+// Is dit een telefoon (aanraakscherm, korte kant smaller dan 600 px)? Alleen dan heeft 'Deze telefoon als stuur' zin.
+export function isPhone({ w, h, coarse }) { return !!coarse && Math.min(w, h) < 600; }
+
 export const REMOTE_ACTIONS = ['item', 'elbow', 'hop', 'gearUp', 'gearDown', 'pause', 'track'];
 
 // ---------- in de game ----------
@@ -49,7 +52,8 @@ export class RemoteHost {
       if (typeof m.a === 'number') { const a = m.a, dead = 1.5; this.steerV = Math.abs(a) < dead ? 0 : Math.max(-1, Math.min(1, (a - Math.sign(a) * dead) / Math.max(4, this.range - dead))); }
       else this.steerV = Math.max(-1, Math.min(1, +m.v || 0)); if (this.steering !== !!m.g) { this.steering = !!m.g; this.onstatus(); } }
     else if (m.t === 'b' && REMOTE_ACTIONS.includes(m.a)) this.onaction(m.a);
-    else if (m.t === 'sy') this.onsync(m.p); // je eigen telefoon: profiel synchroniseren (zie sync.js)
+    // Je eigen telefoon: profiel synchroniseren (zie sync.js); pair: de speler vroeg op de telefoon om samen te voegen.
+    else if (m.t === 'sy') this.onsync(m.p, !!m.pair);
     this._check();
   }
   _check() {
@@ -65,7 +69,7 @@ export class RemoteCtl {
   constructor(gyro) {
     this.gyro = gyro; this.code = null; this.t = null; this.on = false; this.useGyro = true;
     this.linked = false; this.lastState = -1e9; this.state = {};
-    this.onstate = () => {}; this.onstatus = () => {}; this.onopen = () => {}; this.onsync = () => {};
+    this.onstate = () => {}; this.onstatus = () => {}; this.onopen = () => {}; this.onsync = () => {}; this.onsyncno = () => {};
     this._timer = null; this._lastSent = { v: null, at: 0 };
   }
   get connected() { return this.linked && performance.now() - this.lastState < 4000; }
@@ -82,13 +86,19 @@ export class RemoteCtl {
       const cb = {
         open: () => { done = true; this.linked = true; this.lastState = performance.now(); this.t?.send(null, { t: 'hi', name: this.name }); this.onopen(); this.onstatus(); resolve(); },
         peer: () => {},
-        data: (from, m) => { if (m?.t === 'st') { this.state = m; this.lastState = performance.now(); this.onstate(m); } else if (m?.t === 'sy') this.onsync(m.p); },
+        data: (from, m) => this._data(m),
         gone: () => { this.linked = false; this.onstatus(); },
         error: (msg) => { if (!done) { done = true; reject(new Error(/niet gevonden/.test(msg) ? 'Geen game gevonden met deze code' : msg)); } else { this.linked = false; this.onstatus(); } },
         timeout: () => { if (!done) { done = true; reject(new Error('Geen game gevonden met deze code')); } },
       };
       openLink(this.code, false, cb).then((t) => { this.t = t; }, (e) => { if (!done) { done = true; reject(e); } });
     });
+  }
+  // Berichten van de game: stand (power-up, versnelling), en het antwoord op samenvoegen.
+  _data(m) {
+    if (m?.t === 'st') { this.state = m; this.lastState = performance.now(); this.onstate(m); }
+    else if (m?.t === 'sy') this.onsync(m.p);
+    else if (m?.t === 'sy-no') this.onsyncno(m);
   }
   _tick() {
     if (!this.on) return;
