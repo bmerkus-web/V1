@@ -1,0 +1,39 @@
+# Watt Blitz – advertentiemateriaal
+
+Materiaal voor de Meta-campagne (WB-103: Instagram en Facebook, 26 december tot 9 januari).
+Gemaakt op 14 december 2026.
+
+## Afbeeldingen (800 × 800 px, PNG)
+
+| Bestand | Wat |
+|---|---|
+| [ad-800-met-tekst.png](ad-800-met-tekst.png) | Logo, hook in beeld, regel boven de knop en de knop wattblitz.nl |
+| [ad-800-zonder-tekst.png](ad-800-zonder-tekst.png) | Alleen logo, tagline en de knop wattblitz.nl; de hook staat dan in de advertentietekst. Om tegen de versie met tekst te testen (A/B) |
+
+Beeld: screenshot van de Neon Polder (`data/landing/polder.jpg`), met het logo en de kleuren van de landingspagina
+(donkerpaars #12032e, roze #ff3fa4, goud #ffd166, cyaan #7df9ff, lettertype Inter, vet en schuin).
+De bron van de versie met tekst staat in [ad-800-met-tekst.html](ad-800-met-tekst.html): open die in een browser met een venster van 800 × 800 en maak een screenshot.
+
+## Teksten in het beeld
+
+- Onder het logo: **ARCADE-RACEN TEGEN JE VRIENDEN**
+- Hook: **Saai op de fietstrainer? Niet meer.**
+- Boven de knop: **Vraag nu je gratis toegangscode aan op:**
+- Knop: **wattblitz.nl**
+
+Gekozen: "fietstrainer" in plaats van "rol" (dat was onduidelijk), en geen "fietsrace" onder het logo,
+omdat de hook al over de fietstrainer gaat.
+
+## Advertentietekst (Meta)
+
+- Hoofdtekst: Race tegen je vrienden, ieder op je eigen trainer. Vraag je gratis toegangscode aan op wattblitz.nl.
+- Link: https://wattblitz.nl/welkom/?via=meta
+
+## Andere hooks (niet gekozen)
+
+- Trap je vrienden eruit, ieder vanaf zijn eigen trainer.
+- Binnen fietsen, maar dan als arcade.
+- Gooi een vuurpijl op je maat. Vanuit je huiskamer.
+- Jouw watts. Jouw race.
+
+Alternatieven voor de regel onder het logo: "Arcade-koersen tegen je vrienden", "De arcaderace voor je fietstrainer".
