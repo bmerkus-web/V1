@@ -18,7 +18,7 @@ De bron van de versie met tekst staat in [ad-800-met-tekst.html](ad-800-met-teks
 
 - Onder het logo: **ARCADE-RACEN TEGEN JE VRIENDEN**
 - Hook: **Saai op de fietstrainer? Niet meer.**
-- Boven de knop: **Vraag nu je gratis toegangscode aan op:**
+- Boven de knop: **Speel nu gratis de demo op:** (sinds WB-119 is de demo zonder code speelbaar)
 - Knop: **wattblitz.nl**
 
 Gekozen: "fietstrainer" in plaats van "rol" (dat was onduidelijk), en geen "fietsrace" onder het logo,
@@ -26,7 +26,7 @@ omdat de hook al over de fietstrainer gaat.
 
 ## Advertentietekst (Meta)
 
-- Hoofdtekst: Race tegen je vrienden, ieder op je eigen trainer. Vraag je gratis toegangscode aan op wattblitz.nl.
+- Hoofdtekst: Race tegen je vrienden, ieder op je eigen trainer. Speel gratis de demo of meld je aan als bètatester op wattblitz.nl.
 - Link: https://wattblitz.nl/welkom/?via=meta
 
 ## Andere hooks (niet gekozen)

@@ -44,9 +44,20 @@ export function boardSeq(ed) {
 
 export function editionOf(id) { return EDITIONS[id] || null; }
 
+// De demo: wie op wattblitz.nl nog geen code heeft (zie js/gate.js, dat window.WB_DEMO zet). Alle banen zijn te zien,
+// maar alleen deze twee open; solo en vriendenrace mogen, de rest staat op slot. Een slot leidt naar de aanmelding.
+export const DEMO_DEF = { id: 'demo', tracks: ['polder', 'modder'], locked: ['koers', 'workout', 'records'] };
+
+// Welke beperking geldt: een speciale editie, de demo of niets (volledige versie).
+export function limitsOf(ed, demo) { return ed || (demo ? DEMO_DEF : null); }
+// Mag je deze baan kiezen? In een editie zie je alleen haar eigen banen; in de demo staan de andere op slot.
+export function trackOpen(lim, id) { return !lim || lim.tracks.includes(id); }
+
 function detect() {
   if (typeof location === 'undefined') return null;
   const id = globalThis.WB_EDITION || new URLSearchParams(location.search).get('ed');
   return editionOf(id);
 }
 export const ED = detect();
+export const DEMO = !ED && typeof location !== 'undefined' && globalThis.WB_DEMO ? DEMO_DEF : null;
+export const LIMITS = limitsOf(ED, DEMO);

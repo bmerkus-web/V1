@@ -21,7 +21,7 @@ import { initKoersPick } from './koerspick.js';
 import { botLimit } from './koers.js';
 import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
-import { ED, boardsOf } from './edition.js';
+import { ED, DEMO, LIMITS, boardsOf, trackOpen } from './edition.js';
 import { addLogoBoard, addTextBoard, setKit } from './sprites.js';
 import { canCount, initCount, count, slug, rideKind, rideTracks, shouldAsk, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
@@ -46,7 +46,8 @@ const hrm = new HeartRate();
 const pads = []; // gekoppelde Zwift-knoppen
 const HOSTED = !!window.claude?.use; // draait als Claude-artifact
 const renderer = new Renderer($('game'));
-initCount(canCount(location, navigator, HOSTED), ED ? '/' + ED.id : ''); // anonieme telling: zie feedback.js
+// Anonieme telling (zie feedback.js); een editie en de demo tellen apart.
+initCount(canCount(location, navigator, HOSTED), LIMITS ? '/' + LIMITS.id : '');
 // Speciale editie (zie edition.js): logo op de borden, eigen titel en badge, vergrendelde onderdelen.
 if (ED) {
   for (const b of boardsOf(ED)) { if (b.text) addTextBoard(b.key, b.text, b.bg, b.fg); else addLogoBoard(b.key, b.src, b.bg); }
@@ -59,7 +60,7 @@ if (ED) {
 let race = null, room = null, paused = false, lastCfg = null, resultsTimer = null, rerenderResults = null, lobbyReady = false;
 const WARM_SECS = +new URLSearchParams(location.search).get('warm') || 420; // 7 minuten in- en uitrijden
 const T = (store.training ||= { plan: [{ track: 'polder', laps: 1 }, { track: 'vulkaan', laps: 1 }, { track: 'kosmo', laps: 1 }], warm: true, cool: true });
-if (ED) { T.plan = T.plan.filter((s) => ED.tracks.includes(s.track)); if (!T.plan.length) T.plan = ED.tracks.map((track) => ({ track, laps: 1 })); }
+if (LIMITS) { T.plan = T.plan.filter((s) => trackOpen(LIMITS, s.track)); if (!T.plan.length) T.plan = LIMITS.tracks.map((track) => ({ track, laps: 1 })); }
 const sel = { track: 'polder', laps: 2, botsOn: true, bots: 5, diff: 'normaal', fair: P.fair, rubber: false, mode: 'race', plan: T.plan, warm: T.warm, cool: T.cool };
 let training = null; // lopende training: { stages, idx, courseLen, gone }
 // De lopende toestand, voor de uitgesplitste modules (die kunnen `race = …` van hier niet zien).
@@ -577,22 +578,30 @@ function showFeedback(kind = 'idee') {
 }
 $('b-feedback').onclick = () => { audio.unlock(); showFeedback(); };
 document.querySelector('#home-menu .beta').onclick = (e) => { e.stopPropagation(); audio.unlock(); showFeedback(); };
-// ---------- speciale editie: vergrendelde onderdelen en toegang vragen tot de volledige versie ----------
+// ---------- speciale editie en demo: vergrendelde onderdelen; een slot leidt naar de aanmelding als bètatester ----------
 function locked(what) {
-  if (!ED?.locked.includes(what)) return false;
+  if (!LIMITS?.locked.includes(what)) return false;
   count(slug('slot', what), '', true);
   showAccess(what);
   return true;
 }
-if (ED) {
-  for (const id of ED.locked.map((m) => 'm-' + m)) { const b = $(id); if (b) { b.classList.add('locked'); b.textContent = '🔒 ' + b.textContent.replace(/^\S+\s/, ''); } }
+if (LIMITS) {
+  document.body.classList.toggle('demo', !!DEMO);
+  for (const m of LIMITS.locked) {
+    const b = $('m-' + m) || $('b-' + m);
+    if (!b) continue;
+    b.classList.add('locked');
+    // Tegel: het plaatje wordt een slotje; knop: het slotje vóór de tekst.
+    const ic = b.querySelector('b');
+    if (ic) ic.textContent = '🔒'; else b.textContent = '🔒 ' + b.textContent.replace(/^\S+\s/, '');
+  }
   $('b-full').classList.remove('hidden');
   $('b-full').onclick = () => { audio.unlock(); showAccess('menu'); };
 }
 function showAccess(from = 'menu') {
   count(slug('toegang', 'open', from), '', true);
-  // Naar de landingspagina van de volledige versie: daar vraag je een toegangscode aan (en zie je waar die vandaan kwam).
-  location.href = `welkom/?via=${encodeURIComponent(ED?.id || 'app')}&van=${encodeURIComponent(from)}`;
+  // Naar de aanmelding op de landingspagina (die ziet waar je vandaan kwam).
+  location.href = `welkom/?via=${encodeURIComponent(ED?.id || (DEMO ? 'demo' : 'app'))}&van=${encodeURIComponent(from)}#aanvraag`;
 }
 // Na een rit af en toe: hoe was deze rit? (één keer per rit beslissen, zie shouldAsk)
 function rateFor(r) {
@@ -652,7 +661,7 @@ $('rc-stop').onclick = () => { rc.stop(); $('rc').classList.add('hidden'); rcWak
 
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => show(b.dataset.go);
 $('b-me').onclick = () => show('profile');
-$('b-records').onclick = () => show('records');
+$('b-records').onclick = () => { if (locked('records')) return; show('records'); };
 $('b-friends').onclick = () => { audio.unlock(); friendsOpen(true); };
 $('b-friends-back').onclick = () => friendsOpen(false);
 // Delen: deelmenu van de telefoon, of de tekst met link naar het klembord.
@@ -662,7 +671,6 @@ async function shareNow(msg, where) {
   else if (how === 'fail') toast(`${msg.text} ${msg.url}`);
   if (how === 'shared' || how === 'copied') count(slug('deel', where), '', true);
 }
-const myCode = () => { try { return window.WBGate?.info(localStorage)?.code || window.WBGate?.CODES?.[0] || ''; } catch { return ''; } };
 $('b-share').onclick = () => { audio.unlock(); shareNow(shareMsg({ name: P.name, ed: ED }), 'menu'); };
 $('b-board').onclick = () => show('board');
 $('b-help').onclick = () => show('help');
@@ -751,11 +759,15 @@ function renderSetup() {
   for (const d of TRACK_DEFS) {
     const tr = getTrack(d.id);
     const b = document.createElement('button');
-    b.className = 'track' + (sel.track === d.id ? ' sel' : '');
+    const open = trackOpen(LIMITS, d.id);
+    b.className = 'track' + (sel.track === d.id ? ' sel' : '') + (open ? '' : ' locked');
     b.disabled = !canEdit;
     const pr = getTime(ns(), `${d.id}|${sel.ttt ? (teamShape() ? 'ttt' : 'tt') : 'race'}|${sel.laps}`);
-    b.innerHTML = `<b>${d.name}</b><canvas width="300" height="54"></canvas><span>${(tr.length / 1000).toFixed(1)} km · ${Math.round(tr.climbTotal)} hm per ronde</span><span class="small">${d.desc}</span><span class="pr">${pr ? '🏆 PR ' + fmtTime(pr) : 'Nog geen PR'}</span>`;
-    b.onclick = () => { sel.track = d.id; audio.prepare(d.music || d.id); pushSettings(); };
+    b.innerHTML = `<b>${open ? '' : '🔒 '}${d.name}</b><canvas width="300" height="54"></canvas><span>${(tr.length / 1000).toFixed(1)} km · ${Math.round(tr.climbTotal)} hm per ronde</span><span class="small">${d.desc}</span><span class="pr">${pr ? '🏆 PR ' + fmtTime(pr) : 'Nog geen PR'}</span>`;
+    b.onclick = () => {
+      if (!open) { count(slug('slot', 'baan', d.id), '', true); showAccess('baan'); return; }
+      sel.track = d.id; audio.prepare(d.music || d.id); pushSettings();
+    };
     $('tracks').appendChild(b);
     drawProfile(b.querySelector('canvas'), tr);
   }
@@ -895,7 +907,7 @@ $('t-fair').onclick = () => {
 function renderPlan(canEdit) {
   const dis = canEdit ? '' : ' disabled';
   $('plan').innerHTML = sel.plan.map((st, i) => `<div class="stage"><b>Etappe ${i + 1}</b>
-    <select data-i="${i}" data-k="track" aria-label="Baan etappe ${i + 1}"${dis}>${TRACK_DEFS.map((d) => `<option value="${d.id}"${d.id === st.track ? ' selected' : ''}>${d.name}</option>`).join('')}</select>
+    <select data-i="${i}" data-k="track" aria-label="Baan etappe ${i + 1}"${dis}>${TRACK_DEFS.map((d) => `<option value="${d.id}"${d.id === st.track ? ' selected' : ''}${trackOpen(LIMITS, d.id) ? '' : ' disabled'}>${trackOpen(LIMITS, d.id) ? '' : '🔒 '}${d.name}</option>`).join('')}</select>
     <select class="n" data-i="${i}" data-k="laps" aria-label="Rondes etappe ${i + 1}"${dis}>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}"${n === st.laps ? ' selected' : ''}>${n} ronde${n > 1 ? 's' : ''}</option>`).join('')}</select>
     <button class="ghost" data-del="${i}" aria-label="Etappe ${i + 1} verwijderen"${canEdit && sel.plan.length > 1 ? '' : ' disabled'}>✕</button></div>`).join('');
   $('t-warm').checked = sel.warm; $('t-cool').checked = sel.cool;
@@ -923,7 +935,12 @@ $('plan').onclick = (e) => {
   sel.plan.splice(+d.dataset.del, 1);
   planChanged();
 };
-$('t-add').onclick = () => { if (sel.plan.length < 8) { sel.plan.push({ track: TRACK_DEFS[sel.plan.length % TRACK_DEFS.length].id, laps: 1 }); planChanged(); } };
+$('t-add').onclick = () => {
+  if (sel.plan.length >= 8) return;
+  const open = TRACK_DEFS.filter((d) => trackOpen(LIMITS, d.id));
+  sel.plan.push({ track: open[sel.plan.length % open.length].id, laps: 1 });
+  planChanged();
+};
 $('t-warm').onchange = (e) => { sel.warm = e.target.checked; planChanged(); };
 $('t-cool').onchange = (e) => { sel.cool = e.target.checked; planChanged(); };
 $('m-race').onclick = () => { sel.mode = 'race'; pushSettings(); };
@@ -1004,8 +1021,8 @@ $('b-dojoin').onclick = async () => {
 };
 $('b-copy').onclick = async () => {
   if (HOSTED) { try { await navigator.clipboard.writeText(room.code); toast('Code gekopieerd'); } catch (e) { toast(room.code); } return; }
-  // De uitnodiging bevat de toegangscode: een vriend zonder code zit zo meteen in de race.
-  shareNow(shareMsg({ kind: 'race', name: P.name, room: room.code, code: myCode(), ed: ED }), 'race');
+  // Een vriend zonder code rijdt mee in de demo.
+  shareNow(shareMsg({ kind: 'race', name: P.name, room: room.code, ed: ED }), 'race');
 };
 
 // ---------- race ----------
@@ -1618,7 +1635,7 @@ function showResults(jump) {
         ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
         <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
         ${!HOSTED && !r.wk && (win || r.prs.length) ? '<div class="menu"><button class="ghost" id="ov-share">📣 Daag een vriend uit</button></div>' : ''}
-        ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}${ED ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Meer banen, workouts en koerstraining</button></div>' : ''}
+        ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}${LIMITS ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Alle banen, workouts en koerstraining</button></div>' : ''}
         <div class="menu">${buttons()}</div>`;
     }
     const card = $('overlay-card');
@@ -1929,13 +1946,12 @@ if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); if (P.onboarded)
 if (syncCode) { history.replaceState(null, '', location.pathname + location.search); show('profile'); showSync(syncCode); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (HOSTED) { $('b-copy').textContent = 'Code kopiëren'; $('b-share').classList.add('hidden'); }
-// Binnengekomen via een uitnodiging met toegangscode: één keer laten zien welke code dat was.
+// Net binnen met de code uit de welkomstmail: één keer laten zien dat alles open staat.
 try {
   const acc = window.WBGate?.info(localStorage);
-  if (acc?.link && !acc.told) {
+  if (acc?.nieuw && !acc.told && !LIMITS) {
     window.WBGate.grant(localStorage, { ...acc, told: true });
-    count(slug('code', 'ingevuld', acc.bron), '', true);
-    overlay(`<div class="fb"><p class="fb-thanks">🔑</p><h2>Je bent binnen!</h2><p class="small" style="text-align:center">Via de uitnodiging van je vriend. Je toegangscode is</p><p class="acc-code">${esc(acc.code)}</p><p class="small" style="text-align:center">Deze browser onthoudt hem. Op een ander apparaat vul je hem in op wattblitz.nl.</p><div class="menu"><button class="big" id="ov-close">Verder</button></div></div>`);
+    overlay(`<div class="fb"><p class="fb-thanks">🔓</p><h2>Je bent binnen!</h2><p class="small" style="text-align:center">Alle banen, workouts, koerstraining en records staan open. Welkom bij de bètatesters.</p><div class="menu"><button class="big" id="ov-close">Rijden ⚡</button></div></div>`);
     $('ov-close').onclick = hideOverlay;
   }
 } catch { /* geen opslag */ }

@@ -2557,32 +2557,38 @@ test('Toegang: code controleren zonder op hoofdletters, spaties of streepjes te 
   assert.ok(!G.checkCode(''));
 });
 
-test('Toegang: zonder code op wattblitz.nl naar de landingspagina, met behoud van #-link', async () => {
+test('Toegang: zonder code op wattblitz.nl speel je de demo, met code het volledige spel', async () => {
   const G = await loadGate();
   const loc = fakeLoc('https://wattblitz.nl/#room-AB12');
-  assert.equal(G.run(loc, memLS(), undefined), true);
-  assert.equal(loc.replaced, 'welkom/?next=' + encodeURIComponent('#room-AB12'));
-  const ok = fakeLoc('https://wattblitz.nl/');
-  assert.equal(G.run(ok, memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false, 'met code: gewoon spelen');
-  assert.equal(ok.replaced, null);
+  const ls = memLS();
+  assert.equal(G.run(loc, ls, undefined), true, 'demo');
+  assert.equal(loc.replaced, null, 'niet meer naar de landingspagina');
+  assert.equal(ls.getItem('wb-demo'), '1', 'onthouden dat deze browser in de demo begon');
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false, 'met code: volledig spel');
 });
 
-test('Toegang: niet op je eigen computer, in een speciale editie of zonder opslag', async () => {
+test('Toegang: geen demo op je eigen computer, in een speciale editie of zonder opslag', async () => {
   const G = await loadGate();
   assert.equal(G.run(fakeLoc('http://localhost:8093/'), memLS(), undefined), false);
   assert.equal(G.run(fakeLoc('http://localhost:8093/?gate=1'), memLS(), undefined), true, 'lokaal proberen met ?gate=1');
-  assert.equal(G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), memLS(), 'indewaaier'), false);
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), memLS(), 'indewaaier'), false, 'een editie heeft eigen sloten');
   const broken = { getItem: () => null, setItem: () => { throw new Error('vol'); }, removeItem() {} };
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), broken, undefined), false, 'zonder opslag kan de code niet onthouden worden');
 });
 
-test('Toegang: bestaande spelers houden toegang, een profiel uit alleen de editie niet', async () => {
+test('Toegang: bestaande spelers houden toegang, een profiel uit de demo of een editie niet', async () => {
   const G = await loadGate();
   const prof = JSON.stringify({ profile: { name: 'Anna', onboarded: true } });
   const old = memLS({ wattblitz1: prof });
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), old, undefined), false);
   assert.equal(JSON.parse(old.getItem('wb-toegang')).bron, 'bestaand', 'toegang meteen vastgelegd');
-  // Nieuw in de editie: gemarkeerd, en na het aanmaken van een profiel daar toch naar de landingspagina.
+  // Nieuw in de demo: na het aanmaken van een profiel blijft het de demo.
+  const demo = memLS();
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), demo, undefined), true);
+  demo.setItem('wattblitz1', prof);
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), demo, undefined), true, 'demo-profiel geeft geen toegang');
+  assert.equal(G.hasAccess(demo), false, 'ook niet op de landingspagina');
+  // Nieuw in de editie: gemarkeerd, en na het aanmaken van een profiel daar op wattblitz.nl de demo.
   const ed = memLS();
   G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), ed, 'indewaaier');
   assert.equal(ed.getItem('wb-editie'), 'indewaaier');
@@ -2608,12 +2614,13 @@ test('Toegang: alleen veilige terugadressen en de bron van een bezoeker', async 
   assert.equal(sourceOf(''), 'home');
 });
 
-test('Delen: race-uitnodiging met naam en toegangscode, de rest naar de landingspagina', async () => {
+test('Delen: race-uitnodiging met naam en zonder toegangscode, de rest naar de landingspagina', async () => {
   const { shareMsg } = await import('../js/share.js');
-  const r = shareMsg({ kind: 'race', name: 'Anna', room: 'ABCD', code: 'BLITZ26' });
+  const r = shareMsg({ kind: 'race', name: 'Anna', room: 'ABCD' });
   assert.match(r.text, /^Anna daagt je uit/);
   assert.match(r.text, /ABCD/);
-  assert.equal(r.url, 'https://wattblitz.nl/?join=ABCD&code=BLITZ26&via=race');
+  assert.equal(r.url, 'https://wattblitz.nl/?join=ABCD&via=race', 'een vriend rijdt mee in de demo');
+  assert.ok(!/BLITZ26|code=/.test(r.url + r.text), 'geen code in de uitnodiging');
   assert.equal(shareMsg({ kind: 'race', name: 'Anna', room: 'ABCD', ed: { id: 'indewaaier', name: 'In de Waaier' } }).url, 'https://wattblitz.nl/indewaaier/?join=ABCD', 'editie: geen code nodig');
   const u = shareMsg({ kind: 'uitslag', name: 'Anna', track: 'Neon Polder', time: '7:12.3', win: true });
   assert.match(u.text, /^Anna won op Neon Polder in 7:12\.3\. Kun jij dat beter\?/);
@@ -2621,16 +2628,30 @@ test('Delen: race-uitnodiging met naam en toegangscode, de rest naar de landings
   assert.match(shareMsg({ name: 'Renner' }).text, /^Een vriend nodigt je uit/, 'standaardnaam niet noemen');
 });
 
-test('Toegang: een uitnodigingslink met code geeft meteen toegang en haalt de code uit het adres', async () => {
+test('Toegang: een uitnodigingslink van een vriend geeft alleen de demo, ook een oude met code', async () => {
   const G = await loadGate();
   const ls = memLS();
   const loc = fakeLoc('https://wattblitz.nl/?join=ABCD&code=' + G.CODES[0].toLowerCase() + '&via=race');
-  assert.equal(G.run(loc, ls, undefined), false, 'niet naar de landingspagina');
-  const acc = JSON.parse(ls.getItem('wb-toegang'));
-  assert.equal(acc.code, G.CODES[0]); assert.equal(acc.bron, 'race'); assert.equal(acc.link, true);
-  const bad = fakeLoc('https://wattblitz.nl/?join=ABCD&code=fout');
-  assert.equal(G.run(bad, memLS(), undefined), true);
-  assert.equal(bad.replaced, 'welkom/?next=' + encodeURIComponent('?join=ABCD'), 'foute code: wel naar de landingspagina, zonder code in het adres');
+  assert.equal(G.run(loc, ls, undefined), true, 'demo');
+  assert.equal(ls.getItem('wb-toegang'), null, 'geen toegang via de link');
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), memLS(), undefined), true);
+  // Wie al toegang heeft, rijdt gewoon mee in het volledige spel.
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false);
+});
+
+test('Demo: Neon Polder en Moddermolen open, koers, workouts en records op slot', async () => {
+  const { DEMO_DEF, limitsOf, trackOpen, editionOf } = await import('../js/edition.js');
+  const { ALL_TRACKS } = await import('../js/track.js');
+  assert.deepEqual(DEMO_DEF.tracks, ['polder', 'modder']);
+  for (const id of DEMO_DEF.tracks) assert.ok(ALL_TRACKS.some((d) => d.id === id), id + ' bestaat');
+  assert.deepEqual(DEMO_DEF.locked, ['koers', 'workout', 'records']);
+  assert.equal(limitsOf(null, false), null, 'volledige versie: geen sloten');
+  assert.equal(limitsOf(null, true), DEMO_DEF);
+  assert.equal(limitsOf(editionOf('lsrf'), true), editionOf('lsrf'), 'een editie houdt haar eigen banen');
+  const lim = limitsOf(null, true);
+  assert.ok(trackOpen(lim, 'modder') && trackOpen(lim, 'polder'));
+  assert.ok(!trackOpen(lim, 'vulkaan'));
+  assert.ok(trackOpen(null, 'vulkaan'));
 });
 
 test('Editie: LSRF heeft Neon Polder en Maanhoven, eigen borden en sponsoren om en om', async () => {
@@ -2651,6 +2672,48 @@ test('Editie: LSRF heeft Neon Polder en Maanhoven, eigen borden en sponsoren om 
   }
   const { sourceOf } = await import('../js/feedback.js');
   assert.equal(sourceOf('', 'https://wattblitz.nl/lsrf/'), 'lsrf');
+});
+
+// Aanmeldingen: tools/aanvragen.gs (Google Apps Script) leest de mail van Formspree; we laden het in een eigen context.
+async function loadAanvragen() {
+  const vm = await import('node:vm');
+  const ctx = {};
+  vm.runInNewContext(fs.readFileSync(new URL('../tools/aanvragen.gs', import.meta.url), 'utf8'), ctx);
+  return ctx;
+}
+
+test('Aanmelding: de velden van het formulier komen in het Apps Script weer goed terug', async () => {
+  const { aanmelding, ONDERWERP } = await import('../welkom/aanmelding.js');
+  const A = await loadAanvragen();
+  const f = aanmelding({ name: ' Anna ', mail: 'anna@voorbeeld.nl', bike: 'Wahoo KICKR', why: 'Vanuit de zetel\nelke dag', bron: 'demo', van: 'baan', apparaat: 'Chrome' });
+  assert.equal(f.naam, 'Anna');
+  assert.equal(f.waarom, 'Vanuit de zetel elke dag', 'één regel');
+  assert.equal(f.vragen, 'ja', 'het vinkje is verplicht');
+  assert.ok(f._subject.startsWith(ONDERWERP) && f._subject.includes('Anna'), 'naam in het onderwerp');
+  assert.equal(A.ONDERWERP, ONDERWERP, 'hetzelfde onderwerp als het script zoekt');
+  // Formspree zet de velden als "veld: waarde" of als veld en waarde op twee regels; beide moeten werken.
+  const velden = Object.entries(f).filter(([k]) => !k.startsWith('_'));
+  const opEen = velden.map(([k, v]) => `${k}: ${v}`).join('\n');
+  const opTwee = 'Nieuwe inzending\n\n' + velden.map(([k, v]) => `${k}\n${v}\n`).join('\n');
+  for (const tekst of [opEen, opTwee]) {
+    const a = A.leesAanmelding(tekst, '');
+    assert.equal(a.naam, 'Anna'); assert.equal(a.email, 'anna@voorbeeld.nl'); assert.equal(a.trainer, 'Wahoo KICKR');
+    assert.equal(a.waarom, 'Vanuit de zetel elke dag'); assert.equal(a.vragen, 'ja'); assert.equal(a.bron, 'demo'); assert.equal(a.van, 'baan', 'niet de regel die met Van begint');
+  }
+  const leeg = A.leesAanmelding('naam\nBo\nemail\n\nwaarom\n-', 'Bo <bo@voorbeeld.nl>');
+  assert.equal(leeg.email, 'bo@voorbeeld.nl', 'e-mail uit het antwoordadres');
+  assert.equal(leeg.waarom, '', 'geen antwoord');
+  assert.equal(A.leesAanmelding('iets anders', ''), null, 'geen aanmelding');
+});
+
+test('Aanmelding: welkomstmail met code en link, teller zonder namen', async () => {
+  const A = await loadAanvragen();
+  const m = A.welkom('Anna', 'BLITZ26');
+  assert.match(m.tekst, /^Hoi Anna,/);
+  assert.match(m.tekst, /https:\/\/wattblitz\.nl\/welkom\/\?code=BLITZ26#code/);
+  assert.ok(!/BLITZ26/.test(A.bevestiging('Anna').tekst), 'de bevestiging bevat nog geen code');
+  const rij = (mail, toegang) => [new Date(), 'X', mail, '', '', 'ja', 'home', '-', toegang, '', ''];
+  assert.equal(JSON.stringify(A.teller([rij('a@b.nl', false), rij('c@d.nl', true), rij('e@f.nl', ''), rij('', false)])), JSON.stringify({ wachtend: 2, toegang: 1, totaal: 3 }));
 });
 
 test('Dashboard: backlog wordt een bord met korte titels per kolom', async () => {

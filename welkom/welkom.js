@@ -1,6 +1,9 @@
-// Landingspagina: toegangscode aanvragen (Formspree) en invullen (zie js/gate.js). Telt anoniem waar aanvragen vandaan komen.
+// Landingspagina: demo spelen, aanmelden als bètatester (Formspree) en de code uit de welkomstmail invullen (zie js/gate.js).
+// Een aanmelding komt als mail binnen; tools/aanvragen.gs zet hem in de Google Sheet "Aanvragen" en stuurt de bevestiging.
+// Telt anoniem waar aanmeldingen vandaan komen.
 import { canCount, initCount, count, slug, sendFeedback, browserName, sourceOf } from '../js/feedback.js';
 import { editionOf } from '../js/edition.js';
+import { aanmelding } from './aanmelding.js';
 
 const G = window.WBGate;
 const $ = (id) => document.getElementById(id);
@@ -13,7 +16,6 @@ const set = (k, v) => { try { ls?.setItem(k, v); } catch { /* niet erg */ } };
 const bron = sourceOf(location.search, document.referrer);
 const van = slug(q.get('van') || '').slice(1, 31);
 const next = G.safeNext(q.get('next'));
-const NAMES = { home: 'de homepage', indewaaier: 'In de Waaier', lsrf: 'LSRF' };
 
 initCount(canCount(location, navigator), '');
 count(slug('welkom', bron), 'Landingspagina');
@@ -21,21 +23,25 @@ count(slug('welkom', bron), 'Landingspagina');
 // Uit een speciale editie: een link terug naar die editie.
 const ed = editionOf(bron);
 if (ed) { const a = $('back-ed').querySelector('a'); a.href = `../${ed.id}/`; a.textContent = `← Terug naar de ${ed.name}-editie`; $('back-ed').classList.remove('hidden'); }
-if (ls && G.hasAccess(ls)) $('c-have').classList.remove('hidden');
+if (ls && G.hasAccess(ls)) { $('c-have').classList.remove('hidden'); $('go-demo').textContent = '▶ Speel verder'; }
 if (q.get('code')) $('c-code').value = G.norm(q.get('code'));
 
-for (const a of document.querySelectorAll('[data-go]')) a.addEventListener('click', () => count(slug('welkom', 'knop', a.dataset.go), '', true));
+for (const a of document.querySelectorAll('[data-go]')) a.addEventListener('click', (e) => {
+  count(slug('welkom', 'knop', a.dataset.go), '', true);
+  // Naar de game: heel even wachten, zodat de telling nog weg kan.
+  if (a.getAttribute('href').startsWith('#')) return;
+  e.preventDefault();
+  setTimeout(() => { location.href = a.href; }, 150);
+});
 
 $('f-req').onsubmit = async (e) => {
   e.preventDefault();
   const name = $('r-name').value.trim(), mail = $('r-mail').value.trim();
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { $('r-st').textContent = 'Vul je naam en een geldig e-mailadres in.'; return; }
+  if (!$('r-ok').checked) { $('r-st').textContent = 'Vink het vakje aan.'; return; }
   $('r-send').disabled = true; $('r-st').textContent = 'Versturen…';
-  const ok = await sendFeedback({
-    soort: 'toegangscode aangevraagd', naam: name, email: mail, trainer: $('r-bike').value || '-', bron, van: van || '-',
-    apparaat: `${browserName(navigator.userAgent)} · ${navigator.platform || ''} · ${screen.width}×${screen.height}`,
-    _subject: `Watt Blitz: code aangevraagd (via ${NAMES[bron] || bron})`,
-  });
+  const ok = await sendFeedback(aanmelding({ name, mail, bike: $('r-bike').value, why: $('r-why').value, bron, van,
+    apparaat: `${browserName(navigator.userAgent)} · ${navigator.platform || ''} · ${screen.width}×${screen.height}` }));
   if (!ok) { $('r-send').disabled = false; $('r-st').textContent = '⚠️ Versturen lukte niet. Heb je internet? Probeer het nog eens.'; return; }
   set('wb-bron', bron);
   count(slug('code', 'aangevraagd', bron), '', true);
@@ -54,7 +60,8 @@ $('f-code').onsubmit = (e) => {
     if (G.norm(code)) count(slug('code', 'fout', b), '', true);
     return;
   }
-  if (ls) G.grant(ls, { code: G.norm(code), bron: b, t: Date.now() });
+  // nieuw: de game laat één keer zien dat alles open staat.
+  if (ls) G.grant(ls, { code: G.norm(code), bron: b, t: Date.now(), nieuw: true });
   count(slug('code', 'ingevuld', b), '', true);
   inp.classList.add('ok'); $('c-go').disabled = true; $('c-st').textContent = '⚡';
   setTimeout(() => { location.href = '../' + next; }, 500);

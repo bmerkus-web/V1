@@ -78,6 +78,18 @@ function goat(url) {
   }
 }
 
+// Aanmeldingen als bètatester: alleen aantallen, uit de web-app van tools/aanvragen.gs (adres in WB_AANVRAGEN_URL).
+// null als er geen adres is of het niet lukt.
+export function aanvragen(url = process.env.WB_AANVRAGEN_URL) {
+  if (!url) return null;
+  try {
+    const n = JSON.parse(execFileSync('curl', ['-sfL', '--max-time', '20', url], { encoding: 'utf8' }));
+    return Number.isFinite(n.wachtend) ? { wachtend: n.wachtend, toegang: n.toegang || 0, totaal: n.totaal || 0 } : null;
+  } catch {
+    return null;
+  }
+}
+
 const day = (d) => d.toISOString().slice(0, 10);
 
 // Groep van een telpad, zodat het dashboard kan optellen
@@ -103,11 +115,11 @@ export function groupOf(path) {
 }
 
 // Splits een telpad in editie, groep en detail (bron, kanaal of baan).
-// GoatCounter bewaart gebeurtenissen zonder voorloopslash; een editie zet haar id ervoor.
+// GoatCounter bewaart gebeurtenissen zonder voorloopslash; een editie zet haar id ervoor, de demo 'demo'.
 export function splitPath(path) {
   let parts = path.split('/').filter(Boolean);
   let editie = '';
-  if (parts.length > 1 && EDITIONS[parts[0]]) { editie = parts[0]; parts = parts.slice(1); }
+  if (parts.length > 1 && (EDITIONS[parts[0]] || parts[0] === 'demo')) { editie = parts[0]; parts = parts.slice(1); }
   const rest = '/' + parts.join('/');
   const groep = groupOf(rest);
   // Hoeveel stukjes bij de groep horen: code/aangevraagd, welkom/knop, toegang/open, rit/start tellen twee
@@ -153,14 +165,14 @@ export function build(root, now = new Date()) {
     .filter((p) => p.merged_at && Date.parse(p.merged_at) >= since)
     .map((p) => ({ datum: p.merged_at, nr: p.number, titel: p.title, link: p.html_url }))
     .sort((a, b) => b.datum.localeCompare(a.datum));
-  return { cards, prs, stats: stats(now) };
+  return { cards, prs, stats: stats(now), aanvragen: aanvragen() };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const out = process.argv[2] || '.';
   fs.mkdirSync(out, { recursive: true });
   const at = new Date();
-  const { cards, prs, stats: st } = build(path.resolve(fileURLToPath(import.meta.url), '../..'), at);
+  const { cards, prs, stats: st, aanvragen: av } = build(path.resolve(fileURLToPath(import.meta.url), '../..'), at);
   const meta = [{ label: 'Gemaakt', value: at.toISOString() }, { label: 'Script', value: 'tools/dashboard-data.mjs' }];
   fs.writeFileSync(path.join(out, 'kanban.json'), JSON.stringify({ rows: cards, meta }));
   fs.writeFileSync(path.join(out, 'gebeurd.json'), JSON.stringify({ rows: prs, meta }));
@@ -168,5 +180,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     fs.writeFileSync(path.join(out, 'tellingen.json'), JSON.stringify({ rows: st.tellingen, meta }));
     fs.writeFileSync(path.join(out, 'bezoek.json'), JSON.stringify({ rows: st.bezoek, meta }));
   }
+  if (av) fs.writeFileSync(path.join(out, 'aanvragen.json'), JSON.stringify({ rows: [av], meta }));
+  console.log(`aanvragen ${av ? av.wachtend + ' wachtend' : 'geen teller'}`);
   console.log(`kaarten ${cards.length}, pull requests ${prs.length}, tellingen ${st ? st.tellingen.length : 'geen sleutel'}`);
 }

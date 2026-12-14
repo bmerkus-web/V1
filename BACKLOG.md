@@ -15,6 +15,7 @@ Dingen die alleen jij kunt doen (mail sturen, account aanmaken, sleutel invullen
 | WB-101 | **LSRF mailen** (info@lsrf.cc, conceptmail staat klaar): samenwerking verkennen met de proefeditie wattblitz.nl/lsrf (zie Gedaan, WB-116). | zelf | M |
 | WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
 | WB-20 | Naam checken bij BOIP en EUIPO; domein en e-mailadres vastleggen. | zelf | S |
+| WB-120 | **Aanmeldingen in de Sheet zetten** (hoort bij WB-119): maak een privé Google Sheet "Aanvragen", kies Extensies > Apps Script, plak tools/aanvragen.gs en voer `instellen()` uit (toestemming voor Gmail en Sheets geven). Zet het oude script dat meteen de code mailt uit. Implementeer het script als web-app (uitvoeren als: ik, toegang: iedereen) en zet het adres als WB_AANVRAGEN_URL bij de ochtendtaak; laat in de omgeving script.google.com en script.googleusercontent.com toe. Dan schrijft tools/dashboard-data.mjs aanvragen.json (alleen aantallen) en kan het aantal wachtende aanvragen als tegel op het dashboard. Testen: meld je zelf aan op wattblitz.nl/welkom en vink Toegang aan. | zelf | S |
 
 ## Wacht op een test op de fiets
 
@@ -72,7 +73,6 @@ Uit de gesprekken van 13 december: schaarste tot 31 december, In de Waaier, een 
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-119 | **Demo zonder code en bètatesters zelf kiezen** (zelf, plan van 14 december; bouwen in een nieuwe sessie). (1) Demo direct speelbaar, ook via een knop op de landingspagina: Moddermolen en Neon Polder open, overige banen zichtbaar maar grijs met slotje; solo en vriendenrace mogen, koerstraining, workouts en records op slot; een slot leidt naar de aanmelding. (2) Formulier: extra veld met een leuke vraag ("Waarom moet jij bètatester worden?") en verplicht vinkje dat Watt Blitz af en toe een vraag mag stellen. (3) Geen code meer direct: ontvangstbevestiging, aanvraag komt in een privé Google Sheet "Aanvragen" (niet in de openbare repository: namen en e-mail); vinkje Toegang in de Sheet laat Gmail de welkomstmail met code sturen; op het dashboard alleen het aantal wachtende aanvragen. (4) Uitnodigingslink van een vriend geeft alleen de demo, geen volledige toegang meer. Bestaande spelers met profiel of code houden toegang. (5) Alle teksten in lijn: landingspagina, slotjes, mails, 'Je bent binnen', edities In de Waaier en LSRF. Vervangt WB-114 en WB-115 | zelf | L |
 | WB-96 | **Founding Riders**: wie vóór 1 januari binnenkomt, krijgt een blijvende badge in het spel (gouden naam of eigen trui) en de hele winter gratis de volledige versie, plus levenslang de helft van de prijs. Nog kiezen: winter gratis + korting, of voor altijd gratis. | zelf | M |
 | WB-97 | Aftelklok "invite only tot 31 december" op de landingspagina en in het menu. | voorstel | S |
 | WB-98 | 3 uitnodigingen per speler zichtbaar in het spel (niet afgedwongen, wel schaars gevoel); later per actie extra. Zie ook WB-23. | voorstel | S |
@@ -88,8 +88,6 @@ Uit de gesprekken van 13 december: schaarste tot 31 december, In de Waaier, een 
 | WB-111 | Edities voor clubs, fietsenwinkels en evenementen (eigen logo, borden en link; ongeveer €99–249 per seizoen). Fietsenwinkels geven een Winterpas mee bij een trainer. | voorstel | L |
 | WB-112 | Social (eigen posts, arbeidsintensief, voor later): de bots als personages ("Het peloton van Watt Blitz"), korte clips van grappige momenten, bouwen in het openbaar, inhaken op het crossseizoen; @wattblitz claimen op Instagram, TikTok, Strava en Bluesky. | voorstel | M |
 | WB-113 | Vóór er betaald wordt: inschrijving KvK (kleineondernemersregeling voor de btw bekijken), voorwaarden en privacyverklaring. Zie ook WB-27. | voorstel | M |
-| WB-114 | Toegangsmail: naam in het onderwerp van de aanvraag zetten, zodat het Apps Script hem betrouwbaar leest; tekst op de landingspagina "binnen een minuut per e-mail". | voorstel | S |
-| WB-115 | Toegangsmail binnen een paar seconden: Apps Script als webapp, de landingspagina stuurt de aanvraag daar rechtstreeks heen. | voorstel | M |
 
 ## Publieke beta
 
@@ -140,6 +138,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-119 Demo zonder code en bètatesters zelf kiezen** (zelf): wattblitz.nl is zonder code meteen de demo (Neon Polder en Moddermolen open, de andere banen grijs met slotje; koerstraining, workouts en records op slot; elk slot leidt naar de aanmelding). Landingspagina met knop "Speel de demo", formulier "Word bètatester" met de vraag "Waarom moet jij bètatester worden?" en een verplicht vinkje. Geen code meer direct: tools/aanvragen.gs zet aanmeldingen in de privé Sheet "Aanvragen", stuurt een bevestiging en bij het vinkje Toegang de welkomstmail met code en link. Uitnodigingen van vrienden geven alleen de demo (ook oude links met code); bestaande spelers houden toegang. Na de code één keer "Je bent binnen!". De demo telt apart (/demo/…). Advertentiebeeld: "Speel nu gratis de demo op". Vervangt WB-114 en WB-115. Installeren: WB-120
 - **Advertentiebeeld voor WB-103** (zelf): twee beelden van 800 × 800 (met en zonder tekst), hook "Saai op de fietstrainer? Niet meer." en advertentietekst in docs/marketing/README.md
 - **WB-77, 77b en 77c Koerstraining** (zelf): koers die de structuur van een workout volgt, 14 koersen (7 types als knecht en als kopman) in 30, 45 en 60 min, helling in plaats van ERG, ploegen Blitz tegen Lava, rollen met eigen gedrag, ploegleider met briefing en berichten, uitslag met "je kopman won dankzij jou", keuzescherm met filters en kaartjes (hoogteprofiel, km, hoogtemeters, TSS). Wat nog open is staat in WB-77d
 - **WB-117 GoatCounter-sleutel ingesteld** (zelf, afgevinkt op het dashboard 13 december): tellingen uit GoatCounter staan op het dashboard
