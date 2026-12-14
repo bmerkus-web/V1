@@ -44,12 +44,19 @@ Gewone links uit een ChatGPT-antwoord (geen advertentie) tellen vanzelf apart al
 
 ## ChatGPT-advertenties: titel en tekst
 
-De titel wordt na ongeveer 26 tekens afgekapt; de tekst herhaalt het plaatje liefst niet.
+Live sinds 14 december:
 
-- Titel: **Fietstrainer als racegame** (of: Arcade-racen op je trainer, Race je vrienden van de rol)
-- Tekst: Race tegen je vrienden met power-ups. Gratis spelen in je browser, geen app nodig.
-- Knop: iets als "Play" of "Try it" als je kunt kiezen
+- Titel: **Arcade-racen op je trainer**
+- Tekst: **Indoor fietsen saai? Race nu gratis met je vrienden**
 - Plaatje: [ad-800-klein.png](ad-800-klein.png)
+- Link: https://wattblitz.nl/welkom/?via=chatgpt
+- Knop: Learn more ("Play" of "Try it" past beter, als je dat ergens kunt kiezen)
+
+De titel wordt na ongeveer 26 tekens afgekapt; de tekst herhaalt het plaatje liefst niet.
+Andere varianten (niet gekozen):
+
+- Titel: Fietstrainer als racegame, Race je vrienden van de rol
+- Tekst: Race tegen je vrienden met power-ups. Gratis spelen in je browser, geen app nodig.
 
 ## ChatGPT-advertenties: context hints
 
