@@ -41,6 +41,17 @@ Een link naar wattblitz.nl zelf werkt ook: de bron gaat mee naar de landingspagi
 
 Gewone links uit een ChatGPT-antwoord (geen advertentie) tellen vanzelf apart als `chatgpt-antwoord`.
 
+## ChatGPT-advertenties: context hints
+
+Voor het veld *Context hints* bij een advertentie in ChatGPT (in het Engels, met de Nederlandse zoekwoorden erachter).
+Het veld stuurt alleen bij: kies daarnaast in de campagne Nederlands en Nederland en België, als dat kan.
+
+```
+People who ride a smart trainer at home (Wahoo KICKR, Tacx, Elite, Zwift Hub) and find indoor cycling boring. Conversations about winter training on the bike, making turbo trainer sessions more fun, alternatives to Zwift, MyWhoosh or Rouvy, racing friends online from home, cycling games, indoor cyclocross, FTP and ramp tests, structured workouts. Also road cyclists and gravel/cyclocross riders in the Netherlands and Belgium looking for something new for the off-season. Dutch terms: fietstrainer, wielrennen binnen, rollerbank, winter trainen, Zwift alternatief, MyWhoosh alternatief, fietsspel.
+```
+
+Waarom zo: alleen mensen met een slimme trainer (zonder trainer heb je weinig aan Watt Blitz); het probleem "binnen fietsen is saai" past bij de hook van de advertentie; Zwift, MyWhoosh en Rouvy staan er als onderwerp van gesprek in, niet in de advertentietekst. MyWhoosh is gratis: wie dat gebruikt, zoekt waarschijnlijk geen dure app en past goed bij gratis spelen zonder code.
+
 ## Andere hooks (niet gekozen)
 
 - Trap je vrienden eruit, ieder vanaf zijn eigen trainer.
