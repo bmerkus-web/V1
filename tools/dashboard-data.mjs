@@ -108,6 +108,7 @@ export function groupOf(path) {
   if (p.startsWith('/kamer')) return 'Vriendenrace';
   if (p.startsWith('/feedback')) return 'Feedback';
   if (p.startsWith('/duim')) return 'Duim na rit';
+  if (p.startsWith('/ster')) return 'Sterren na rit';
   if (p.startsWith('/slot')) return 'Op slot geklikt';
   if (p.startsWith('/toegang')) return 'Toegang geopend';
   if (p.split('/').length === 2) return 'Scherm';
