@@ -23,10 +23,11 @@ import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
 import { ED, DEMO, LIMITS, boardsOf, trackOpen } from './edition.js';
 import { addLogoBoard, addTextBoard, setKit } from './sprites.js';
-import { canCount, initCount, count, slug, rideKind, rideTracks, shouldAsk, browserName, sendFeedback } from './feedback.js';
+import { canCount, initCount, count, slug, rideKind, rideTracks, needsWhy, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
 import { shareMsg, share } from './share.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
+import { fmtGap, timeCells } from './uitslag.js';
 import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
 import { GEARS, getGear, shift, gearOffset } from './gears.js';
@@ -630,34 +631,32 @@ function showAccess(from = 'menu') {
   // Naar de aanmelding op de landingspagina (die ziet waar je vandaan kwam).
   location.href = `welkom/?via=${encodeURIComponent(ED?.id || (DEMO ? 'spel' : 'app'))}&van=${encodeURIComponent(from)}#aanvraag`;
 }
-// Na een rit af en toe: hoe was deze rit? (één keer per rit beslissen, zie shouldAsk)
+// Na elke rit: hoe vond je deze rit? 1 tot 5 sterren; bij weinig sterren vragen we ook wat er beter kan.
 function rateFor(r) {
-  if (r._rate !== undefined) return r._rate;
-  const fb = (store.fb ||= {});
-  fb.n = (fb.n || 0) + 1;
-  r._rate = !HOSTED && shouldAsk(fb) ? { pick: null, text: '', sent: false, kind: rideNow?.kind || 'rit' } : null;
-  if (r._rate) fb.asked = Date.now();
-  saveLater();
+  if (r._rate === undefined) r._rate = HOSTED ? null : { stars: 0, text: '', sent: false, kind: rideNow?.kind || 'rit' };
   return r._rate;
 }
 function mountRate(r) {
   const el = $('ov-rate'), rt = r._rate;
   if (!el || !rt) return;
-  if (rt.sent || rt.pick === 'up') { el.innerHTML = `<b>${rt.sent ? 'Dank je, daar gaan we mee aan de slag!' : 'Dank je! ⚡'}</b>`; return; }
-  el.innerHTML = `<b>Hoe was deze rit?</b><div class="thumbs"><button data-v="up" aria-label="Goed">👍</button><button data-v="down" aria-label="Kan beter" class="${rt.pick === 'down' ? 'sel' : ''}">👎</button></div>`
-    + (rt.pick === 'down' ? `<textarea id="rt-msg" maxlength="2000" placeholder="Wat kan beter?">${esc(rt.text)}</textarea><p class="small" id="rt-st"></p><div class="menu"><button class="big" id="rt-send">Versturen</button></div>` : '');
-  for (const b of el.querySelectorAll('.thumbs button')) b.onclick = () => {
-    if (rt.pick === b.dataset.v) return;
-    rt.pick = b.dataset.v;
-    count(slug('duim', rt.pick === 'up' ? 'omhoog' : 'omlaag', rt.kind), '', true);
+  const why = needsWhy(rt.stars);
+  el.innerHTML = `<b>Hoe vond je deze rit?</b><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-n="${n}" aria-label="${n} van 5" class="${n <= rt.stars ? 'on' : ''}">${n <= rt.stars ? '★' : '☆'}</button>`).join('')}</div>`
+    + (rt.sent ? '<p class="rate-ok">Dank je, daar gaan we mee aan de slag!</p>'
+      : why ? `<textarea id="rt-msg" maxlength="2000" placeholder="Wat kan beter?">${esc(rt.text)}</textarea><p class="small" id="rt-st"></p><div class="menu"><button class="big" id="rt-send">Versturen</button></div>`
+        : rt.stars ? '<p class="rate-ok">Dank je! ⚡</p>' : '');
+  for (const b of el.querySelectorAll('.stars button')) b.onclick = () => {
+    const n = +b.dataset.n;
+    if (rt.stars === n) return;
+    rt.stars = n; rt.sent = false;
+    count(slug('ster', String(n), rt.kind), '', true);
     mountRate(r);
-    if (rt.pick === 'down') $('rt-msg')?.focus();
+    if (needsWhy(n)) $('rt-msg')?.focus();
   };
   if ($('rt-msg')) $('rt-msg').oninput = (e) => { rt.text = e.target.value; };
   if ($('rt-send')) $('rt-send').onclick = async () => {
     if (rt.text.trim().length < 3) { $('rt-st').textContent = 'Typ eerst wat er beter kan.'; return; }
     $('rt-send').disabled = true;
-    const ok = await sendFeedback({ soort: 'na de rit: kan beter', bericht: rt.text.trim(), naam: P.name === 'Renner' ? '' : P.name, apparaat: fbMeta(), _subject: `Watt Blitz: 👎 na ${rt.kind}` });
+    const ok = await sendFeedback({ soort: `na de rit: ${rt.stars} van 5 sterren`, bericht: rt.text.trim(), naam: P.name === 'Renner' ? '' : P.name, apparaat: fbMeta(), _subject: `Watt Blitz: ${'★'.repeat(rt.stars)} na ${rt.kind}` });
     if (!ok) { $('rt-send').disabled = false; $('rt-st').textContent = '⚠️ Versturen lukte niet. Probeer het nog eens.'; return; }
     rt.sent = true; count(slug('feedback', 'na-rit'), '', true); mountRate(r);
   };
@@ -1608,8 +1607,9 @@ function showResults(jump) {
     const preRank = new Map([...done].sort((a, b) => a.raw - b.raw).map((x, i) => [x.id, i + 1]));
     let body;
     if (rv.phase === 'wait' || rv.phase === 'pre') {
+      const preT = timeCells(res, 'raw');
       const rows = [...res].sort((a, b) => (a.finished && b.finished ? a.raw - b.raw : a.finished ? -1 : b.finished ? 1 : 0))
-        .map((x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.finished ? preRank.get(x.id) : x.dnf ? '–' : ''}</td><td>${dot(x)} ${esc(x.name)}</td><td>${x.finished ? fmt(x.raw) : x.dnf ? 'gestopt' : 'nog onderweg…'}</td></tr>`).join('');
+        .map((x) => `<tr class="${x.me ? 'me' : ''}"><td>${x.finished ? preRank.get(x.id) : x.dnf ? '–' : ''}</td><td>${dot(x)} ${esc(x.name)}</td><td>${x.finished || x.dnf ? preT.get(x.id) : 'nog onderweg…'}</td></tr>`).join('');
       body = `<h2>🏁 Binnen!</h2><p class="rv-sub">${rv.phase === 'wait' ? 'Voorlopige uitslag · wachten op de rest van het veld…' : (jury ? 'Voorlopige uitslag · de jury beraadt zich… ⚖️' : 'Voorlopige uitslag')}</p>
         <table class="rv-table">${rows}</table>
         <div class="menu"><button class="ghost" id="ov-skip">${rv.phase === 'wait' ? 'Uitslag nu' : 'Overslaan'} ⏭</button></div>`;
@@ -1620,55 +1620,74 @@ function showResults(jump) {
     } else {
       const cl = r.classification();
       const icons = (id) => (cl.green?.id === id ? JERSEY_SVG : '') + (cl.kom?.id === id ? POLKA_SVG : '') + (cl.cass?.id === id ? CASS_SVG : '');
+      const tcell = timeCells(res); // de winnaar met zijn tijd, de rest met het verschil
       const rows = res.map((x, i) => {
         const mv = x.finished && preRank.get(x.id) != null ? preRank.get(x.id) - x.rank : 0;
-        return `<tr class="rv-row${x.me ? ' me' : ''}" style="animation-delay:${(res.length - 1 - i) * 0.25}s"><td>${x.rank ?? '–'}</td><td>${dot(x)} ${x.bib ? `<small>#${x.bib}</small> ` : ''}${esc(x.name)} ${icons(x.id)}</td>
-          <td>${x.dnf ? 'gestopt' : fmt(x.time)}${x.penalty ? ` <small class="pen">⚖️ +${x.penalty} s</small>` : ''}</td><td class="mv ${mv > 0 ? 'up' : mv < 0 ? 'down' : ''}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : ''}</td></tr>`;
+        return `<tr class="rv-row${x.me ? ' me' : ''}"${rv.still ? '' : ` style="animation-delay:${(res.length - 1 - i) * 0.25}s"`}><td>${x.rank ?? '–'}</td><td>${dot(x)} ${x.bib ? `<small>#${x.bib}</small> ` : ''}${esc(x.name)} ${icons(x.id)}</td>
+          <td>${tcell.get(x.id)}${x.penalty ? ` <small class="pen">⚖️ +${x.penalty} s</small>` : ''}</td><td class="mv ${mv > 0 ? 'up' : mv < 0 ? 'down' : ''}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : ''}</td></tr>`;
       }).join('');
       const win = me.rank === 1 && res.length > 1;
+      const myRow = res.find((x) => x.me);
       const ts = r.teamStandings(); // ploegenklassement (alle renners opgeteld), of null
       if (ts && !pending) saveTeamRecords(r, ts);
-      const teamBlock = ts ? `<p><b>${r.ttt ? '⏱️ Ploegentijdrit · de laatste renner telt' : '👥 Ploegenklassement'}</b>${ts.some((t) => !t.done) ? ' <small>· voorlopig, nog niet iedereen is binnen</small>' : ''}</p><table class="rv-table">${ts.map((t, i) => `<tr class="rv-row${t.id === me.team ? ' me' : ''}" style="animation-delay:${res.length * 0.25 + (ts.length - 1 - i) * 0.35}s"><td>${i ? i + 1 : '🏆'}</td>
-        <td><span class="tdot" style="background:${esc(t.color)}"></span><b>${esc(t.name)}</b><br><small>${t.riders.map((x) => `#${x.bib} ${esc(x.name)}${x.dnf ? ' (gestopt: +30 s)' : ''}`).join(' · ')}</small></td><td>${fmtTime(t.total, 1)}</td><td>${i ? fmtDelta(t.gap) : ''}</td></tr>`).join('')}</table>
+      const teamBlock = ts ? `<p><b>${r.ttt ? '⏱️ Ploegentijdrit · de laatste renner telt' : '👥 Ploegenklassement'}</b>${ts.some((t) => !t.done) ? ' <small>· voorlopig, nog niet iedereen is binnen</small>' : ''}</p><table class="rv-table">${ts.map((t, i) => `<tr class="rv-row${t.id === me.team ? ' me' : ''}"><td>${i ? i + 1 : '🏆'}</td>
+        <td><span class="tdot" style="background:${esc(t.color)}"></span><b>${esc(t.name)}</b><br><small>${t.riders.map((x) => `#${x.bib} ${esc(x.name)}${x.dnf ? ' (gestopt: +30 s)' : ''}`).join(' · ')}</small></td><td>${i ? fmtGap(t.gap) : fmtTime(t.total, 2)}</td></tr>`).join('')}</table>
         ${ts[0].id === me.team && ts.length > 1 && !ts.some((t) => !t.done) ? `<p class="small">🏆 Je ploeg ${esc(ts[0].name)} wint ${r.ttt ? 'de ploegentijdrit' : 'het ploegenklassement'}!</p>` : ''}` : '';
       const ico = { sprint: '⚡', climb: '⛰️', cobble: '🪨' };
       const segs = cl.segs.map((g) => `<li>${ico[g.type]} ${esc(g.zone)}: <b>${esc(g.name)}</b> ${g.type === 'sprint' ? `(${g.wins}× gewonnen)` : fmtTime(g.t, 1)}</li>`).join('');
       const jer = [[cl.green, JERSEY_SVG, 'Groene trui', (n) => `${n} sprint${n > 1 ? 's' : ''}`], [cl.kom, POLKA_SVG, 'Bolletjestrui', (n) => `${n} klim${n > 1 ? 'men' : ''}`], [cl.cass, CASS_SVG, 'Gouden Kassei', (n) => `${n} strook${n > 1 ? 'en' : ''}`]]
         .filter(([w]) => w).map(([w, svg, label, what]) => `<div class="jer">${svg}<span>${label}</span><b>${esc(w.name)}</b><small>${what(w.n)}</small></div>`).join('');
-      const prs = r.prs.map((p) => `<li>${esc(p.label)}: ${fmtTime(p.t, 2)}${p.prev ? ` (${fmtDelta(p.t - p.prev)})` : ''}</li>`);
+      // wat je bereikt hebt, als badges onder de grote cijfers: records en je eigen trui
       const pn = { 5: '5 s', 60: '1 min', 300: '5 min' };
-      for (const w of r.powerPRs || []) prs.push(`<li>Vermogen ${pn[w]}: ${Math.round(st.best[w])} W</li>`);
+      const badges = [
+        ...r.prs.map((p) => `<span class="badge">🏆 ${esc(p.label)} ${fmtTime(p.t, 2)}${p.prev ? ` <small>${fmtDelta(p.t - p.prev)}</small>` : ''}</span>`),
+        ...(r.powerPRs || []).map((w) => `<span class="badge">🏆 ${pn[w]} ${Math.round(st.best[w])} W</span>`),
+        ...[[cl.green, JERSEY_SVG, 'Groene trui'], [cl.kom, POLKA_SVG, 'Bolletjestrui'], [cl.cass, CASS_SVG, 'Gouden Kassei']].filter(([w]) => w?.id === me.id).map(([, svg, l]) => `<span class="badge j">${svg}${l}</span>`),
+      ].join('');
       const avgP = st.n ? st.sumP / st.n : 0;
-      const myPens = res.find((x) => x.me)?.pens.length ? `<p class="small">⚖️ Jouw straffen: ${penList(res.find((x) => x.me))}</p>` : '';
+      const myPens = myRow?.pens.length ? `<p><b>⚖️ Jouw straffen</b></p><p class="small">${penList(myRow)}</p>` : '';
       const tPlace = ts ? ts.findIndex((t) => t.id === me.team) + 1 : 0;
       const title = r.ttt && ts ? (tPlace === 1 && !ts.some((t) => !t.done) ? '🏆 PLOEG WINT!' : `Je ploeg: ${tPlace}e`) : win ? '🥇 GEWONNEN!' : me.rank + 'e plaats';
       // Koerstraining: wie won er (jij, je kopman, je ploeg) en hoe goed deed je je werk.
       const kr = r.kt?.result, myTeam = r.teams?.find((t) => t.id === r.me.team)?.name || '', pct = (v) => `${Math.round(v * 100)}%`;
       const ktHtml = kr ? `<p class="kt-res">${[kr.meWon && '🥇 Jij wint', kr.kopWon && `🏆 ${esc(kr.kop)} wint${kr.score >= 0.7 ? ' dankzij jou' : ''}`, kr.teamWon && `👥 Ploeg ${esc(myTeam)} wint`].filter(Boolean).join(' · ') || `❌ ${esc(kr.winner || '')} wint`}</p>
         <p class="small">In je doelband ${pct(kr.band)} · bij de groep op de sleutelmomenten ${pct(kr.key)}</p>` : '';
-      body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}Definitieve uitslag${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>${ktHtml}
-        ${r.training ? `<p class="small">Vrije rit: ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km. De tijd is die van de etappes samen, zonder in- en uitrijden.</p>` : ''}
-        ${r.ttt ? teamBlock : ''}<table class="rv-table">${rows}</table>${myPens}${r.ttt ? '' : teamBlock}
+      const myTime = myRow?.finished ? fmtTime(myRow.time, 2) : fmtTime(st.secs.length, 0);
+      const savedP = '<p class="small act-note">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>';
+      const acts = [
+        canSave(r) ? (r.saved ? savedP : '<button class="ghost act" id="ov-save"><i>💾</i>Strava</button>') : '',
+        '<button class="ghost act" id="ov-shot"><i>📸</i>Foto\'s</button>',
+        !HOSTED && !r.wk && (win || r.prs.length) ? '<button class="ghost act" id="ov-share"><i>📣</i>Uitdagen</button>' : '',
+        wk?.game ? '<button class="ghost act" id="ov-wksum"><i>📈</i>Nabespreking</button>' : '',
+      ].join('');
+      // hooguit één tip tegelijk: de FTP-tip, anders de weg naar alle banen
+      const tip = ftpTipHtml() || (LIMITS ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Alle banen, workouts en koerstraining</button></div>' : '');
+      const tab = rv.tab || 'u';
+      const detail = `${r.ttt ? '' : teamBlock}${myPens}
         ${jer ? `<p><b>Eindtruien</b></p><div class="jers">${jer}</div>` : ''}
         ${segs ? `<p><b>Segmenten</b></p><ul class="segs">${segs}</ul>` : ''}
-        ${prs.length ? `<p><b>🏆 Nieuwe records</b></p><ul class="prlist">${prs.join('')}</ul>` : ''}
         <div class="statgrid">
-          <div><b>${Math.round(avgP)} W</b>gemiddeld</div><div><b>${Math.round(st.maxP)} W</b>piek</div>
-          <div><b>${Math.round(st.best[5])} W</b>beste 5 s</div><div><b>${(((r.wk ? me.finishDist || me.dist : r.courseLen) / Math.max(1, r.wk ? r.wkFinish || me.finishTime : me.finishTime)) * 3.6).toFixed(1)}</b>km/u gem.</div>
-          <div><b>${(st.maxV * 3.6).toFixed(0)}</b>km/u top</div><div><b>${(st.km || 0).toFixed(1)}</b>km totaal</div><div><b>${Math.round(st.hm || 0)}</b>hoogtemeters</div>${st.nHr ? `<div><b>${Math.round(st.sumHr / st.nHr)}</b>❤ gemiddeld</div><div><b>${st.maxHr}</b>❤ max</div>` : ''}<div><b>${Math.round(st.secs.reduce((a, w) => a + w, 0) / 1000)} kJ</b>arbeid</div>
+          <div><b>${Math.round(st.maxP)} W</b>piek</div><div><b>${Math.round(st.best[5])} W</b>beste 5 s</div>
+          <div><b>${(((r.wk ? me.finishDist || me.dist : r.courseLen) / Math.max(1, r.wk ? r.wkFinish || me.finishTime : me.finishTime)) * 3.6).toFixed(1)}</b>km/u gem.</div>
+          <div><b>${(st.maxV * 3.6).toFixed(0)}</b>km/u top</div><div><b>${Math.round(st.hm || 0)}</b>hoogtemeters</div>${st.nHr ? `<div><b>${Math.round(st.sumHr / st.nHr)}</b>❤ gemiddeld</div><div><b>${st.maxHr}</b>❤ max</div>` : ''}<div><b>${Math.round(st.secs.reduce((a, w) => a + w, 0) / 1000)} kJ</b>arbeid</div>
         </div>
+        ${r.training ? `<p class="small">Vrije rit: de tijd is die van de etappes samen, zonder in- en uitrijden.</p>` : ''}
         ${r.ns === 'demo' ? '<p class="small">Demo-modus: tijden tellen apart van je trainer-records.</p>' : ''}
-        ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}
-        ${wk?.game ? '<div class="menu"><button class="ghost" id="ov-wksum">📈 Workout-nabespreking</button></div>' : ''}
-        <div class="menu">${canSave(r) ? (r.saved ? '<p class="small">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>' : SAVE_BTN) : ''}${SHOT_BTN}</div>
-        ${!HOSTED && !r.wk && (win || r.prs.length) ? '<div class="menu"><button class="ghost" id="ov-share">📣 Daag een vriend uit</button></div>' : ''}
-        ${ftpTipHtml()}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}${LIMITS ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Alle banen, workouts en koerstraining</button></div>' : ''}
-        <div class="menu">${buttons()}</div>`;
+        ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}`;
+      const main = `${r.ttt ? teamBlock : ''}<table class="rv-table">${rows}</table>
+        <div class="acts">${acts}</div>${tip}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}`;
+      body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}${r.training ? `Vrije rit · ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km` : 'Definitieve uitslag'}${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>${ktHtml}
+        <div class="big3"><div><b>${myTime}</b>tijd</div><div><b>${Math.round(avgP)} W</b>gemiddeld</div><div><b>${(st.km || 0).toFixed(1)}</b>km</div></div>
+        ${badges ? `<div class="badges">${badges}</div>` : ''}
+        <div class="tabs"><button data-tab="u" class="${tab === 'u' ? 'on' : ''}">Uitslag</button><button data-tab="d" class="${tab === 'd' ? 'on' : ''}">Details</button></div>
+        ${tab === 'u' ? main : detail}
+        <div class="menu ov-foot">${buttons()}</div>`;
     }
     const card = $('overlay-card');
     if (card._v === body && !$('overlay').classList.contains('hidden')) return; // niets veranderd: laten staan (geen animaties opnieuw)
     overlay(body);
     card._v = body;
+    for (const b of card.querySelectorAll('.tabs button')) b.onclick = () => { rv.tab = b.dataset.tab; rv.still = true; render(); };
     if ($('ov-skip')) $('ov-skip').onclick = () => {
       if (rv.phase === 'wait') r.finishBots(); // solo tegen bots: de bots rijden in één klap uit (echte tijden en straffen)
       go(rv.phase === 'wait' ? 'pre' : 'final'); render();

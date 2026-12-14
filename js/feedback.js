@@ -43,11 +43,8 @@ export function rideTracks(cfg) {
   return [...new Set(ids.filter(Boolean))].map((id) => ({ id }));
 }
 
-// Na een rit af en toe vragen hoe hij was: vanaf de 3e rit en hooguit eens per week.
-export const ASK_AFTER = 3, ASK_EVERY = 7 * 864e5;
-export function shouldAsk(fb, now = Date.now()) {
-  return (fb.n || 0) >= ASK_AFTER && now - (fb.asked || 0) >= ASK_EVERY;
-}
+// Na elke rit 1 tot 5 sterren; bij 1 tot 3 vragen we ook wat er beter kan.
+export const needsWhy = (stars) => stars >= 1 && stars <= 3;
 
 // Browser in gewone woorden (voor bij een foutmelding).
 export function browserName(ua = '') {

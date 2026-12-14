@@ -2492,13 +2492,29 @@ test('Telling: soort rit en nette paden', async () => {
   assert.equal(slug('duim omhoog!', ''), '/duim-omhoog');
 });
 
-test('Feedback: na een rit pas vanaf de 3e rit en hooguit eens per week vragen', async () => {
-  const { shouldAsk, ASK_EVERY } = await import('../js/feedback.js');
-  const now = 1e12;
-  assert.equal(shouldAsk({ n: 2 }, now), false);
-  assert.equal(shouldAsk({ n: 3 }, now), true);
-  assert.equal(shouldAsk({ n: 9, asked: now - 1000 }, now), false);
-  assert.equal(shouldAsk({ n: 9, asked: now - ASK_EVERY }, now), true);
+test('Feedback: na elke rit vragen hoe hij was; bij weinig sterren ook wat er beter kan', async () => {
+  const { needsWhy } = await import('../js/feedback.js');
+  assert.deepEqual([1, 2, 3, 4, 5].map(needsWhy), [true, true, true, false, false]);
+  assert.equal(needsWhy(0), false);
+});
+
+test('Uitslag: de winnaar met zijn tijd, de rest met het verschil', async () => {
+  const { fmtGap, timeCells } = await import('../js/uitslag.js');
+  assert.equal(fmtGap(0.4), '+0.40s');
+  assert.equal(fmtGap(0.004), '+0.00s');
+  assert.equal(fmtGap(72.5), '+1:12.50');
+  const rows = [{ id: 'a', finished: true, time: 1934.25 }, { id: 'b', finished: true, time: 1934.65 }, { id: 'c', finished: true, time: 2010 },
+    { id: 'd', finished: false }, { id: 'e', finished: false, dnf: true }];
+  const t = timeCells(rows);
+  assert.equal(t.get('a'), '32:14.25');
+  assert.equal(t.get('b'), '+0.40s');
+  assert.equal(t.get('c'), '+1:15.75');
+  assert.equal(t.get('d'), '…');
+  assert.equal(t.get('e'), 'gestopt');
+  // zonder straf (voorlopige uitslag)
+  const pre = timeCells([{ id: 'a', finished: true, raw: 100 }, { id: 'b', finished: true, raw: 101.5 }], 'raw');
+  assert.equal(pre.get('a'), '1:40.00');
+  assert.equal(pre.get('b'), '+1.50s');
 });
 
 test('Feedback: browsernaam voor bij een foutmelding', async () => {
