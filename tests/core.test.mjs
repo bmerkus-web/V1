@@ -2557,20 +2557,25 @@ test('Toegang: code controleren zonder op hoofdletters, spaties of streepjes te 
   assert.ok(!G.checkCode(''));
 });
 
-test('Toegang: zonder code op wattblitz.nl speel je de demo, met code het volledige spel', async () => {
+test('Toegang: zonder code eerst naar de landingspagina; na Speel nu voortaan meteen naar het spel', async () => {
   const G = await loadGate();
-  const loc = fakeLoc('https://wattblitz.nl/#room-AB12');
   const ls = memLS();
-  assert.equal(G.run(loc, ls, undefined), true, 'demo');
-  assert.equal(loc.replaced, null, 'niet meer naar de landingspagina');
-  assert.equal(ls.getItem('wb-demo'), '1', 'onthouden dat deze browser in de demo begon');
-  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false, 'met code: volledig spel');
+  const loc = fakeLoc('https://wattblitz.nl/#room-AB12');
+  assert.equal(G.run(loc, ls, undefined), false);
+  assert.equal(loc.replaced, 'welkom/?next=' + encodeURIComponent('#room-AB12'), 'eerst de landingspagina, met behoud van #-link');
+  G.played(ls);
+  const again = fakeLoc('https://wattblitz.nl/');
+  assert.equal(G.run(again, ls, undefined), true, 'gratis banen');
+  assert.equal(again.replaced, null, 'niet meer langs de landingspagina');
+  const full = fakeLoc('https://wattblitz.nl/');
+  assert.equal(G.run(full, memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false, 'met code: volledig spel');
+  assert.equal(full.replaced, null);
 });
 
 test('Toegang: geen demo op je eigen computer, in een speciale editie of zonder opslag', async () => {
   const G = await loadGate();
   assert.equal(G.run(fakeLoc('http://localhost:8093/'), memLS(), undefined), false);
-  assert.equal(G.run(fakeLoc('http://localhost:8093/?gate=1'), memLS(), undefined), true, 'lokaal proberen met ?gate=1');
+  assert.equal(G.run(fakeLoc('http://localhost:8093/?gate=1'), memLS({ 'wb-demo': '1' }), undefined), true, 'lokaal proberen met ?gate=1');
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), memLS(), 'indewaaier'), false, 'een editie heeft eigen sloten');
   const broken = { getItem: () => null, setItem: () => { throw new Error('vol'); }, removeItem() {} };
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), broken, undefined), false, 'zonder opslag kan de code niet onthouden worden');
@@ -2582,8 +2587,9 @@ test('Toegang: bestaande spelers houden toegang, een profiel uit de demo of een 
   const old = memLS({ wattblitz1: prof });
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), old, undefined), false);
   assert.equal(JSON.parse(old.getItem('wb-toegang')).bron, 'bestaand', 'toegang meteen vastgelegd');
-  // Nieuw in de demo: na het aanmaken van een profiel blijft het de demo.
+  // Nieuw, via Speel nu: na het aanmaken van een profiel blijven het de gratis banen.
   const demo = memLS();
+  G.played(demo);
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), demo, undefined), true);
   demo.setItem('wattblitz1', prof);
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), demo, undefined), true, 'demo-profiel geeft geen toegang');
@@ -2593,7 +2599,9 @@ test('Toegang: bestaande spelers houden toegang, een profiel uit de demo of een 
   G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), ed, 'indewaaier');
   assert.equal(ed.getItem('wb-editie'), 'indewaaier');
   ed.setItem('wattblitz1', prof);
-  assert.equal(G.run(fakeLoc('https://wattblitz.nl/'), ed, undefined), true);
+  const edLoc = fakeLoc('https://wattblitz.nl/');
+  G.run(edLoc, ed, undefined);
+  assert.equal(edLoc.replaced, 'welkom/', 'profiel uit de editie: naar de landingspagina');
   // Een bestaande speler die eerst de editie opent, houdt toegang.
   const both = memLS({ wattblitz1: prof });
   G.run(fakeLoc('https://wattblitz.nl/indewaaier/'), both, 'indewaaier');
@@ -2628,13 +2636,15 @@ test('Delen: race-uitnodiging met naam en zonder toegangscode, de rest naar de l
   assert.match(shareMsg({ name: 'Renner' }).text, /^Een vriend nodigt je uit/, 'standaardnaam niet noemen');
 });
 
-test('Toegang: een uitnodigingslink van een vriend geeft alleen de demo, ook een oude met code', async () => {
+test('Toegang: een uitnodigingslink van een vriend geeft geen toegang, ook een oude met code niet', async () => {
   const G = await loadGate();
   const ls = memLS();
   const loc = fakeLoc('https://wattblitz.nl/?join=ABCD&code=' + G.CODES[0].toLowerCase() + '&via=race');
-  assert.equal(G.run(loc, ls, undefined), true, 'demo');
+  G.run(loc, ls, undefined);
   assert.equal(ls.getItem('wb-toegang'), null, 'geen toegang via de link');
-  assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), memLS(), undefined), true);
+  assert.equal(loc.replaced, 'welkom/?next=' + encodeURIComponent('?join=ABCD'), 'via de landingspagina, zonder code, met de kamer');
+  const played = memLS(); G.played(played);
+  assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), played, undefined), true, 'al eens gespeeld: meteen de race in');
   // Wie al toegang heeft, rijdt gewoon mee in het volledige spel.
   assert.equal(G.run(fakeLoc('https://wattblitz.nl/?join=ABCD&via=race'), memLS({ 'wb-toegang': '{"code":"X"}' }), undefined), false);
 });

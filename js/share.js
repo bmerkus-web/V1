@@ -2,7 +2,7 @@
 export const SITE = 'https://wattblitz.nl/';
 
 // Wat er gedeeld wordt. kind: 'race' (uitnodiging voor een vriendenrace), 'uitslag' (na een goede rit) of 'app' (het menu).
-// Een race-uitnodiging gaat rechtstreeks naar de race (een vriend zonder code rijdt mee in de demo); de rest naar de landingspagina.
+// Een race-uitnodiging gaat rechtstreeks naar de race (een vriend zonder code rijdt mee op de gratis banen); de rest naar de landingspagina.
 export function shareMsg({ kind = 'app', name = '', room = '', ed = null, track = '', time = '', win = false } = {}) {
   const who = name && name !== 'Renner' ? name : 'Een vriend';
   if (kind === 'race') {
@@ -13,7 +13,7 @@ export function shareMsg({ kind = 'app', name = '', room = '', ed = null, track 
     ? (win ? `${who} won op ${track}${time ? ` in ${time}` : ''}. Kun jij dat beter?` : `${who} reed een record op ${track}${time ? `: ${time}` : ''}. Kun jij dat beter?`)
     : '';
   if (ed) return { text: `${brag || `${who} rijdt Watt Blitz × ${ed.name}.`} Race je mee?`, url: `${SITE}${ed.id}/` };
-  return { text: `${brag || `${who} nodigt je uit voor Watt Blitz: arcade-racen op je fietstrainer.`} Speel de demo of meld je aan als bètatester:`, url: `${SITE}welkom/?via=vriend` };
+  return { text: `${brag || `${who} nodigt je uit voor Watt Blitz: arcade-racen op je fietstrainer.`} Speel nu of meld je aan als bètatester:`, url: `${SITE}welkom/?via=vriend` };
 }
 
 // Delen via het deelmenu, anders kopiëren. Geeft 'shared', 'copied', 'cancel' of 'fail' terug.

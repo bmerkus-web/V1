@@ -1,4 +1,4 @@
-// Landingspagina: demo spelen, aanmelden als bètatester (Formspree) en de code uit de welkomstmail invullen (zie js/gate.js).
+// Landingspagina: meteen spelen (twee banen), aanmelden als bètatester (Formspree) en de code uit de welkomstmail invullen (zie js/gate.js).
 // Een aanmelding komt als mail binnen; tools/aanvragen.gs zet hem in de Google Sheet "Aanvragen" en stuurt de bevestiging.
 // Telt anoniem waar aanmeldingen vandaan komen.
 import { canCount, initCount, count, slug, sendFeedback, browserName, sourceOf } from '../js/feedback.js';
@@ -23,7 +23,10 @@ count(slug('welkom', bron), 'Landingspagina');
 // Uit een speciale editie: een link terug naar die editie.
 const ed = editionOf(bron);
 if (ed) { const a = $('back-ed').querySelector('a'); a.href = `../${ed.id}/`; a.textContent = `← Terug naar de ${ed.name}-editie`; $('back-ed').classList.remove('hidden'); }
-if (ls && G.hasAccess(ls)) { $('c-have').classList.remove('hidden'); $('go-demo').textContent = '▶ Speel verder'; }
+const toegang = !!ls && G.hasAccess(ls);
+if (toegang) $('c-have').classList.remove('hidden');
+// Speel nu: naar het spel (met de kamer of koppeling waar je voor kwam). Daarna gaat deze browser voortaan meteen naar het spel.
+for (const a of document.querySelectorAll('a.play')) { a.href = '../' + next; if (toegang) a.textContent = '▶ Speel verder'; }
 if (q.get('code')) $('c-code').value = G.norm(q.get('code'));
 
 for (const a of document.querySelectorAll('[data-go]')) a.addEventListener('click', (e) => {
@@ -31,6 +34,7 @@ for (const a of document.querySelectorAll('[data-go]')) a.addEventListener('clic
   // Naar de game: heel even wachten, zodat de telling nog weg kan.
   if (a.getAttribute('href').startsWith('#')) return;
   e.preventDefault();
+  if (ls && !toegang) G.played(ls);
   setTimeout(() => { location.href = a.href; }, 150);
 });
 

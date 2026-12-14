@@ -45,7 +45,7 @@ Het is een web-app zonder installatie: hij draait in **Chrome op een Android-tab
 
 Zonder trainer start het spel in **demo-modus**: ↑ = trappen, Shift = sprinten. Demo-tijden worden apart van je echte records bewaard.
 
-Op wattblitz.nl speel je zonder toegangscode de **demo**: Neon Polder en Moddermolen, solo en tegen vrienden. Alle banen, workouts, koerstraining en records krijg je als bètatester (aanmelden op wattblitz.nl/welkom; de code komt per e-mail). Lokaal proberen: `?gate=1`.
+Op wattblitz.nl kom je zonder toegangscode eerst op de landingspagina. Met **Speel nu** rijd je gratis op Neon Polder en Moddermolen, solo en tegen vrienden; daarna gaat die browser voortaan meteen naar het spel. Alle banen, workouts, koerstraining en records krijg je als bètatester (aanmelden op wattblitz.nl/welkom; de code komt per e-mail). Lokaal proberen: `?gate=1`.
 
 ## Online zetten
 

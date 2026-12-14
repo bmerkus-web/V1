@@ -1,7 +1,7 @@
 // De velden van een aanmelding als bètatester, zoals ze naar Formspree gaan (los te testen).
 // tools/aanvragen.gs leest de mail van Formspree terug: houd de veldnamen en het onderwerp daarmee gelijk.
 export const ONDERWERP = 'Watt Blitz: aanmelding';
-const NAMES = { home: 'de homepage', indewaaier: 'In de Waaier', lsrf: 'LSRF', demo: 'de demo' };
+const NAMES = { home: 'de homepage', indewaaier: 'In de Waaier', lsrf: 'LSRF', spel: 'het spel' };
 const kort = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 export function aanmelding({ name, mail, bike = '', why = '', bron = 'home', van = '', apparaat = '' }) {
