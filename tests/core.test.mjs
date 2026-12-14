@@ -2498,6 +2498,17 @@ test('Feedback: na elke rit vragen hoe hij was; bij weinig sterren ook wat er be
   assert.equal(needsWhy(0), false);
 });
 
+test('Uitslag: per record één badge, alleen verbeteringen, hooguit drie', async () => {
+  const { recordBadges } = await import('../js/uitslag.js');
+  const prs = [{ label: 'Dijk', t: 30.76 }, { label: 'Dijk', t: 30.36, prev: 30.76 }, { label: 'Ronde', t: 420, prev: 436 }, { label: 'Klim', t: 50, prev: 51 }, { label: 'Kei', t: 60, prev: 61 }, { label: 'Race', t: 900 }];
+  const r = recordBadges(prs);
+  assert.equal(r.all.length, 5);
+  assert.deepEqual(r.shown.map((p) => p.label), ['Dijk', 'Ronde', 'Klim']);
+  assert.equal(r.shown[0].t, 30.36);
+  assert.equal(r.more, 2);
+  assert.equal(recordBadges([{ label: 'Race', t: 900 }]).shown.length, 0);
+});
+
 test('Uitslag: de winnaar met zijn tijd, de rest met het verschil', async () => {
   const { fmtGap, timeCells } = await import('../js/uitslag.js');
   assert.equal(fmtGap(0.4), '+0.40s');

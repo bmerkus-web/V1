@@ -27,7 +27,7 @@ import { canCount, initCount, count, slug, rideKind, rideTracks, needsWhy, brows
 import { initRecords } from './records.js';
 import { shareMsg, share } from './share.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
-import { fmtGap, timeCells } from './uitslag.js';
+import { fmtGap, timeCells, recordBadges } from './uitslag.js';
 import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
 import { GEARS, getGear, shift, gearOffset } from './gears.js';
@@ -1639,11 +1639,14 @@ function showResults(jump) {
         .filter(([w]) => w).map(([w, svg, label, what]) => `<div class="jer">${svg}<span>${label}</span><b>${esc(w.name)}</b><small>${what(w.n)}</small></div>`).join('');
       // wat je bereikt hebt, als badges onder de grote cijfers: records en je eigen trui
       const pn = { 5: '5 s', 60: '1 min', 300: '5 min' };
+      const rec = recordBadges(r.prs);
       const badges = [
-        ...r.prs.map((p) => `<span class="badge">🏆 ${esc(p.label)} ${fmtTime(p.t, 2)}${p.prev ? ` <small>${fmtDelta(p.t - p.prev)}</small>` : ''}</span>`),
-        ...(r.powerPRs || []).map((w) => `<span class="badge">🏆 ${pn[w]} ${Math.round(st.best[w])} W</span>`),
         ...[[cl.green, JERSEY_SVG, 'Groene trui'], [cl.kom, POLKA_SVG, 'Bolletjestrui'], [cl.cass, CASS_SVG, 'Gouden Kassei']].filter(([w]) => w?.id === me.id).map(([, svg, l]) => `<span class="badge j">${svg}${l}</span>`),
-      ].join('');
+        ...rec.shown.map((p) => `<span class="badge">🏆 ${esc(p.label)} ${fmtTime(p.t, 2)} <small>${fmtDelta(p.t - p.prev)}</small></span>`),
+        ...(r.powerPRs || []).map((w) => `<span class="badge">🏆 ${pn[w]} ${Math.round(st.best[w])} W</span>`),
+      ];
+      const badgeHtml = badges.slice(0, 3).join('') + (badges.length > 3 || rec.more ? `<span class="badge more">+${Math.max(badges.length - 3, 0) + rec.more}</span>` : '');
+      const prList = [...rec.all.map((p) => `<li>${esc(p.label)}: ${fmtTime(p.t, 2)}${p.prev ? ` (${fmtDelta(p.t - p.prev)})` : ''}</li>`), ...(r.powerPRs || []).map((w) => `<li>Vermogen ${pn[w]}: ${Math.round(st.best[w])} W</li>`)].join('');
       const avgP = st.n ? st.sumP / st.n : 0;
       const myPens = myRow?.pens.length ? `<p><b>⚖️ Jouw straffen</b></p><p class="small">${penList(myRow)}</p>` : '';
       const tPlace = ts ? ts.findIndex((t) => t.id === me.team) + 1 : 0;
@@ -1655,7 +1658,6 @@ function showResults(jump) {
       const myTime = myRow?.finished ? fmtTime(myRow.time, 2) : fmtTime(st.secs.length, 0);
       const savedP = '<p class="small act-note">Rit opgeslagen. Upload het bestand op <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</p>';
       const acts = [
-        canSave(r) ? (r.saved ? savedP : '<button class="ghost act" id="ov-save"><i>💾</i>Strava</button>') : '',
         '<button class="ghost act" id="ov-shot"><i>📸</i>Foto\'s</button>',
         !HOSTED && !r.wk && (win || r.prs.length) ? '<button class="ghost act" id="ov-share"><i>📣</i>Uitdagen</button>' : '',
         wk?.game ? '<button class="ghost act" id="ov-wksum"><i>📈</i>Nabespreking</button>' : '',
@@ -1664,6 +1666,7 @@ function showResults(jump) {
       const tip = ftpTipHtml() || (LIMITS ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Alle banen, workouts en koerstraining</button></div>' : '');
       const tab = rv.tab || 'u';
       const detail = `${r.ttt ? '' : teamBlock}${myPens}
+        ${prList ? `<p><b>🏆 Nieuwe records</b></p><ul class="prlist">${prList}</ul>` : ''}
         ${jer ? `<p><b>Eindtruien</b></p><div class="jers">${jer}</div>` : ''}
         ${segs ? `<p><b>Segmenten</b></p><ul class="segs">${segs}</ul>` : ''}
         <div class="statgrid">
@@ -1675,10 +1678,10 @@ function showResults(jump) {
         ${r.ns === 'demo' ? '<p class="small">Demo-modus: tijden tellen apart van je trainer-records.</p>' : ''}
         ${r.rubber ? '<p class="small">Rubber banding stond aan: een tijd telt alleen als de rubber band je in dat stuk niet hielp.</p>' : ''}`;
       const main = `${r.ttt ? teamBlock : ''}<table class="rv-table">${rows}</table>
-        <div class="acts">${acts}</div>${tip}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}`;
+        ${canSave(r) ? `<div class="menu">${r.saved ? savedP : SAVE_BTN}</div>` : ''}<div class="acts">${acts}</div>${tip}${rateFor(r) ? '<div id="ov-rate" class="rate"></div>' : ''}`;
       body = `<h2>${title}</h2><p class="rv-sub">${r.ttt ? (r.teams ? 'Ploegentijdrit · ' : 'Tijdrit · ') : ''}${r.training ? `Vrije rit · ${training ? training.count : ''} etappe(s) · ${(r.courseLen / 1000).toFixed(1)} km` : 'Definitieve uitslag'}${judged.length || !jury ? '' : ' · de jury zag niets bijzonders ✓'}${pending ? ' · nog niet iedereen is binnen' : ''}</p>${ktHtml}
         <div class="big3"><div><b>${myTime}</b>tijd</div><div><b>${Math.round(avgP)} W</b>gemiddeld</div><div><b>${(st.km || 0).toFixed(1)}</b>km</div></div>
-        ${badges ? `<div class="badges">${badges}</div>` : ''}
+        ${badgeHtml ? `<div class="badges">${badgeHtml}</div>` : ''}
         <div class="tabs"><button data-tab="u" class="${tab === 'u' ? 'on' : ''}">Uitslag</button><button data-tab="d" class="${tab === 'd' ? 'on' : ''}">Details</button></div>
         ${tab === 'u' ? main : detail}
         <div class="menu ov-foot">${buttons()}</div>`;
