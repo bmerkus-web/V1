@@ -667,6 +667,9 @@ body.ed-lsrf .ed-badge img { box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 143,
 .tabs button.on { color: var(--text); border-bottom-color: var(--pink); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .acts .act { flex: 1 1 0; min-width: 0; padding: 12px 6px; font-size: 14px; line-height: 1.25; }
+.acts .act { display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; }
+/* past het niet naast elkaar: het plaatje boven de tekst, de tekst op twee regels (bijna vierkant) */
+@media (max-width: 700px) { .acts .act { flex-direction: column; gap: 4px; min-height: 76px; } .acts .act .ic { font-size: 24px; line-height: 1; } }
 .acts .act2 { flex-basis: 100%; }
 .acts .shots, .acts .act-note, .acts p { flex-basis: 100%; }
 .ov-foot { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: nowrap; }

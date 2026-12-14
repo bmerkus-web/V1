@@ -1371,8 +1371,8 @@ function overlay(html) { const c = $('overlay-card'); c.innerHTML = html; c._v =
 function hideOverlay() { $('overlay').classList.add('hidden'); clearInterval(resultsTimer); }
 
 // Rit als .tcx-bestand opslaan; dat bestand kun je bij Strava uploaden.
-const SAVE_BTN = '<button class="ghost act" id="ov-save">💾 Rit opslaan voor Strava</button>';
-const SHOT_BTN = '<button class="ghost act" id="ov-shot">📸 Foto\'s downloaden</button>';
+const SAVE_BTN = '<button class="ghost act" id="ov-save"><span class="ic">💾</span> Rit opslaan voor Strava</button>';
+const SHOT_BTN = '<button class="ghost act" id="ov-shot"><span class="ic">📸</span> Foto\'s downloaden</button>';
 let rideShots = []; // momentopnames: kort na de start, halverwege en bij de finish
 
 function download(blob, name) {
@@ -1661,7 +1661,7 @@ function showResults(jump) {
       const acts = [
         canSave(r) && !r.saved ? SAVE_BTN : '',
         SHOT_BTN,
-        !HOSTED ? '<button class="ghost act" id="ov-share">📣 Vriend uitdagen</button>' : '',
+        !HOSTED ? '<button class="ghost act" id="ov-share"><span class="ic">📣</span> Vriend uitdagen</button>' : '',
       ].join('') + (canSave(r) && r.saved ? savedP : '') + (wk?.game ? '<button class="ghost act2" id="ov-wksum">📈 Workout-nabespreking</button>' : '');
       // hooguit één tip tegelijk: de FTP-tip, anders de weg naar alle banen
       const tip = ftpTipHtml() || (LIMITS ? '<div class="menu"><button class="ghost" id="ov-full">🔓 Alle banen, workouts en koerstraining</button></div>' : '');
