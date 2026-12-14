@@ -2,7 +2,8 @@
 // Een aanmelding komt als mail binnen; tools/aanvragen.gs zet hem in de Google Sheet "Aanvragen" en stuurt de bevestiging.
 // Telt anoniem waar aanmeldingen vandaan komen.
 import { canCount, initCount, count, slug, sendFeedback, browserName, sourceOf } from '../js/feedback.js';
-import { editionOf } from '../js/edition.js';
+import { editionOf, limitsOf, FREE } from '../js/edition.js';
+import { ALL_TRACKS } from '../js/track.js';
 import { aanmelding } from './aanmelding.js';
 
 const G = window.WBGate;
@@ -24,6 +25,24 @@ count(slug('welkom', bron), 'Landingspagina');
 const ed = editionOf(bron);
 if (ed) { const a = $('back-ed').querySelector('a'); a.href = `../${ed.id}/`; a.textContent = `← Terug naar de ${ed.name}-editie`; $('back-ed').classList.remove('hidden'); }
 const toegang = !!ls && G.hasAccess(ls);
+// Welke banen je zonder code rijdt: de gratis banen plus die van de edities waar je was (die blijven open).
+if (!toegang) {
+  const seen = ls ? G.editions(ls) : [];
+  const open = limitsOf({ ed, demo: true, seen }).tracks;
+  const name = (id) => ALL_TRACKS.find((d) => d.id === id)?.name || id;
+  const list = (ids) => ids.map(name).join(', ').replace(/, ([^,]*)$/, ' en $1');
+  const extra = open.filter((id) => !FREE.tracks.includes(id));
+  if (extra.length) $('free').textContent = list(open);
+  // Uit een editie: haar logo en welke banen voor jou open blijven.
+  const from = ed || editionOf(seen[seen.length - 1]);
+  const mine = from ? from.tracks.filter((id) => !FREE.tracks.includes(id)) : [];
+  if (from && mine.length) {
+    const el = $('ed-line'), img = el.querySelector('img');
+    img.src = '../' + from.logo; img.alt = from.name;
+    el.querySelector('span').textContent = `${list(mine)} uit de ${from.name}-editie ${mine.length > 1 ? 'blijven' : 'blijft'} voor je open`;
+    el.classList.remove('hidden');
+  }
+}
 if (toegang) $('c-have').classList.remove('hidden');
 // Speel nu: naar het spel (met de kamer of koppeling waar je voor kwam). Daarna gaat deze browser voortaan meteen naar het spel.
 for (const a of document.querySelectorAll('a.play')) { a.href = '../' + next; if (toegang) a.textContent = '▶ Speel verder'; }

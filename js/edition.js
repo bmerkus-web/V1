@@ -1,17 +1,15 @@
-// Speciale edities van Watt Blitz (zoals voor de podcast In de Waaier): dezelfde game, maar met minder banen,
-// zonder workouts en koerstraining, en met eigen reclameborden. De editie staat in window.WB_EDITION
+// Speciale edities van Watt Blitz (zoals voor de podcast In de Waaier): dezelfde game met eigen reclameborden en trui;
+// zonder code staan de banen van de editie open naast de gratis banen (zie limitsOf). De editie staat in window.WB_EDITION
 // (gezet door bijvoorbeeld indewaaier/index.html) of in ?ed=… (om te testen).
 export const EDITIONS = {
   indewaaier: {
     id: 'indewaaier', name: 'In de Waaier', tag: 'SPECIAL EDITION',
     tracks: ['polder', 'bos'], // Neon Polder en Cross in het Bos
-    locked: ['koers', 'workout'],
     logo: 'data/indewaaier.jpg',
   },
   lsrf: {
     id: 'lsrf', name: 'LSRF', tag: 'TEAM BOMBA JOIN EDITION',
     tracks: ['polder', 'maanhoven'], // Neon Polder en de veldrit in de sneeuw
-    locked: ['koers', 'workout'],
     logo: 'data/lsrf/lsrf.png',
     // Reclameborden: eerst de eigen borden, daartussen de sponsoren van de ploeg (als tekst).
     boards: [
@@ -44,13 +42,21 @@ export function boardSeq(ed) {
 
 export function editionOf(id) { return EDITIONS[id] || null; }
 
-// De demo: wie op wattblitz.nl nog geen code heeft (zie js/gate.js, dat window.WB_DEMO zet). Alle banen zijn te zien,
-// maar alleen deze twee open; solo en vriendenrace mogen, de rest staat op slot. Een slot leidt naar de aanmelding.
-export const DEMO_DEF = { id: 'demo', tracks: ['polder', 'modder'], locked: ['koers', 'workout', 'records'] };
+// Zonder code (in de code heet dat 'demo'; spelers zien dat woord niet, want demo is spelen zonder trainer):
+// alle banen zijn te zien, deze twee zijn open, en koerstraining, workouts en records staan op slot.
+// Een slot leidt naar de aanmelding als bètatester.
+export const FREE = { tracks: ['polder', 'modder'], locked: ['koers', 'workout', 'records'] };
 
-// Welke beperking geldt: een speciale editie, de demo of niets (volledige versie).
-export function limitsOf(ed, demo) { return ed || (demo ? DEMO_DEF : null); }
-// Mag je deze baan kiezen? In een editie zie je alleen haar eigen banen; in de demo staan de andere op slot.
+// Welke beperking geldt. ed: de editie van deze pagina; demo: wattblitz.nl zonder code (zie js/gate.js);
+// access: deze browser heeft een code; seen: edities die deze browser bezocht.
+// Eén regel: wat je ergens gratis kon rijden, blijft overal open. Met een code staat alles open (ook in een editie).
+export function limitsOf({ ed = null, demo = false, access = false, seen = [] } = {}) {
+  if (access || (!ed && !demo)) return null;
+  const eds = [ed, ...seen.map(editionOf)].filter(Boolean);
+  const tracks = [...new Set([...FREE.tracks, ...eds.flatMap((e) => e.tracks)])];
+  return { id: ed ? ed.id : 'demo', tracks, locked: FREE.locked };
+}
+// Mag je deze baan kiezen?
 export function trackOpen(lim, id) { return !lim || lim.tracks.includes(id); }
 
 function detect() {
@@ -59,5 +65,6 @@ function detect() {
   return editionOf(id);
 }
 export const ED = detect();
-export const DEMO = !ED && typeof location !== 'undefined' && globalThis.WB_DEMO ? DEMO_DEF : null;
-export const LIMITS = limitsOf(ED, DEMO);
+const G = typeof location !== 'undefined' ? globalThis : {};
+export const DEMO = !ED && !!G.WB_DEMO;
+export const LIMITS = limitsOf({ ed: ED, demo: DEMO, access: !!G.WB_ACCESS, seen: G.WB_EDITIONS || [] });
