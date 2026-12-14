@@ -9,6 +9,7 @@ Gemaakt op 14 december 2026.
 |---|---|
 | [ad-800-met-tekst.png](ad-800-met-tekst.png) | Logo, hook in beeld, regel boven de knop en de knop wattblitz.nl |
 | [ad-800-zonder-tekst.png](ad-800-zonder-tekst.png) | Alleen logo, tagline en de knop wattblitz.nl; de hook staat dan in de advertentietekst. Om tegen de versie met tekst te testen (A/B) |
+| [ad-800-klein.png](ad-800-klein.png) | Voor kleine weergave, zoals het vierkantje bij een advertentie in ChatGPT: groot logo, renners dichtbij die schuin door de bocht gaan, het vuurpijlvakje uit het spel, verder geen tekst (die is daar toch niet te lezen). Bron: [ad-800-klein.html](ad-800-klein.html), een echte race op de Neon Polder zonder namen boven de renners |
 
 Beeld: screenshot van de Neon Polder (`data/landing/polder.jpg`), met het logo en de kleuren van de landingspagina
 (donkerpaars #12032e, roze #ff3fa4, goud #ffd166, cyaan #7df9ff, lettertype Inter, vet en schuin).
@@ -40,6 +41,15 @@ Een link naar wattblitz.nl zelf werkt ook: de bron gaat mee naar de landingspagi
 | Advertenties in ChatGPT | https://wattblitz.nl/welkom/?via=chatgpt |
 
 Gewone links uit een ChatGPT-antwoord (geen advertentie) tellen vanzelf apart als `chatgpt-antwoord`.
+
+## ChatGPT-advertenties: titel en tekst
+
+De titel wordt na ongeveer 26 tekens afgekapt; de tekst herhaalt het plaatje liefst niet.
+
+- Titel: **Fietstrainer als racegame** (of: Arcade-racen op je trainer, Race je vrienden van de rol)
+- Tekst: Race tegen je vrienden met power-ups. Gratis spelen in je browser, geen app nodig.
+- Knop: iets als "Play" of "Try it" als je kunt kiezen
+- Plaatje: [ad-800-klein.png](ad-800-klein.png)
 
 ## ChatGPT-advertenties: context hints
 
