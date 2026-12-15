@@ -18,6 +18,14 @@ if (promo && !minderBeweging.matches && !navigator.connection?.saveData) {
     if (e.matches) promo.pause();
   });
 }
+// Het filmpje speelt één keer; daarna staat het weer op de poster (het startscherm) en wacht het op een tik.
+promo?.addEventListener('ended', () => promo.load());
+// De horizon net onder de grote knop: de knop staat op de roze lucht, de links eronder op de donkere grond.
+const hero = document.querySelector('.hero'), knop = document.querySelector('.cta');
+const horizon = () => { if (hero && knop) hero.style.setProperty('--hz', `${knop.getBoundingClientRect().bottom - hero.getBoundingClientRect().top + 14}px`); };
+horizon();
+addEventListener('resize', horizon); addEventListener('load', horizon);
+document.fonts?.ready.then(horizon);
 
 const q = new URLSearchParams(location.search);
 let ls = null;
