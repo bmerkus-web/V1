@@ -15,8 +15,8 @@ img, video { display: block; max-width: 100%; height: auto; }
 .hero { position: relative; overflow: hidden; padding: max(36px, env(safe-area-inset-top)) 16px 40px; text-align: center; }
 /* De horizon (--hz) wordt door welkom.js net onder de grote knop gezet; zonder script 52%. */
 .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #1a0540 0%, #4a0d6b calc(var(--hz, 52%) * .73), #ff3fa4 var(--hz, 52%), #12032e calc(var(--hz, 52%) + .3px)); }
-.sun { position: absolute; left: 50%; top: var(--hz, 52%); width: min(46vw, 300px); aspect-ratio: 2 / 1; transform: translate(-50%, -100%); border-radius: 999px 999px 0 0;
-  background: linear-gradient(180deg, #ffd166 0%, #ff8a1c 55%, #ff3fa4 100%); filter: drop-shadow(0 0 30px #ff3fa4); opacity: .35;
+.sun { position: absolute; left: 50%; top: var(--hz, 52%); width: min(84vw, 560px); aspect-ratio: 2 / 1; transform: translate(-50%, -100%); border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, #ffd166 0%, #ff8a1c 55%, #ff3fa4 100%); filter: drop-shadow(0 0 30px #ff3fa4); opacity: .6;
   -webkit-mask: repeating-linear-gradient(180deg, #000 0 10px, transparent 10px 14px); mask: repeating-linear-gradient(180deg, #000 0 10px, transparent 10px 14px); }
 .grid { position: absolute; left: -50%; right: -50%; top: var(--hz, 52%); bottom: 0; transform: perspective(300px) rotateX(62deg); transform-origin: top;
   background: linear-gradient(90deg, rgba(125, 249, 255, .4) 2px, transparent 2px) 0 0 / 60px 60px, linear-gradient(0deg, rgba(255, 63, 164, .5) 2px, transparent 2px) 0 0 / 60px 60px;
@@ -30,7 +30,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 .logo .beta { position: absolute; top: 1.23em; right: -2.36em; transform: rotate(20deg); font: 900 .135em/1 system-ui, sans-serif; letter-spacing: .12em; color: #0b0820;
   background: var(--pink); padding: .35em .6em; border-radius: .4em; box-shadow: 0 0 14px var(--pink), 0 0 0 2px #0b0820; text-shadow: none; white-space: nowrap; }
 .tag { margin: 14px 0 0; font-size: clamp(12px, 2.6vw, 17px); letter-spacing: .28em; font-weight: 800; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
-.lead { margin: 14px auto 0; max-width: 34em; font-size: clamp(17px, 2.4vw, 20px); text-shadow: 0 2px 8px #12032e; }
+.lead { margin: 14px auto 0; max-width: 34em; font-size: clamp(17px, 2.4vw, 20px); text-shadow: 0 0 6px #12032e, 0 0 14px #12032e, 0 2px 8px #12032e; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 22px; }
 .back { margin: 22px 0 0; font-size: 15px; text-shadow: 0 1px 6px #12032e, 0 0 12px #12032e; }
 .cta .play { flex: 0 1 460px; font-size: 24px; padding: 18px 34px; }
