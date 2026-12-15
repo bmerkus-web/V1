@@ -2878,6 +2878,26 @@ test('Dashboard: backlog wordt een bord met korte titels per kolom', async () =>
   assert.deepEqual(splitPath('/welcome'), { editie: '', groep: 'Scherm', detail: 'welcome' });
 });
 
+test('dashboard-analytics: telpaden worden ritten, banen, sterren en schermen', async () => {
+  const { parseEvent } = await import('../tools/dashboard-data.mjs');
+  const ev = (editie, soort, wat = '', extra = '', kamer = false) => ({ editie, soort, wat, extra, kamer });
+  assert.deepEqual(parseEvent('rit/start/race/trainer'), ev('', 'rit-start', 'race', 'trainer'));
+  assert.deepEqual(parseEvent('rit/klaar/workout-zen/demo/kamer'), ev('', 'rit-klaar', 'workout-zen', 'demo', true));
+  assert.deepEqual(parseEvent('demo/rit/gestopt/tt/demo'), ev('demo', 'rit-gestopt', 'tt', 'demo'));
+  assert.deepEqual(parseEvent('parcours/polder'), ev('', 'parcours', 'polder'));
+  assert.deepEqual(parseEvent('spel/multiplayer/3-spelers'), ev('', 'spel', 'multiplayer', '3-spelers'));
+  assert.deepEqual(parseEvent('spel/solo'), ev('', 'spel', 'solo'));
+  assert.deepEqual(parseEvent('lsrf/ster/4/race'), ev('lsrf', 'ster', '4', 'race'));
+  assert.deepEqual(parseEvent('code/ingevuld/indewaaier'), ev('', 'code-ingevuld', 'indewaaier'));
+  assert.deepEqual(parseEvent('welkom/knop/speel'), ev('', 'landing-knop', 'speel'));
+  assert.deepEqual(parseEvent('/welkom/chatgpt'), ev('', 'landing', 'chatgpt'));
+  assert.deepEqual(parseEvent('/demo/home'), ev('demo', 'scherm', 'home'));
+  assert.deepEqual(parseEvent('/setup'), ev('', 'scherm', 'setup'));
+  assert.deepEqual(parseEvent('indewaaier/toegang/open/menu'), ev('indewaaier', 'toegang', 'menu'));
+  assert.deepEqual(parseEvent('deel/uitslag'), ev('', 'deel', 'uitslag'));
+  assert.deepEqual(parseEvent('remote-verbonden'), ev('', 'gebeurtenis', 'remote-verbonden'));
+});
+
 // ---------- WB-125: de eerste 5 minuten ----------
 test('WB-125: nieuwe speler op tablet of laptop koppelt eerst zijn telefoon; op een telefoon of in de artifact niet', async () => {
   const { firstSteps, nextStep } = await import('../js/eerste.js');
