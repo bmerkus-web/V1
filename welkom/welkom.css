@@ -9,7 +9,7 @@ html { scroll-behavior: smooth; background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
 .hidden { display: none !important; }
 a { color: var(--cyan); }
-img { display: block; max-width: 100%; height: auto; }
+img, video { display: block; max-width: 100%; height: auto; }
 
 /* ---------- bovenaan ---------- */
 .hero { position: relative; overflow: hidden; padding: max(36px, env(safe-area-inset-top)) 16px 40px; text-align: center; }
