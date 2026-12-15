@@ -1472,6 +1472,34 @@ test('Klok: een hapering wordt in een kamer ingehaald (niet weggegooid); solo is
   assert.equal(simBudget(-1, true), 0);
 });
 
+test('WB-124: op een telefoon rechtop wacht de race (aftellen en klok) tot het scherm liggend staat', async () => {
+  const { Race } = await import('../js/game.js');
+  const { simBudget, screenHold } = await import('../js/clock.js');
+  assert.equal(screenHold({ portrait: true, zen: false, inRoom: false }), true);
+  assert.equal(screenHold({ portrait: false, zen: false, inRoom: false }), false);
+  // Zen kan rechtop; in een kamer loopt de gedeelde klok door
+  assert.equal(screenHold({ portrait: true, zen: true, inRoom: false }), false);
+  assert.equal(screenHold({ portrait: true, zen: false, inRoom: true }), false);
+  const g = new Race({ track: getTrack('modder'), laps: 1, seed: 2, room: null, isHost: true, ns: 'demo', riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  const ride = (secs, portrait) => {
+    for (let w = 0; w < secs; w += 0.016) {
+      let dt = simBudget(0.016, false, screenHold({ portrait, zen: false, inRoom: false }));
+      while (dt > 0.0001) { const st = Math.min(dt, 0.04); g.update(st); dt -= st; }
+    }
+  };
+  ride(10, true);
+  assert.equal(g.state, 'countdown');
+  assert.equal(g.countdown, 5);
+  ride(7, false);
+  assert.equal(g.state, 'race');
+  const t = g.time, d = g.me.dist;
+  ride(5, true);
+  assert.equal(g.time, t);
+  assert.equal(g.me.dist, d);
+});
+
 test('Een haperende browser verandert de winnaar niet (zelfde benen = zelfde finishtijd)', async () => {
   const { Race } = await import('../js/game.js');
   const { simBudget } = await import('../js/clock.js');

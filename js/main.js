@@ -5,7 +5,7 @@ import { Race, ITEMS, BOT_NAMES, juryWhat, raceKind } from './game.js';
 import { Renderer } from './render.js';
 import { Trainer, Sterzo, HeartRate, ZwiftPad, bleSupported, errText } from './ble.js';
 import { readPower } from './power.js';
-import { simBudget, SOLO_GAP } from './clock.js';
+import { simBudget, screenHold, SOLO_GAP } from './clock.js';
 import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl, isPhone } from './remote.js';
 import { input, bindTouch } from './input.js';
@@ -1853,12 +1853,15 @@ function itemTap() {
 
 // ---------- hoofdlus ----------
 let last = performance.now(), rattleT = 0;
+const UPRIGHT = matchMedia('(orientation: portrait) and (max-width: 600px)');
 function frame(now) {
   requestAnimationFrame(frame);
   // Wedstrijdklok (clock.js): in een kamer wordt een hapering ingehaald (iedereen dezelfde tijd); solo is een lang gat een pauze.
   const raw = (now - last) / 1000;
   last = now;
-  let dt = simBudget(raw, !!room);
+  // WB-124: telefoon rechtop (draaimelding, zelfde grens als in styles.css): solo staan aftellen en klok stil.
+  const held = !!race && screenHold({ portrait: UPRIGHT.matches, zen: !!wk?.zen, inRoom: !!room });
+  let dt = simBudget(raw, !!room, held);
   if (race && !room && raw > SOLO_GAP && race.state === 'race' && !paused) togglePause();
   if (input.take('fullscreen')) toggleFullscreen();
   if (input.take('center') && (sterzo.connected || gyro.on)) centerSteer();
@@ -1879,7 +1882,7 @@ function frame(now) {
     const el = $('h-gear'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
   const frameDt = Math.min(dt, 0.25); // voor beeld, geluid en camera: geen reuzensprongen
-  if (!paused) {
+  if (!paused && !held) {
     // Wat na de eerste 0,1 s van dit beeld nog komt, is inhalen na een hapering (zie Race.catchup: de game stuurt dan voor je).
     for (let used = 0; dt > 0.0001 && race; ) { const step = Math.min(dt, 0.04); race.catchup = used >= 0.1; race.update(step); dt -= step; used += step; }
     if (race) race.catchup = false;
@@ -1892,11 +1895,11 @@ function frame(now) {
     else trainer.setGrade(wk?.game ? 0 : (race.state === 'race' ? race.trainerGrade : 0) + (P.vshift && !wk ? gearOffset() : 0)); // game: het spel raakt nooit de weerstand
     wkTick(frameDt);
   }
-  if (!paused && race.me.onCobble) { // schudden en geratel op de kasseien
+  if (!paused && !held && race.me.onCobble) { // schudden en geratel op de kasseien
     renderer.shake = Math.max(renderer.shake, 2.2);
     if ((rattleT -= frameDt) <= 0) { rattleT = 0.13; audio.sfx('rattle'); }
   }
-  if (!wk?.zen) renderer.draw(race, paused ? 0 : frameDt); // zen: geen wereld tekenen (scheelt ook stroom)
+  if (!wk?.zen) renderer.draw(race, paused || held ? 0 : frameDt); // zen: geen wereld tekenen (scheelt ook stroom)
   boxTick(frameDt);
   // Ritfoto: kort na de start (bij een training: na de start van de eerste etappe), op een moment
   // dat er iemand vlak voor je rijdt; lukt dat niet binnen 12 seconden, dan alsnog.
