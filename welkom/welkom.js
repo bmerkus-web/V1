@@ -8,6 +8,17 @@ import { aanmelding } from './aanmelding.js';
 
 const G = window.WBGate;
 const $ = (id) => document.getElementById(id);
+// Bij minder beweging of databesparing blijft de poster staan tot de bezoeker zelf start.
+const promo = $('promo');
+const minderBeweging = matchMedia('(prefers-reduced-motion: reduce)');
+if (promo && !minderBeweging.matches && !navigator.connection?.saveData) {
+  promo.muted = true;
+  promo.play().catch(() => { /* De afspeelknop blijft beschikbaar als de browser automatisch starten blokkeert. */ });
+  minderBeweging.addEventListener?.('change', (e) => {
+    if (e.matches) promo.pause();
+  });
+}
+
 const q = new URLSearchParams(location.search);
 let ls = null;
 try { ls = localStorage; } catch { /* opslag geblokkeerd */ }
