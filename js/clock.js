@@ -9,11 +9,16 @@ export const ROOM_CATCHUP = 600; // s: in een kamer hooguit zoveel inhalen
 export const SYNC_EVERY = 2; // s tussen twee klokmetingen
 
 // Hoeveel seconden simulatie bij dit beeld hoort (raw = verstreken tijd sinds het vorige beeld).
-export function simBudget(raw, inRoom) {
-  if (!(raw > 0)) return 0;
+// held: de race staat stil (bv. de melding "Draai je telefoon"); dan loopt ook het aftellen niet.
+export function simBudget(raw, inRoom, held = false) {
+  if (held || !(raw > 0)) return 0;
   if (inRoom) return Math.min(raw, ROOM_CATCHUP);
   return raw > SOLO_GAP ? 0 : raw;
 }
+
+// Telefoon rechtop: de draaimelding staat over het spel. Solo wacht de race daarop (aftellen en klok);
+// Zen kan rechtop, en in een kamer loopt de gedeelde klok voor iedereen door.
+export const screenHold = ({ portrait, zen, inRoom }) => !!portrait && !zen && !inRoom;
 
 // Klokmetingen van een client. sample(hostRt, rtt, localRt): hostRt = wedstrijdtijd van de host toen hij
 // antwoordde, rtt = rondreis (s), localRt = mijn wedstrijdtijd nu. Geeft de offset (host - ik) of null.

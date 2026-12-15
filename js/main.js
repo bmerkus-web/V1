@@ -5,7 +5,7 @@ import { Race, ITEMS, BOT_NAMES, juryWhat, raceKind } from './game.js';
 import { Renderer } from './render.js';
 import { Trainer, Sterzo, HeartRate, ZwiftPad, bleSupported, errText } from './ble.js';
 import { readPower } from './power.js';
-import { simBudget, SOLO_GAP } from './clock.js';
+import { simBudget, screenHold, SOLO_GAP } from './clock.js';
 import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl, isPhone } from './remote.js';
 import { input, bindTouch } from './input.js';
@@ -28,6 +28,7 @@ import { initRecords } from './records.js';
 import { shareMsg, share } from './share.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { fmtGap, timeCells, recordBadges } from './uitslag.js';
+import { firstSteps, nextStep, firstRide, FIRST_RIDE, koppelUrl, TRY_CHECKS, trySteer, tryDone } from './eerste.js';
 import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
 import { GEARS, getGear, shift, gearOffset } from './gears.js';
@@ -116,15 +117,39 @@ const ns = () => (trainer.connected ? 'real' : 'demo');
 // De eerste keer: renner, dan apparaten, dan het menu. Daarna meteen het menu; de renner (tik op je naam) en de
 // apparaten (tik op de statuslampjes) blijven bereikbaar. Wie al gereden heeft, telt als bekend.
 if (P.onboarded == null) P.onboarded = store.stats.races > 0 || store.stats.km > 0 || P.name !== 'Renner';
+// WB-125: een nieuwe speler krijgt de eerste 5 minuten (zie eerste.js); bestaande spelers zien hier niets van.
+if (!P.onboarded) P.firstRun = true;
+const PHONE_DEV = isPhone({ w: screen.width, h: screen.height, coarse: matchMedia('(pointer: coarse)').matches });
+const firstOpts = () => ({ phone: PHONE_DEV, hosted: HOSTED });
+// Kaart "Je eerste rit", de knoppenhint bij het aftellen en de power-uphint: alleen tot de eerste rit erop zit.
+const firstOpen = () => !!P.firstRun && firstRide(store.stats);
 let homeAt = P.onboarded ? 'menu' : 'rider';
 function homeStep(step) { homeAt = step; show('home'); }
+// Naar de volgende stap van de eerste keer; het menu is de laatste.
+function firstNext(step) {
+  const n = nextStep(step, firstOpts());
+  if (n !== 'menu') { homeStep(n); return; }
+  audio.unlock(); P.onboarded = true; save(); homeStep('menu');
+  // Uitgenodigd voor een race: na het kennismaken meteen door naar meedoen.
+  if ($('j-code').value && !room) show('join');
+}
 // Race tegen vrienden: eerst kiezen tussen zelf organiseren en meedoen.
 function friendsOpen(on) { $('hm-main').classList.toggle('hidden', on); $('hm-friends').classList.toggle('hidden', !on); }
 function renderHome() {
-  for (const [id, st] of [['home-rider', 'rider'], ['home-dev', 'dev'], ['home-menu', 'menu']]) $(id).classList.toggle('hidden', homeAt !== st);
+  for (const [id, st] of [['home-rider', 'rider'], ['home-dev', 'dev'], ['home-phone', 'phone'], ['home-fix', 'fix'], ['home-menu', 'menu']]) $(id).classList.toggle('hidden', homeAt !== st);
   friendsOpen(false);
   if (homeAt === 'rider') { $('home-rider').insertBefore(document.querySelector('.rider-card'), $('b-rider-next').parentElement); pShow.start(); }
-  for (const el of document.querySelectorAll('#s-home .steps')) el.classList.toggle('hidden', !!P.onboarded);
+  // Eerste keer: minder velden en knoppen (zie .first in styles.css), en de stappen als streepjes.
+  const first = !P.onboarded;
+  $('s-home').classList.toggle('first', first); $('s-home').classList.toggle('first-phone', first && PHONE_DEV);
+  $('dev-h').textContent = first ? 'Koppel je apparaten' : 'Koppel je spullen';
+  const steps = firstSteps(firstOpts()).filter((s) => s !== 'menu'), at = steps.indexOf(homeAt);
+  for (const el of document.querySelectorAll('#s-home .steps')) {
+    el.classList.toggle('hidden', !first);
+    el.innerHTML = steps.map((s, i) => `<i class="${i < at ? 'done' : i === at ? 'on' : ''}"></i>`).join('');
+  }
+  if (homeAt === 'phone') phoneStep();
+  $('hm-first').classList.toggle('hidden', !firstOpen() || homeAt !== 'menu');
   $('b-rider-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('b-dev-next').textContent = P.onboarded ? 'Klaar' : 'Verder ›';
   $('hm-name').textContent = P.name; $('hm-dot').style.background = P.color;
@@ -197,6 +222,9 @@ function devStatus() {
   $('b-remote').classList.toggle('on', remote.connected);
   $('st-remote').textContent = remote.connected ? `telefoon van ${remote.ctlName || 'je'} ✓${remote.steering ? '' : ' · alleen knoppen'}` : remote.listening ? `wacht op je telefoon · code ${remote.code}` : 'Uit';
   $('t-pedal').classList.toggle('on', !trainer.connected);
+  // Eerste keer: "Verder" als de trainer verbonden is, anders "Overslaan en spelen in demo-modus".
+  $('b-dev-next').classList.toggle('hidden', !P.onboarded && !trainer.connected);
+  $('b-dev-skip').classList.toggle('hidden', !!P.onboarded || trainer.connected);
   // Gebruik je een van de overige stuuropties, dan staat die lijst open.
   const phoneMain = $('steer-main').contains($('b-gyro'));
   if (sterzo.connected || pads.some((p) => p.connected) || (phoneMain ? remote.connected : gyro.on)) $('steer-more').open = true;
@@ -283,11 +311,9 @@ async function connect(dev, label) {
 }
 $('b-trainer').onclick = () => connect(trainer, 'Trainer');
 $('b-rider-next').onclick = () => homeStep(P.onboarded ? 'menu' : 'dev');
-$('b-dev-next').onclick = () => {
-  audio.unlock(); P.onboarded = true; save(); homeStep('menu');
-  // Uitgenodigd voor een race: na het kennismaken meteen door naar meedoen.
-  if ($('j-code').value && !room) show('join');
-};
+$('b-dev-next').onclick = () => { if (P.onboarded) homeStep('menu'); else firstNext('dev'); };
+$('b-dev-skip').onclick = () => firstNext('dev');
+$('p-more').onclick = () => $('s-home').classList.add('more');
 $('hm-status').onclick = () => homeStep('dev');
 // Koppelscherm: laat live zien dat het werkt (watt en cadans, hartslag, een stuurbolletje).
 setInterval(() => {
@@ -387,8 +413,14 @@ setInterval(() => { if (gyro.on && !race) devStatus(); }, 1000); // status van d
 
 // ---------- remote stuur (telefoon als stuur voor deze game) ----------
 remote.onaction = (a) => input.trigger(a); // power-up, elleboogje, schakelen, pauze, volgend nummer
-remote.onstatus = () => { devStatus(); const st = $('rm-st'); if (st) st.textContent = remote.connected ? '✓ verbonden' : 'Wacht op je telefoon…'; };
-remote.onconnect = () => { count('/remote-verbonden', '', true); toast(`📲 Remote stuur verbonden (telefoon van ${remote.ctlName || 'je'})`); if ($('rm-st')) hideOverlay(); };
+remote.onstatus = () => { devStatus(); const st = $('rm-st'); if (st) st.textContent = remote.connected ? '✓ verbonden' : 'Wacht op je telefoon…'; phoneStatus(); };
+remote.onconnect = () => {
+  count('/remote-verbonden', '', true);
+  if ($('rm-st')) hideOverlay();
+  // Eerste keer: na het scannen meteen door naar vastzetten (de telefoon toont dan al de stuurknoppen).
+  if (homeAt === 'phone' && !$('s-home').classList.contains('hidden')) { phoneStatus(); setTimeout(() => { if (homeAt === 'phone') homeStep('fix'); }, 1200); return; }
+  toast(`📲 Remote stuur verbonden (telefoon van ${remote.ctlName || 'je'})`);
+};
 remote.onlost = () => toast('📲 Remote stuur: verbinding kwijt – hij verbindt vanzelf opnieuw');
 if (P.remoteOn && P.remoteCode) remote.start(P.remoteCode).then((c) => { P.remoteCode = c; save(); devStatus(); }, () => {});
 $('b-remote').onclick = async () => {
@@ -397,6 +429,35 @@ $('b-remote').onclick = async () => {
   catch (e) { toast('📲 ' + errText(e)); return; }
   showRemoteInfo();
 };
+// ---------- eerste keer: telefoon als stuur koppelen (WB-125) ----------
+// De QR-code opent een koppellink (map/k/CODE, zie 404.html) die op de telefoon meteen het stuur opent.
+const gameBase = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+function phoneStatus() {
+  if (!$('ph-st')) return;
+  $('ph-st').textContent = remote.connected ? '✓ Verbonden' : 'Wacht op je telefoon…';
+  $('ph-st').classList.toggle('ok', remote.connected);
+}
+let phoneQr = '', phoneStart = null;
+async function phoneStep() {
+  phoneStatus();
+  $('ph-url').textContent = `${location.host}${location.pathname.replace(/[^/]*$/, '')}stuur`.replace(/^www\./, '');
+  if (!remote.listening) {
+    // Eén poging tegelijk (renderHome kan vaker langskomen); lukt het niet, dan opnieuw met een tik op de melding.
+    phoneStart ||= remote.start(P.remoteCode).finally(() => { phoneStart = null; });
+    try { P.remoteCode = await phoneStart; P.remoteOn = true; save(); devStatus(); }
+    catch (e) { $('ph-st').textContent = `⚠️ ${errText(e)} · tik om het opnieuw te proberen`; $('ph-st').onclick = () => { $('ph-st').onclick = null; phoneStep(); }; return; }
+  }
+  $('ph-code').textContent = remote.code;
+  if (phoneQr === remote.code) return;
+  try {
+    const { qrcode } = await import('../vendor/qrcode.mjs'), q = qrcode(0, 'M');
+    q.addData(koppelUrl(gameBase(), remote.code)); q.make();
+    $('ph-qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); phoneQr = remote.code;
+  } catch { $('ph-qr').textContent = remote.code; }
+}
+$('b-phone-skip').onclick = () => firstNext('try');
+$('b-fix-next').onclick = () => { audio.unlock(); startTrial(); };
+
 async function showRemoteInfo() {
   const url = `${location.origin}${location.pathname}#remote-${remote.code}`;
   overlay(`<h2>📲 Remote stuur</h2>
@@ -414,7 +475,7 @@ async function showRemoteInfo() {
 setInterval(() => {
   if (!remote.connected) return;
   const me = race?.me, it = me?.item ? ITEMS[me.item] : null;
-  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, hp: race && me ? hopIcon(race, me) : '🐇' });
+  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, hp: race && me ? hopIcon(race, me) : '🐇', nu: firstOpen() ? 1 : 0 });
 }, 200);
 
 // ---------- remote stuur: op de telefoon ----------
@@ -435,9 +496,15 @@ $('rc-go').onclick = async () => {
   navigator.wakeLock?.request('screen').then((w) => { rcWake = w; }).catch(() => {});
   rcRender(); rcSteerLoop();
   toast('📲 Remote stuur verbonden! Zet je telefoon vast op je stuur; rechtdoor is het midden.' + note);
-  // Nog niet samen met een ander apparaat: meteen vragen (één keer; daarna gaat het vanzelf, zie autoSync).
-  if (!store.sync.gid && !store.rcNoSync) { $('rc-sync-t').textContent = '🔗 Ritten en records samenvoegen met dit apparaat?'; $('rc-sync').querySelector('.rc-sync-b').classList.remove('hidden'); $('rc-sync').classList.remove('hidden'); }
+  // Nog niet samen met een ander apparaat: vragen (één keer; daarna gaat het vanzelf, zie autoSync).
+  // Rijdt er op het spel een nieuwe speler (nu), dan pas na zijn eerste rit (zie rc.onstate).
+  rcAsk = !store.sync.gid && !store.rcNoSync;
 };
+let rcAsk = false;
+function rcAskSync() {
+  rcAsk = false;
+  $('rc-sync-t').textContent = '🔗 Ritten en records samenvoegen met dit apparaat?'; $('rc-sync').querySelector('.rc-sync-b').classList.remove('hidden'); $('rc-sync').classList.remove('hidden');
+}
 let rcPair = false;
 const rcSyncDone = (text, ms = 4000) => { $('rc-sync-t').textContent = text; $('rc-sync').querySelector('.rc-sync-b').classList.add('hidden'); setTimeout(() => $('rc-sync').classList.add('hidden'), ms); };
 $('rc-sync-ja').onclick = () => {
@@ -467,7 +534,11 @@ function rcRender() {
   $('rc-act-n').textContent = { '🏃': 'afstappen', '🚲': 'opstappen' }[st.hp] || 'springen';
   $('rc-gyro').classList.toggle('off', !(rc.useGyro && gyro.on));
 }
-rc.onstate = rc.onstatus = () => { if (!$('rc').classList.contains('hidden')) rcRender(); };
+rc.onstate = rc.onstatus = () => {
+  if ($('rc').classList.contains('hidden')) return;
+  rcRender();
+  if (rcAsk && rc.state && !rc.state.nu) rcAskSync();
+};
 
 // ---------- je eigen apparaten samenvoegen (tablet, laptop, telefoon) ----------
 // Handmatig: het ene apparaat toont een code, het andere vult hem in. Daarna gaat het vanzelf als je eigen
@@ -677,7 +748,7 @@ function rcButton(el, fn) {
 rcButton($('rc-item'), () => rc.press('item'));
 for (const el of document.querySelectorAll('#rc [data-a]')) rcButton(el, () => rc.press(el.dataset.a));
 rcButton($('rc-fs'), () => toggleFullscreen());
-rcButton($('rc-center'), () => { gyro.calibrate(); toast('Stuur staat nu recht'); });
+rcButton($('rc-center'), () => { gyro.calibrate(); rc.press('center'); toast('Stuur staat nu recht'); });
 rcButton($('rc-gyro'), async () => {
   if (rc.useGyro && gyro.on) rc.useGyro = false;
   else { rc.useGyro = true; if (!gyro.on) { try { await gyro.start(); gyro.calibrate(); } catch (e) { rc.useGyro = false; toast('📱 ' + errText(e)); } } }
@@ -1255,10 +1326,14 @@ function startRace(cfg) {
   $('wk').classList.toggle('hidden', !wk);
   $('wk-skip').classList.toggle('hidden', !!room); // in een kamer rijdt iedereen tegelijk
   lastCfg = cfg;
-  rideNow = { kind: rideKind(cfg, raceKind(cfg)), src: trainer.connected ? 'trainer' : 'demo', room: !!room, ended: false };
-  count(slug('rit', 'start', rideNow.kind, rideNow.src, rideNow.room && 'kamer'), '', true);
-  count(rideNow.room ? `/spel/multiplayer/${room.players.length}-spelers` : '/spel/solo', rideNow.room ? 'Multiplayer' : 'Solo', true);
-  for (const t of rideTracks(cfg)) count(slug('parcours', t.id), 'Parcours: ' + (t.name || TRACK_DEFS.find((d) => d.id === t.id)?.name || t.id), true);
+  rideNow = { kind: rideKind(cfg, raceKind(cfg)), src: trainer.connected ? 'trainer' : 'demo', room: !!room, ended: !!cfg.trial };
+  // Stuur proberen (eerste keer) telt niet als rit.
+  if (cfg.trial) count('/eerste/stuur-proberen', '', true);
+  else {
+    count(slug('rit', 'start', rideNow.kind, rideNow.src, rideNow.room && 'kamer'), '', true);
+    count(rideNow.room ? `/spel/multiplayer/${room.players.length}-spelers` : '/spel/solo', rideNow.room ? 'Multiplayer' : 'Solo', true);
+    for (const t of rideTracks(cfg)) count(slug('parcours', t.id), 'Parcours: ' + (t.name || TRACK_DEFS.find((d) => d.id === t.id)?.name || t.id), true);
+  }
   hideOverlay();
   training = null;
   if (cfg.plan) {
@@ -1298,6 +1373,8 @@ function launch(cfg, carry) {
   const ghost = !training && !cfg.workout && P.ghostRace ? getGhost(n, `${track.id}|${gk === 'race' ? 'ghost' : gk + 'ghost'}|${cfg.laps}`) : null;
   let extra = {};
   if (cfg.workout) extra = { mode: 'workout', timed: cfg.workout.total, wgame: !!cfg.wgame, wk: cfg.workout, wkFinish: cfg.wkFinish || 0, shadowW: cfg.shadowW || 0 };
+  // Stuur proberen: meteen rijden (geen aftellen), geen spoken en geen records (zie trial in game.js).
+  if (cfg.trial) extra = { trial: true, rolling: true, ghost: null, ghostLap: false, ghostSeg: false };
   if (training) {
     const all = training.stages, i = training.idx;
     const next = all.slice(i + 1).find((s) => s.kind === 'stage');
@@ -1358,6 +1435,56 @@ function endRace() {
   trainer.release();
   wake?.release().catch(() => {}); wake = null;
 }
+
+// ---------- eerste keer: stuur proberen op de baan (WB-125) ----------
+// Neon Polder met drie rustige bots (iemand om je vuurpijl op af te schieten). Vier vinkjes, dan naar het menu.
+let trial = null;
+function startTrial() {
+  const free = COLORS.filter((c) => c !== P.color);
+  const bots = [0, 1, 2].map((i) => ({ id: 'b' + i, name: BOT_NAMES[i + 1], color: free[i], skill: 0 }));
+  startRace({ track: FIRST_RIDE.track, laps: 20, diff: 'makkelijk', fair: true, rubber: false, jury: false, seed: (Math.random() * 1e9) | 0,
+    roster: [{ id: 'p0', name: P.name, color: P.color }], bots, trial: true });
+  trial = { checks: {}, had: true };
+  race.me.item = 'rocket';
+  $('try').classList.remove('hidden'); $('hud').classList.add('try');
+  tryRender();
+}
+function tryRender() {
+  const c = trial.checks, rem = remote.connected;
+  // Zonder stuur om recht te zetten (telefoon weg) hoeft dat vinkje niet.
+  if (!rem && !sterzo.connected && !gyro.on) c.center = true;
+  const how = rem ? { center: '🎯 op je telefoon', steer: 'links en rechts', hop: 'links op je telefoon', rocket: 'rechts op je telefoon' }
+    : { center: 'C', steer: '← →', hop: 'J', rocket: 'spatie' };
+  setHTML($('try-checks'), TRY_CHECKS.map(([k, l]) => `<div class="${c[k] ? 'ok' : ''}"><b>${c[k] ? '✓' : ''}</b><span>${l}<small>${how[k]}</small></span></div>`).join(''));
+  const done = tryDone(c);
+  $('try-done').classList.toggle('hidden', !done); $('try').classList.toggle('done', done);
+}
+function tryTick() {
+  const c = trial.checks, me = race.me, was = tryDone(c);
+  trySteer(c, me.steer || 0);
+  if (me.hopT > 0) c.hop = true;
+  if (trial.had && me.item !== 'rocket') c.rocket = true;
+  trial.had = me.item === 'rocket';
+  tryRender();
+  if (!was && tryDone(c)) audio.sfx('pr');
+}
+function endTrial() {
+  trial = null;
+  $('try').classList.add('hidden'); $('hud').classList.remove('try');
+  endRace();
+  firstNext('try');
+}
+$('try-done').onclick = endTrial;
+$('try-skip').onclick = endTrial;
+// Kaart "Je eerste rit": Neon Polder, 1 ronde, 5 renners. De keuzes in het setupscherm blijven zoals ze waren.
+$('hf-track').textContent = getTrack(FIRST_RIDE.track).name;
+$('hf-sub').textContent = `${FIRST_RIDE.laps} ronde · ${FIRST_RIDE.bots + 1} renners`;
+$('hm-first').onclick = () => {
+  const keep = { mode: sel.mode, track: sel.track, laps: sel.laps, bots: sel.bots, botsOn: sel.botsOn, ttt: sel.ttt };
+  Object.assign(sel, { mode: 'race', track: FIRST_RIDE.track, laps: FIRST_RIDE.laps, bots: FIRST_RIDE.bots, botsOn: true, ttt: false });
+  $('b-start').onclick();
+  Object.assign(sel, keep);
+};
 
 function quitToMenu() {
   rideEnd('gestopt');
@@ -1455,6 +1582,7 @@ function showSpinDown() {
 }
 function togglePause() {
   if (!race || race.state === 'done') return;
+  if (trial) { endTrial(); return; }
   flushSave(); // pauze: een goed moment om weg te schrijven
   if (!$('overlay').classList.contains('hidden')) { paused = false; hideOverlay(); return; }
   paused = !room;
@@ -1721,6 +1849,22 @@ function showResults(jump) {
 // ---------- HUD ----------
 let hudSlow = 0, rouletteTick = 0;
 const itemKeys = Object.keys(ITEMS);
+// Eerste rit van een nieuwe speler (WB-125): bij het aftellen wat je knoppen doen, en één keer een hint bij je eerste power-up.
+function firstHints(r, me) {
+  const on = firstOpen() && !trial && !room;
+  // Met de telefoon als stuur altijd; anders alleen met een toetsenbord (op een aanraakscherm staan de knoppen in beeld).
+  const cd = on && r.state === 'countdown' && (remote.connected || !document.body.classList.contains('touchy'));
+  $('h-first').classList.toggle('hidden', !cd);
+  if (cd) {
+    const rem = remote.connected;
+    setText($('hf-l'), rem ? '◀ telefoon' : 'J'); setText($('hf-m'), rem ? 'je stuur' : '← →'); setText($('hf-r'), rem ? 'telefoon ▶' : 'spatie');
+  }
+  if (on && !P.hintItem && me.item && r.state === 'race') {
+    P.hintItem = true; save();
+    const how = remote.connected ? 'rechts op je telefoon' : document.body.classList.contains('touchy') ? 'tik op de knop rechtsonder' : 'spatiebalk';
+    banners.unshift({ text: `${ITEMS[me.item].icon} ${ITEMS[me.item].name.toUpperCase()}!`, sub: how, color: '#ffd166' });
+  }
+}
 function hud(dt) {
   const r = race, me = r.me;
   if (wk) wkHud();
@@ -1736,6 +1880,7 @@ function hud(dt) {
     setText($('h-item-i'), me.item ? ITEMS[me.item].icon : '');
     it.classList.toggle('has', !!me.item);
   }
+  firstHints(r, me);
   // banners
   bannerT -= dt;
   const bn = $('h-banner');
@@ -1853,15 +1998,20 @@ function itemTap() {
 
 // ---------- hoofdlus ----------
 let last = performance.now(), rattleT = 0;
+const UPRIGHT = matchMedia('(orientation: portrait) and (max-width: 600px)');
 function frame(now) {
   requestAnimationFrame(frame);
   // Wedstrijdklok (clock.js): in een kamer wordt een hapering ingehaald (iedereen dezelfde tijd); solo is een lang gat een pauze.
   const raw = (now - last) / 1000;
   last = now;
-  let dt = simBudget(raw, !!room);
+  // WB-124: telefoon rechtop (draaimelding, zelfde grens als in styles.css): solo staan aftellen en klok stil.
+  const held = !!race && screenHold({ portrait: UPRIGHT.matches, zen: !!wk?.zen, inRoom: !!room });
+  let dt = simBudget(raw, !!room, held);
   if (race && !room && raw > SOLO_GAP && race.state === 'race' && !paused) togglePause();
   if (input.take('fullscreen')) toggleFullscreen();
-  if (input.take('center') && (sterzo.connected || gyro.on)) centerSteer();
+  const center = input.take('center');
+  if (center && trial) trial.checks.center = true;
+  if (center && (sterzo.connected || gyro.on)) centerSteer();
   if (input.take('music')) { P.music = !P.music; save(); audio.setOptions(P.music, P.sfx); if (race && P.music) audio.startMusic(); }
   if (!race) { input.clear(); return; }
   if (input.take('pause')) togglePause();
@@ -1879,11 +2029,12 @@ function frame(now) {
     const el = $('h-gear'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
   const frameDt = Math.min(dt, 0.25); // voor beeld, geluid en camera: geen reuzensprongen
-  if (!paused) {
+  if (!paused && !held) {
     // Wat na de eerste 0,1 s van dit beeld nog komt, is inhalen na een hapering (zie Race.catchup: de game stuurt dan voor je).
     for (let used = 0; dt > 0.0001 && race; ) { const step = Math.min(dt, 0.04); race.catchup = used >= 0.1; race.update(step); dt -= step; used += step; }
     if (race) race.catchup = false;
     if (!race) return;
+    if (trial) tryTick();
     musicState();
     const wkOn = wk && !wk.ended && (race.state === 'race' || (wk.game && race.state === 'done'));
     const ergW = wkOn && wk.erg ? wkTarget() : null;
@@ -1892,11 +2043,11 @@ function frame(now) {
     else trainer.setGrade(wk?.game ? 0 : (race.state === 'race' ? race.trainerGrade : 0) + (P.vshift && !wk ? gearOffset() : 0)); // game: het spel raakt nooit de weerstand
     wkTick(frameDt);
   }
-  if (!paused && race.me.onCobble) { // schudden en geratel op de kasseien
+  if (!paused && !held && race.me.onCobble) { // schudden en geratel op de kasseien
     renderer.shake = Math.max(renderer.shake, 2.2);
     if ((rattleT -= frameDt) <= 0) { rattleT = 0.13; audio.sfx('rattle'); }
   }
-  if (!wk?.zen) renderer.draw(race, paused ? 0 : frameDt); // zen: geen wereld tekenen (scheelt ook stroom)
+  if (!wk?.zen) renderer.draw(race, paused || held ? 0 : frameDt); // zen: geen wereld tekenen (scheelt ook stroom)
   boxTick(frameDt);
   // Ritfoto: kort na de start (bij een training: na de start van de eerste etappe), op een moment
   // dat er iemand vlak voor je rijdt; lukt dat niet binnen 12 seconden, dan alsnog.
@@ -1952,11 +2103,12 @@ Object.assign(M, initKoersPick({ P, sel, pushSettings }, S));
 
 // Start: het welkomstscherm alleen bij het openen (niet na een automatische update, een kamerlink of de stuur-QR).
 const join = new URLSearchParams(location.search).get('join') || (/^#join-([a-z]{4})$/i.exec(location.hash) || [])[1];
-const rcCode = (/^#remote-([a-z]{4})$/i.exec(location.hash) || [])[1]; // QR-code van "telefoon als stuur"
+const rcHash = /^#remote(?:-([a-z]{4}))?$/i.exec(location.hash); // QR-code of koppellink van "telefoon als stuur", of wattblitz.nl/stuur
+const rcCode = rcHash?.[1];
 const syncCode = (/^#sync-([a-z]{4})$/i.exec(location.hash) || [])[1]; // QR-code van "apparaten samenvoegen"
 let updated = false;
 try { updated = sessionStorage.getItem('wb-updated') === '1'; sessionStorage.removeItem('wb-updated'); } catch {}
-if (updated || rcCode || join || syncCode) show('home');
+if (updated || rcHash || join || syncCode) show('home');
 else {
   $('wl-name').textContent = P.onboarded ? P.name.toUpperCase() : 'NIEUW';
   $('wl-lvl').textContent = levelOf(groupTotals(store).xp);
@@ -1967,7 +2119,7 @@ autoResume();
 // ---------- automatisch bijwerken ----------
 // Elke 5 minuten (en als je terugkomt in de app) kijken of de bestanden online veranderd zijn. Zo ja: herladen
 // zodra je in het menu staat en niets aan het doen bent (zie update.js).
-if (location.protocol === 'https:' && !rcCode) {
+if (location.protocol === 'https:' && !rcHash) {
   const files = () => ['index.html', 'styles.css', ...new Set(performance.getEntriesByType('resource').map((e) => e.name)
     .filter((u) => u.startsWith(location.origin) && /\.(m?js|css)(\?|$)/.test(u)).map((u) => u.split('?')[0]))];
   let base = null, pending = false;
@@ -1991,7 +2143,12 @@ if (location.protocol === 'https:' && !rcCode) {
     location.reload();
   }, 3000);
 }
-if (rcCode) { $('rc-code').value = rcCode.toUpperCase(); show('remote'); }
+if (rcHash) {
+  // Via de koppellink: de code staat er al; één tik op Verbinden (een iPhone vraagt dan toestemming voor de bewegingssensor).
+  if (rcCode) { $('rc-code').value = rcCode.toUpperCase(); $('rc-how').textContent = 'Tik op Verbinden. Daarna zet je je telefoon vast op je stuur.'; }
+  else $('rc-how').textContent = 'Vul de code in die op je tablet of laptop staat.';
+  show('remote');
+}
 if (join) { $('j-code').value = join.toUpperCase().slice(0, 4); if (P.onboarded) show('join'); }
 if (syncCode) { history.replaceState(null, '', location.pathname + location.search); show('profile'); showSync(syncCode); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

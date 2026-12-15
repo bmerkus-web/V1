@@ -624,7 +624,8 @@ export class Race {
     this.recAt -= dt;
     if (this.recAt <= 0) { this.recAt += 0.5; this.rec.push(Math.round(me.dist * 10) / 10, Math.round(me.x * 100)); this.trace.push(this.time, me.dist, me.x); }
 
-    if (me.dist < 0 || this.free) return;
+    // Stuur proberen (trial, eerste keer): geen segment- of rondetijden, records of spoken.
+    if (me.dist < 0 || this.free || this.trial) return;
     const m1 = mod(me.dist, L), m0 = mod(me.dist - me.v * dt, L);
     for (const z of this.track.zones) {
       if (m0 < z.start && m1 >= z.start) {

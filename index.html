@@ -38,8 +38,10 @@
         <label>Naam <input id="p-name" maxlength="14" autocomplete="off"></label>
         <div class="row"><span>Kleur</span><div id="p-colors" class="chips"></div></div>
         <label>FTP (watt) <input id="p-ftp" type="number" min="80" max="500" step="5"></label>
+        <p class="small first-only">Weet je het niet? 200 W is prima.</p>
         <p class="small" id="p-eftp"></p>
-        <label>Gewicht (kg) <input id="p-weight" type="number" min="40" max="150" step="1"></label>
+        <button id="p-more" class="ghost first-only" type="button">Meer ›</button>
+        <label class="rf-weight">Gewicht (kg) <input id="p-weight" type="number" min="40" max="150" step="1"></label>
         <p class="small" id="p-level"></p>
       </div></div>
       <div class="menu"><button id="b-rider-next" class="big">Verder ›</button></div>
@@ -47,13 +49,13 @@
     <!-- stap 2: apparaten (sturen met je telefoon voorop) -->
     <div id="home-dev" class="home-step hidden">
       <div class="steps" id="dev-steps"><i class="done"></i><i class="on"></i><i></i></div>
-      <h2 class="step-h">Koppel je spullen</h2>
+      <h2 class="step-h" id="dev-h">Koppel je spullen</h2>
     <div id="ios-note" class="note hidden">📱 <span>Trainer, stuur of hartslagmeter koppelen op een iPhone of iPad? Dat kan alleen in de gratis app <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>: installeer hem en open deze pagina daarin. Hier kun je meteen spelen in demo-modus.</span><button id="b-ioslink" class="ghost">Link kopiëren</button></div>
       <div class="devs">
         <div class="card dev-card"><h2>🚴 Trainer</h2>
           <button id="b-trainer" class="dev"><b>Trainer</b><span id="st-trainer">Niet verbonden</span></button>
           <div class="live" id="lv-trainer"></div></div>
-        <div class="card dev-card"><h2>🎮 Sturen en knoppen</h2>
+        <div class="card dev-card dc-steer"><h2>🎮 Sturen en knoppen</h2>
           <!-- de meest logische keuze staat bovenaan (telefoon: deze telefoon; tablet of laptop: je telefoon als afstandsbediening), de rest eronder -->
           <div id="steer-main"></div>
           <div class="steer-meter"><i id="lv-steer"></i></div>
@@ -77,8 +79,43 @@
         </ul>
       </div>
       <p class="small" id="ble-note">Zonder trainer speel je in demo-modus: ↑ = trappen, Shift = sprint, ←/→ = sturen.</p>
-      <div class="menu"><button id="b-diag" class="ghost">🩺 Diagnose verbindingen</button></div>
-      <div class="menu"><button id="b-dev-next" class="big">Verder ›</button></div>
+      <div class="menu dev-diag"><button id="b-diag" class="ghost">🩺 Diagnose verbindingen</button></div>
+      <div class="menu"><button id="b-dev-skip" class="ghost first-only">Geen trainer? Overslaan en spelen in demo-modus</button><button id="b-dev-next" class="big">Verder ›</button></div>
+    </div>
+    <!-- eerste keer op een tablet of laptop: je telefoon als stuur (WB-125) -->
+    <div id="home-phone" class="home-step hidden">
+      <div class="steps"></div>
+      <h2 class="step-h">Koppel je telefoon als stuur</h2>
+      <div class="ph-wrap">
+        <div class="ph-scan">
+          <div id="ph-qr" class="ph-qr"></div>
+          <div class="ph-txt">
+            <svg width="54" height="42" viewBox="0 0 54 42" aria-hidden="true"><rect x="2" y="8" width="50" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M18 8l4-6h10l4 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="27" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>
+            <b class="ph-h">Scan met je camera</b>
+            <span>Open de camera van je telefoon en richt op de code.</span>
+            <span id="ph-st" class="ph-st">Wacht op je telefoon…</span>
+            <small>Lukt scannen niet? Ga naar <b id="ph-url"></b> en vul in: <b id="ph-code" class="ph-code"></b></small>
+          </div>
+        </div>
+        <div class="ph-why">
+          <b class="ph-wl">WAAROM JE TELEFOON?</b>
+          <p><b class="ph-k1">Sturen</b><span>De bewegingssensor volgt je stuur: jij stuurt, je renner stuurt mee.</span></p>
+          <p><b class="ph-k2">Power-ups</b><span>Springen en je power-up onder je duimen, zonder je handen van het stuur.</span></p>
+          <p class="small">Zwift Click, Play of Sterzo? Die koppel je later bij je apparaten in het menu.</p>
+        </div>
+      </div>
+      <div class="menu"><button id="b-phone-skip" class="ghost">Geen telefoon? Overslaan en sturen met de knoppen op het scherm of je toetsenbord</button></div>
+    </div>
+    <div id="home-fix" class="home-step hidden">
+      <div class="steps"></div>
+      <h2 class="step-h">Zet je telefoon vast op je stuur</h2>
+      <p class="fix-sub">Neem er even de tijd voor: hoe vaster hij zit, hoe preciezer je stuurt.</p>
+      <div class="fix-cards">
+        <div class="card"><h2>Houder</h2><p>Een telefoonhouder voor op je stuur of stuurpen. Dat zit het vastst.</p></div>
+        <div class="card"><h2>Geen houder?</h2><p>Plakband, of twee rubberen- of haarelastiekjes om stuur en telefoon. Dat werkt ook.</p></div>
+        <div class="card"><h2>Draait je voorwiel lastig?</h2><p>Leg iets glads onder je voorwielblok, zoals een snijplank of meubelglijders. Dan stuur je soepel op de mat.</p></div>
+      </div>
+      <div class="menu"><button id="b-fix-next" class="big">Hij zit vast</button></div>
     </div>
     <!-- stap 3: het hoofdmenu -->
     <div id="home-menu" class="home-step">
@@ -87,6 +124,8 @@
       <!-- jouw renner: tik = profiel (gegevens aanpassen, type, records en ritten) -->
       <button id="b-me" class="hm-me"><span id="hm-dot"></span><span class="hm-txt"><b id="hm-name"></b><small id="hm-sub"></small></span><span class="hm-edit">✏️ Profiel ›</span></button>
       <div class="hm-status" id="hm-status"></div>
+      <!-- nieuwe speler: één kaart voor de eerste rit, tot die erop zit (WB-125) -->
+      <button id="hm-first" class="hm-first hidden"><span class="hf-l"><small>JE EERSTE RIT</small><b id="hf-track"></b><span id="hf-sub"></span></span><span class="hf-go">START ▶</span></button>
       <!-- hoofdkeuze: alleen rijden of tegen vrienden (dan: zelf een race organiseren of meedoen) -->
       <div class="hm-main" id="hm-main">
         <button id="b-solo" class="big">▶ Solo rijden</button>
@@ -223,7 +262,7 @@
   <section id="s-remote" class="screen hidden">
     <h2>📲 Remote stuur</h2>
     <div class="card">
-      <p class="small">Zet je telefoon vast op je stuur. Kies op je tablet of laptop bij Apparaten <b>📲 Remote stuur (telefoon)</b> en tik hier de code in die daar staat (of scan de QR-code met je camera).</p>
+      <p class="small" id="rc-how">Zet je telefoon vast op je stuur. Kies op je tablet of laptop bij Apparaten <b>📲 Remote stuur (telefoon)</b> en tik hier de code in die daar staat (of scan de QR-code met je camera).</p>
       <label>Code <input id="rc-code" maxlength="4" class="code" autocomplete="off" autocapitalize="characters"></label>
       <p class="small" id="rc-msg"></p>
     </div>
@@ -368,6 +407,8 @@
     <canvas id="wk-chart" width="1640" height="180"></canvas>
   </div>
   <div id="h-banner"></div>
+  <!-- eerste rit: tijdens het aftellen één keer wat je knoppen doen (WB-125) -->
+  <div id="h-first" class="hidden"><div><b id="hf-l"></b>springen</div><div><b id="hf-m"></b>sturen</div><div><b id="hf-r"></b>power-up</div></div>
   <div id="h-count"></div>
   <button id="t-left" class="touch">◀</button>
   <button id="t-right" class="touch">▶</button>
@@ -392,6 +433,14 @@
   <button id="rc-item" class="rc-big rc-item"><span id="rc-item-i">⚡</span><small id="rc-item-n">power-up</small></button>
   <!-- na het verbinden: één keer vragen of telefoon en tablet samen mogen (ritten, records en XP) -->
   <div id="rc-sync" class="rc-sync hidden"><span id="rc-sync-t">🔗 Ritten en records samenvoegen met dit apparaat?</span><span class="rc-sync-b"><button id="rc-sync-ja" class="big">Ja</button><button id="rc-sync-nee" class="ghost">Nee</button></span></div>
+</div>
+
+<!-- eerste keer: stuur proberen op de baan (WB-125) -->
+<div id="try" class="hidden">
+  <h2>Stuur proberen</h2>
+  <div id="try-checks" class="try-checks"></div>
+  <button id="try-done" class="big hidden">Klaar, naar het menu</button>
+  <button id="try-skip" class="ghost">Overslaan</button>
 </div>
 
 <div id="rotate"><div class="rot-i">📱</div><b>Draai je telefoon een kwartslag</b><span>Watt Blitz speel je liggend. Alleen een Zen-workout kan ook rechtop.</span></div>

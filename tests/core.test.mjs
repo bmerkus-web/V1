@@ -1472,6 +1472,34 @@ test('Klok: een hapering wordt in een kamer ingehaald (niet weggegooid); solo is
   assert.equal(simBudget(-1, true), 0);
 });
 
+test('WB-124: op een telefoon rechtop wacht de race (aftellen en klok) tot het scherm liggend staat', async () => {
+  const { Race } = await import('../js/game.js');
+  const { simBudget, screenHold } = await import('../js/clock.js');
+  assert.equal(screenHold({ portrait: true, zen: false, inRoom: false }), true);
+  assert.equal(screenHold({ portrait: false, zen: false, inRoom: false }), false);
+  // Zen kan rechtop; in een kamer loopt de gedeelde klok door
+  assert.equal(screenHold({ portrait: true, zen: true, inRoom: false }), false);
+  assert.equal(screenHold({ portrait: true, zen: false, inRoom: true }), false);
+  const g = new Race({ track: getTrack('modder'), laps: 1, seed: 2, room: null, isHost: true, ns: 'demo', riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }],
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  const ride = (secs, portrait) => {
+    for (let w = 0; w < secs; w += 0.016) {
+      let dt = simBudget(0.016, false, screenHold({ portrait, zen: false, inRoom: false }));
+      while (dt > 0.0001) { const st = Math.min(dt, 0.04); g.update(st); dt -= st; }
+    }
+  };
+  ride(10, true);
+  assert.equal(g.state, 'countdown');
+  assert.equal(g.countdown, 5);
+  ride(7, false);
+  assert.equal(g.state, 'race');
+  const t = g.time, d = g.me.dist;
+  ride(5, true);
+  assert.equal(g.time, t);
+  assert.equal(g.me.dist, d);
+});
+
 test('Een haperende browser verandert de winnaar niet (zelfde benen = zelfde finishtijd)', async () => {
   const { Race } = await import('../js/game.js');
   const { simBudget } = await import('../js/clock.js');
@@ -2848,4 +2876,71 @@ test('Dashboard: backlog wordt een bord met korte titels per kolom', async () =>
   assert.deepEqual(splitPath('/welkom/indewaaier'), { editie: '', groep: 'Landingspagina', detail: 'indewaaier' });
   assert.deepEqual(splitPath('code/aangevraagd/home'), { editie: '', groep: 'Code aangevraagd', detail: 'home' });
   assert.deepEqual(splitPath('/welcome'), { editie: '', groep: 'Scherm', detail: 'welcome' });
+});
+
+// ---------- WB-125: de eerste 5 minuten ----------
+test('WB-125: nieuwe speler op tablet of laptop koppelt eerst zijn telefoon; op een telefoon of in de artifact niet', async () => {
+  const { firstSteps, nextStep } = await import('../js/eerste.js');
+  assert.deepEqual(firstSteps({ phone: false, hosted: false }), ['rider', 'dev', 'phone', 'fix', 'try', 'menu']);
+  assert.deepEqual(firstSteps({ phone: true, hosted: false }), ['rider', 'dev', 'menu']);
+  assert.deepEqual(firstSteps({ phone: false, hosted: true }), ['rider', 'dev', 'menu']);
+  assert.equal(nextStep('dev', { phone: false, hosted: false }), 'phone');
+  assert.equal(nextStep('dev', { phone: true, hosted: false }), 'menu');
+  assert.equal(nextStep('try', { phone: false, hosted: false }), 'menu');
+  assert.equal(nextStep('onbekend', { phone: false, hosted: false }), 'menu');
+});
+
+test('WB-125: kaart "Je eerste rit" tot er een rit op staat', async () => {
+  const { firstRide, FIRST_RIDE } = await import('../js/eerste.js');
+  assert.equal(firstRide({ races: 0, km: 0 }), true);
+  assert.equal(firstRide({ races: 1, km: 0 }), false);
+  assert.equal(firstRide({ races: 0, km: 2.5 }), false);
+  assert.deepEqual(FIRST_RIDE, { track: 'polder', laps: 1, bots: 4 });
+  assert.ok(getTrack(FIRST_RIDE.track));
+});
+
+test('WB-125: koppellink /k/CODE opent meteen het stuur', async () => {
+  const { koppelUrl, koppelCode } = await import('../js/eerste.js');
+  assert.equal(koppelUrl('https://wattblitz.nl/', 'JTHV'), 'https://wattblitz.nl/k/JTHV');
+  assert.deepEqual(koppelCode('/k/jthv'), { base: '/', code: 'JTHV' });
+  assert.deepEqual(koppelCode('/V1/k/ABCD/'), { base: '/V1/', code: 'ABCD' });
+  assert.equal(koppelCode('/k/AB1'), null);
+  assert.equal(koppelCode('/welkom/'), null);
+  // de 404-pagina stuurt door naar de game met #remote-CODE
+  const html = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+  assert.match(html, /#remote-/);
+});
+
+test('WB-125: de koppellink gaat niet langs de landingspagina (ook zonder toegangscode)', async () => {
+  const G = await loadGate();
+  for (const h of ['#remote-JTHV', '#remote']) {
+    const loc = fakeLoc('https://wattblitz.nl/' + h);
+    assert.equal(G.run(loc, memLS(), undefined), true, 'gratis banen, geen volledig spel');
+    assert.equal(loc.replaced, null, h);
+  }
+});
+
+test('WB-125: stuur proberen telt pas als alle vier de vinkjes staan', async () => {
+  const { trySteer, tryDone } = await import('../js/eerste.js');
+  const t = {};
+  trySteer(t, -0.8);
+  assert.ok(!t.steer, 'alleen links is nog niet gestuurd');
+  trySteer(t, 0.9);
+  assert.ok(t.steer);
+  assert.equal(tryDone(t), false);
+  Object.assign(t, { center: true, hop: true, rocket: true });
+  assert.equal(tryDone(t), true);
+});
+
+test('WB-125: stuur proberen begint meteen en zet geen records of spoken (ook niet na een hele ronde)', async () => {
+  const { Race } = await import('../js/game.js');
+  const tr = getTrack('polder');
+  const g = new Race({ track: tr, laps: 20, seed: 3, room: null, isHost: true, ns: 'demo', trial: true, rolling: true, riders: [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }],
+    profile: { ftp: 250, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'makkelijk', ghost: null, ghostLap: false, ghostSeg: false,
+    getPower: () => ({ power: 400, cadence: 90 }), getSteer: () => 0, emit: () => {} });
+  assert.equal(g.state, 'race');
+  for (let i = 0; i < 40000 && g.me.dist < tr.length * 1.2; i++) g.update(0.04);
+  assert.ok(g.me.dist >= tr.length * 1.2, 'een ronde gereden');
+  assert.deepEqual(g.prs, []);
+  assert.equal(g.lastLap ?? null, null, 'geen rondetijd');
 });
