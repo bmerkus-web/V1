@@ -129,6 +129,68 @@ export function splitPath(path) {
   return { editie, groep, detail };
 }
 
+// Een telpad als gebeurtenis voor de analytics-tab: {editie, soort, wat, extra, kamer}.
+// Schermen hebben een voorloopslash, gebeurtenissen niet (zo bewaart GoatCounter ze).
+//   rit-start/klaar/gestopt: wat = soort rit, extra = trainer of demo
+//   ster: wat = aantal sterren, extra = soort rit;  spel: wat = solo of multiplayer, extra = aantal spelers
+export function parseEvent(path) {
+  const { editie } = splitPath(path);
+  const scherm = path.startsWith('/');
+  let parts = path.split('/').filter(Boolean);
+  if (editie) parts = parts.slice(1);
+  const [a = '', b = '', c = '', d = '', e = ''] = parts;
+  const ev = (soort, wat = '', extra = '', kamer = false) => ({ editie, soort, wat, extra, kamer });
+  if (scherm && a === 'welkom') return ev('landing', b || 'direct');
+  if (scherm) return ev('scherm', parts.join(' · '));
+  if (a === 'rit' && ['start', 'klaar', 'gestopt'].includes(b)) return ev('rit-' + b, c, d, e === 'kamer');
+  if (a === 'parcours') return ev('parcours', b);
+  if (a === 'spel') return ev('spel', b === 'multiplayer' ? 'multiplayer' : 'solo', b === 'multiplayer' ? c : '');
+  if (a === 'ster') return ev('ster', b, c);
+  if (a === 'code' && b) return ev('code-' + b, c || 'onbekend');
+  if (a === 'welkom' && b === 'knop') return ev('landing-knop', c);
+  if (a === 'toegang') return ev('toegang', c || b);
+  if (['feedback', 'deel', 'kamer', 'slot', 'eerste', 'duim'].includes(a)) return ev(a, parts.slice(1).join(' · '));
+  return ev('gebeurtenis', parts.join(' · '));
+}
+
+// Alle tellingen per dag sinds de start, plus bezoekers per dag en wie er kijkt (apparaat, land, browser)
+function analytics(now, since = '2026-12-01') {
+  const end = day(new Date(now.getTime() + 864e5));
+  const hits = [];
+  for (let more = true, n = 0; more && n < 40; n++) {
+    const skip = hits.map((h) => h.path_id).join(',');
+    const r = goat(`/stats/hits?start=${since}&end=${end}&limit=100&daily=true${skip ? '&exclude_paths=' + skip : ''}`);
+    if (!r || !Array.isArray(r.hits)) return null;
+    hits.push(...r.hits);
+    more = !!r.more && r.hits.length > 0;
+  }
+  const rows = [];
+  for (const h of hits) {
+    const ev = parseEvent(h.path);
+    for (const s of h.stats || []) {
+      const n = Number(s.daily) || 0;
+      if (n > 0) rows.push({ dag: s.day, pad: h.path, ...ev, n });
+    }
+  }
+  const tot = goat(`/stats/total?start=${since}&end=${end}`);
+  const today = day(now);
+  const bezoekers = (tot?.stats || []).filter((s) => s.day <= today).map((s) => ({ dag: s.day, bezoekers: Number(s.daily) || 0 }));
+  // Lege dagen vóór de eerste bezoeker weglaten
+  while (bezoekers.length > 1 && !bezoekers[0].bezoekers) bezoekers.shift();
+  const land = new Intl.DisplayNames(['nl'], { type: 'region' });
+  const publiek = [];
+  const SOORT = { sizes: 'Apparaat', locations: 'Land', browsers: 'Browser', systems: 'Systeem' };
+  const APPARAAT = { phone: 'Telefoon', tablet: 'Tablet', desktop: 'Laptop of pc', desktophd: 'Groot scherm', unknown: 'Onbekend' };
+  for (const [k, soort] of Object.entries(SOORT)) {
+    const r = goat(`/stats/${k}?start=${since}&end=${end}&limit=50`);
+    for (const s of r?.stats || []) {
+      const n = Number(s.count) || 0;
+      if (n > 0) publiek.push({ soort, naam: k === 'sizes' ? APPARAAT[s.id] || s.id : k === 'locations' && /^[A-Z]{2}$/.test(s.id) ? land.of(s.id) : s.name || s.id || 'Onbekend', n });
+    }
+  }
+  return { rows, bezoekers, publiek };
+}
+
 function stats(now) {
   const end = day(new Date(now.getTime() + 864e5));
   const start = day(new Date(now.getTime() - 30 * 864e5));
@@ -166,14 +228,14 @@ export function build(root, now = new Date()) {
     .filter((p) => p.merged_at && Date.parse(p.merged_at) >= since)
     .map((p) => ({ datum: p.merged_at, nr: p.number, titel: p.title, link: p.html_url }))
     .sort((a, b) => b.datum.localeCompare(a.datum));
-  return { cards, prs, stats: stats(now), aanvragen: aanvragen() };
+  return { cards, prs, stats: stats(now), analytics: analytics(now), aanvragen: aanvragen() };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const out = process.argv[2] || '.';
   fs.mkdirSync(out, { recursive: true });
   const at = new Date();
-  const { cards, prs, stats: st, aanvragen: av } = build(path.resolve(fileURLToPath(import.meta.url), '../..'), at);
+  const { cards, prs, stats: st, analytics: an, aanvragen: av } = build(path.resolve(fileURLToPath(import.meta.url), '../..'), at);
   const meta = [{ label: 'Gemaakt', value: at.toISOString() }, { label: 'Script', value: 'tools/dashboard-data.mjs' }];
   fs.writeFileSync(path.join(out, 'kanban.json'), JSON.stringify({ rows: cards, meta }));
   fs.writeFileSync(path.join(out, 'gebeurd.json'), JSON.stringify({ rows: prs, meta }));
@@ -181,7 +243,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     fs.writeFileSync(path.join(out, 'tellingen.json'), JSON.stringify({ rows: st.tellingen, meta }));
     fs.writeFileSync(path.join(out, 'bezoek.json'), JSON.stringify({ rows: st.bezoek, meta }));
   }
+  if (an) {
+    fs.writeFileSync(path.join(out, 'analytics.json'), JSON.stringify({ rows: an.rows, meta }));
+    fs.writeFileSync(path.join(out, 'bezoekers.json'), JSON.stringify({ rows: an.bezoekers, meta }));
+    fs.writeFileSync(path.join(out, 'publiek.json'), JSON.stringify({ rows: an.publiek, meta }));
+  }
   if (av) fs.writeFileSync(path.join(out, 'aanvragen.json'), JSON.stringify({ rows: [av], meta }));
   console.log(`aanvragen ${av ? av.wachtend + ' wachtend' : 'geen teller'}`);
-  console.log(`kaarten ${cards.length}, pull requests ${prs.length}, tellingen ${st ? st.tellingen.length : 'geen sleutel'}`);
+  console.log(`kaarten ${cards.length}, pull requests ${prs.length}, tellingen ${st ? st.tellingen.length : 'geen sleutel'}, analytics ${an ? an.rows.length + ' rijen' : 'geen sleutel'}`);
 }
