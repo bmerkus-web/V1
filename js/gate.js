@@ -87,6 +87,8 @@
     if (ed && !ok) write(ls, ED_SEEN, String(ed));
     if (ok || !gated(here, ed)) return false;
     if (read(ls, DEMO_SEEN)) return true;
+    // Telefoon als stuur (koppellink of wattblitz.nl/stuur): meteen het stuur, niet langs de landingspagina.
+    if (/^#remote(-[a-z]{4})?$/i.test(here.hash || '')) return true;
     var v = /[?&]via=([a-z0-9-]{1,30})(?=&|#|$)/i.exec(loc.search || '');
     loc.replace(target(here, v && v[1].toLowerCase()));
     return false;

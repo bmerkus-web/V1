@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12032e">
+<title>Watt Blitz</title>
+<script>
+  // Koppellink van de QR-code (wattblitz.nl/k/CODE, zie js/eerste.js): meteen naar het stuur op de telefoon.
+  // Elk ander onbekend adres: naar de game.
+  (function () {
+    var m = /^(.*\/)k\/([a-z]{4})\/?$/i.exec(location.pathname);
+    location.replace(m ? m[1] + '#remote-' + m[2].toUpperCase() : '/');
+  })();
+</script>
+</head>
+<body style="background:#12032e;color:#f5f5ff;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p><a href="/" style="color:#7df9ff">Naar Watt Blitz</a></p>
+</body>
+</html>
