@@ -377,6 +377,7 @@ body.zen #zen-bg { display: block; }
 .rc-sync .big { padding: 10px 22px; font-size: 18px; } .rc-sync .ghost { padding: 10px 18px; }
 .rc-mid button > * { pointer-events: none; }
 #rc-gyro.off { opacity: .5; }
+.rc-mid button.confirm { border-color: var(--gold); color: var(--gold); }
 /* rechtzetten: grote knop onderin, over de hele breedte */
 .rc-wide { min-height: 56px; touch-action: none; font-size: 22px; font-weight: 800; color: var(--text); background: rgba(255, 255, 255, .08); border: 3px solid var(--line); border-radius: 18px; padding: 6px;
   display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1; }
