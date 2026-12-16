@@ -151,19 +151,19 @@
   </section>
 
   <section id="s-setup" class="screen hidden">
-    <h2 id="setup-title">Solo race</h2>
+    <h2 id="setup-title" class="step">Wat ga je rijden?</h2>
     <div id="lobby-box" class="card hidden">
       <div class="row"><span>Racecode</span><b id="room-code" class="code"></b><button id="b-copy" class="ghost">📣 Vrienden uitnodigen</button></div>
       <div id="players" class="players"></div>
       <p class="small" id="lobby-note"></p>
-      <button id="b-ready" class="big hidden">Ik ben klaar</button>
     </div>
-    <div class="menu" id="mode-row">
-      <button id="m-race" class="ghost">🏁 Race</button>
-      <button id="m-training" class="ghost">☕ Vrije rit</button>
-      <button id="m-koers" class="ghost">⚡ Koerstraining</button>
-      <button id="m-workout" class="ghost">📈 Workout</button>
+    <div class="modes" id="mode-row">
+      <button id="m-race" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Blitz Race</b><span>Tegen bots of vrienden, met power-ups. Wie het eerst over de streep komt, wint.</span><i><em>5–20 min</em><em>power-ups</em></i></button>
+      <button id="m-training" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg><b>Vrije rit</b><span>Bouw je eigen rit: banen en rondes achter elkaar, met een teleport ertussen.</span><i><em>eigen parcours</em><em>teleport</em></i></button>
+      <button id="m-koers" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v10H3zM7 10l10-6M7 15h5M16 15h1"/></svg><b>Koerstraining</b><span>Een echte koers met een opdracht van de ploegleider. Training in vermomming.</span><i><em>solo</em><em>30–60 min</em></i></button>
+      <button id="m-workout" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg><b>Workout</b><span>Blokken op je eigen FTP. Je trainer regelt de weerstand.</span><i><em>ERG</em><em>Zen · Ride · Game</em></i></button>
     </div>
+    <p class="small mode-line" id="mode-line"></p>
     <div id="kt-box" class="card hidden">
       <div id="kt-pick">
         <div class="seg" id="kt-len" role="radiogroup" aria-label="Lengte"></div>
@@ -208,25 +208,42 @@
       <p class="small" id="wk-track-note">Kies hieronder een baan als decor. De baan loopt rondjes tot je workout klaar is.</p>
       </div>
     </div>
-    <div id="tracks" class="tracks"></div>
-    <div id="team-box" class="card">
-      <div class="seg" id="kind-seg" role="radiogroup" aria-label="Soort rit"><button data-k="race" role="radio">🏁 Wegrace</button><button data-k="tt" role="radio">⏱️ Tijdrit</button></div>
-      <div class="row" id="teams-row"><b>👥 Ploegen</b><select id="o-teams" aria-label="Ploegen"><option value="0">Geen – ieder voor zich</option><option value="2x2">2 ploegen van 2</option><option value="2x3">2 ploegen van 3</option><option value="3x2">3 ploegen van 2</option></select></div>
-      <div class="row" id="ttt-row"><label id="o-tttitems-l">Power-ups <select id="o-tttitems"><option value="off">uit</option><option value="team">aan (minder soorten)</option></select></label></div>
+    <div id="plan-box" class="hidden">
+      <div class="surprise" id="sg-box">
+        <div class="sg-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg><b>Verras me</b><span class="small" id="sg-note"></span></div>
+        <div class="sg-row"><span>Hoe lang?</span><div class="segb" id="sg-dur"></div></div>
+        <div class="sg-row"><span>Terrein</span><div class="segb" id="sg-ter"></div></div>
+        <div class="sg-row" id="sg-climb-row"><span>Klimmen</span><div class="segb" id="sg-climb"></div></div>
+        <button id="sg-go" class="sg-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>Nieuw voorstel</button>
+      </div>
+      <h3 class="step">Jouw parcours</h3>
+      <div class="ptiles" id="plan-tiles"></div>
+      <div id="plan" class="plan"></div>
+      <button id="t-add" class="ghost add">+ Etappe toevoegen</button>
+      <label class="check" id="o-assist-tr-l"><input id="o-assist-tr" type="checkbox"> Stuurhulp: je blijft vanzelf op de weg</label>
+    </div>
+    <div id="team-box">
+      <div id="vk-box">
+        <h3 class="step">Soort rit</h3>
+        <div class="cards2" id="vk-seg" role="radiogroup" aria-label="Soort rit">
+          <button data-k="race" role="radio"><b>Samen op de weg</b><span>Iedereen tegelijk, met slipstream en power-ups. Wie het eerst over de laatste streep komt, wint.</span></button>
+          <button data-k="tt" role="radio"><b>Tegen de klok</b><span>Een tijdrit: de anderen zijn spoken, geen slipstream. De snelste tijd wint.</span></button>
+        </div>
+        <div class="row" id="ttt-row"><label id="o-tttitems-l">Power-ups <select id="o-tttitems"><option value="off">uit</option><option value="team">aan (minder soorten)</option></select></label></div>
+      </div>
+      <h3 class="step">Vorm</h3>
+      <div class="cards2" id="form-seg" role="radiogroup" aria-label="Vorm">
+        <button data-f="solo" role="radio"><b>Ieder voor zich</b><span id="form-solo"></span></button>
+        <button data-f="ploeg" role="radio"><b>In ploegen</b><span id="form-ploeg"></span></button>
+      </div>
+      <div class="row" id="teams-row"><span>Ploegen</span><div class="segb" id="team-shape" role="radiogroup" aria-label="Ploegen"><button data-t="2x2" role="radio">2 × 2</button><button data-t="2x3" role="radio">2 × 3</button><button data-t="3x2" role="radio">3 × 2</button></div></div>
       <p class="small" id="kind-note"></p>
       <div id="teams" class="teams"></div>
       <div class="row" id="team-tools"><button id="t-fair" class="ghost">⚖️ Eerlijk verdelen</button><span class="small" id="team-note"></span></div>
     </div>
-    <div id="plan-box" class="card hidden">
-      <h2>Trainingsparcours</h2>
-      <label class="check"><input id="t-warm" type="checkbox"> Warming-up (7 min)</label>
-      <div id="plan" class="plan"></div>
-      <button id="t-add" class="ghost">＋ Etappe toevoegen</button>
-      <label class="check"><input id="t-cool" type="checkbox"> Cooling-down (7 min)</label>
-      <p class="small" id="plan-sum"></p>
-      <label class="check" id="o-assist-tr-l"><input id="o-assist-tr" type="checkbox"> Stuurhulp: je blijft vanzelf op de weg</label>
-    </div>
+    <div id="tracks"></div>
     <div class="card opts">
+      <h3 class="step">Instellingen</h3>
       <label id="o-laps-l">Rondes <select id="o-laps"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></label>
       <label class="check"><input id="o-botson" type="checkbox"> Bots toevoegen</label>
       <label id="o-bots-l">Aantal <select id="o-bots"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label>
@@ -244,8 +261,10 @@
         </div>
       </details>
     </div>
-    <div class="menu">
-      <button id="b-back" class="ghost">← Terug</button>
+    <div class="setup-bar" id="setup-bar">
+      <button id="b-back" class="ghost" aria-label="Terug">←</button>
+      <div class="sb-info"><span id="sb-top"></span><b id="sb-sum"></b><span id="sb-sub"></span></div>
+      <button id="b-ready" class="big hidden">Ik ben klaar</button>
       <button id="b-start" class="big">START</button>
     </div>
   </section>

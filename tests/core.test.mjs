@@ -3025,3 +3025,46 @@ test('WB-125: stuur proberen begint meteen en zet geen records of spoken (ook ni
   assert.deepEqual(g.prs, []);
   assert.equal(g.lastLap ?? null, null, 'geen rondetijd');
 });
+
+test('WB-127 vrije rit: duur van een parcours met de fietsfysica van het spel', async () => {
+  const { planStats, lapSecs, effWatt } = await import('../js/vrijerit.js');
+  // Eerlijk: iedereen op zijn eigen FTP is even snel; zonder eerlijk telt watt per kilo.
+  assert.equal(effWatt({ ftp: 300, weight: 75, fair: true }), effWatt({ ftp: 180, weight: 75, fair: true }));
+  assert.ok(effWatt({ ftp: 300, weight: 75, fair: false }) > effWatt({ ftp: 200, weight: 75, fair: false }));
+  // Klimmen kost tijd: de Vulkaanpas (5 km, bergop) is per km trager dan de vlakke Neon Polder.
+  const w = effWatt();
+  assert.ok(lapSecs('vulkaan', w) / 5 > lapSecs('polder', w) / 4);
+  // Meer vermogen = sneller rond.
+  assert.ok(lapSecs('polder', 200) < lapSecs('polder', 140));
+  const st = planStats([{ track: 'polder', laps: 2 }, { track: 'modder', laps: 3 }], { watt: w, warm: true, cool: true });
+  assert.equal(st.inUit, 14);
+  assert.ok(Math.abs(st.km - (getTrack('polder').length * 2 + getTrack('modder').length * 3) / 1000) < 1e-9);
+  assert.equal(st.min, Math.round(st.rideMin) + 14);
+  assert.ok(st.rideMin > 10 && st.rideMin < 40, `rijtijd ${st.rideMin}`);
+});
+
+test('WB-127 vrije rit: Verras me maakt een parcours op maat', async () => {
+  const { suggestPlan, planStats, effWatt } = await import('../js/vrijerit.js');
+  const w = effWatt(), cx = (id) => !!TRACK_DEFS.find((d) => d.id === id).cx;
+  for (const ter of ['weg', 'veld', 'mix']) for (const dur of [30, 60, 90]) for (let seed = 1; seed <= 12; seed++) {
+    const p = suggestPlan({ dur, ter, climb: 'mid', warm: true, cool: true, watt: w, seed });
+    assert.ok(p.length >= 1 && p.length <= 8);
+    // nooit twee keer dezelfde baan achter elkaar (dan worden het meer rondes)
+    for (let i = 1; i < p.length; i++) assert.notEqual(p[i].track, p[i - 1].track);
+    for (const e of p) assert.ok(e.laps >= 1 && e.laps <= (cx(e.track) ? 5 : 3));
+    if (ter === 'weg') assert.ok(p.every((e) => !cx(e.track)));
+    if (ter === 'veld') assert.ok(p.every((e) => cx(e.track)));
+    const m = planStats(p, { watt: w, warm: true, cool: true }).min;
+    assert.ok(m >= dur * 0.75 && m <= dur * 1.3, `${ter} ${dur} min: ${m}`);
+  }
+  // hetzelfde zaadje = hetzelfde voorstel; een ander zaadje meestal iets anders
+  const a = JSON.stringify(suggestPlan({ seed: 5 })), b = JSON.stringify(suggestPlan({ seed: 5 }));
+  assert.equal(a, b);
+  assert.ok(new Set([1, 2, 3, 4, 5, 6].map((seed) => JSON.stringify(suggestPlan({ seed })))).size > 3);
+  // Meer klimmen = gemiddeld meer hoogtemeters
+  const hm = (climb) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].reduce((s, seed) => s + planStats(suggestPlan({ ter: 'weg', climb, seed }), { watt: w }).hm, 0);
+  assert.ok(hm('high') > hm('low'));
+  // Alleen open banen (bijvoorbeeld in de demo)
+  const p = suggestPlan({ ter: 'mix', open: ['polder', 'modder'], seed: 3 });
+  assert.ok(p.every((e) => ['polder', 'modder'].includes(e.track)));
+});

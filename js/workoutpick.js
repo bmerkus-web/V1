@@ -197,7 +197,7 @@ export function initWorkoutPick(d, S) {
     const plan = teamPlan(humans());
     if (plan) { // ploegen: rugnummers (11, 12… 21, 22…) en bots tot iedereen even groot is
       cfg.bots = []; cfg.teams = plan.teams;
-      if (sel.ttt) { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; }
+      if (sel.ttt && sel.mode === 'training') { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; } // tegen de klok: alleen in een vrije rit
       plan.mem.forEach((m, t) => {
         m.forEach((p, k) => { const r = roster.find((x) => x.id === p.id); if (r) Object.assign(r, { team: 't' + t, bib: (t + 1) * 10 + k + 1 }); });
         for (let k = m.length; k < plan.size; k++) {
@@ -207,7 +207,7 @@ export function initWorkoutPick(d, S) {
         }
       });
     }
-    else if (sel.ttt && (sel.mode === 'race' || sel.mode === 'training')) { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; } // individuele tijdrit
+    else if (sel.ttt && sel.mode === 'training') { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; } // individuele tijdrit
     if (sel.mode === 'training') Object.assign(cfg, { plan: sel.plan.map((s) => ({ track: s.track, laps: s.laps })), warm: sel.warm, cool: sel.cool });
     if (sel.mode === 'koers') { // koerstraining: een workout op een eigen baan, als race met bots (kopman voorop)
       const k = koersOf(), w = k.workout;
