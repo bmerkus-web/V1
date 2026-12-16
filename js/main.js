@@ -9,7 +9,7 @@ import { simBudget, screenHold, SOLO_GAP } from './clock.js';
 import { GyroSteer } from './gyro.js';
 import { RemoteHost, RemoteCtl, isPhone } from './remote.js';
 import { input, bindTouch } from './input.js';
-import { audio } from './audio.js';
+import { audio, CHANNELS, channelOf } from './audio.js';
 import { renderProfile } from './profilepage.js';
 import { addFtpLog } from './profile.js';
 import { ensureSync, addStats, groupTotals, payload as syncPayload, merge as syncMerge, linked } from './sync.js';
@@ -777,7 +777,8 @@ $('b-settings').onclick = () => {
   $('p-sens-n').textContent = `Geldt nu voor: ${SENS_KINDS[sk]}. Wordt per stuur onthouden; koppel een ander stuur om dat in te stellen. Hoger = gevoeliger.`;
   $('p-mvol').value = P.musicVol ?? 100; $('p-mvol-v').textContent = (P.musicVol ?? 100) + '%';
   $('p-svol').value = P.sfxVol ?? 100; $('p-svol-v').textContent = (P.sfxVol ?? 100) + '%';
-  $('p-vshift').checked = P.vshift; $('p-music').checked = P.music; $('p-sfx').checked = P.sfx; $('p-sound').value = P.sound || 'club';
+  $('p-vshift').checked = P.vshift; $('p-sfx').checked = P.sfx;
+  drawChannels();
   show('settings');
 };
 const applyVolumes = () => audio.setVolumes((P.musicVol ?? 100) / 100, (P.sfxVol ?? 100) / 100);
@@ -798,11 +799,27 @@ padWakeNote();
 $('p-padwake').onchange = (e) => { const w = (P.padWake ||= { on: false, T: 0, bad: false }); w.on = e.target.checked; if (w.on) { w.T = 0; w.bad = false; } save(); padWakeNote(); };
 $('p-sens').oninput = (e) => { P.sens[steerKind()] = +e.target.value; $('p-sens-v').textContent = e.target.value; applySens(); save(); };
 $('p-feel').oninput = (e) => { P.trainerFeel = +e.target.value; $('p-feel-v').textContent = P.trainerFeel + '%'; save(); };
-for (const k of ['vshift', 'music', 'sfx']) $('p-' + k).onchange = (e) => { P[k] = e.target.checked; save(); audio.setOptions(P.music, P.sfx); };
+for (const k of ['vshift', 'sfx']) $('p-' + k).onchange = (e) => { P[k] = e.target.checked; save(); audio.setOptions(P.music, P.sfx); };
 audio.setOptions(P.music, P.sfx);
-audio.setMode(P.sound || 'club');
+audio.setChannel(channelOf(P));
 audio.onNotice((m) => toast(m));
-$('p-sound').onchange = (e) => { P.sound = e.target.value; save(); audio.setMode(P.sound); };
+// Overzicht van de kanalen in de instellingen, met het kanaal dat nu speelt vet
+function drawChannels() {
+  $('p-channels').innerHTML = CHANNELS.map((c) => `<li${c.id === audio.channel() ? ' class="now"' : ''}>${c.icon} <b>${c.name}</b> <small>${c.sound}</small></li>`).join('');
+}
+// Muziek uit of aan, met het knopje in beeld
+function setMusic(on) {
+  P.music = on; save(); audio.setOptions(P.music, P.sfx);
+  if (race && P.music) audio.startMusic();
+  drawMute();
+}
+function drawMute() {
+  const b = $('h-mute');
+  b.textContent = P.music ? '🔊' : '🔇';
+  b.setAttribute('aria-pressed', String(!P.music));
+  b.title = P.music ? 'Muziek uit (M)' : 'Muziek aan (M)';
+}
+drawMute();
 $('help-items').innerHTML = Object.values(ITEMS).map((i) => `<div>${i.icon} <b>${i.name}</b> – ${i.hint}</div>`).join('');
 
 // ---------- race-instellingen / lobby ----------
@@ -1173,13 +1190,17 @@ function demoPower(dt) {
 function getPower(dt) {
   return readPower({ trainer, hr: hrm.value, realRide: race?.ns === 'real', demo: () => demoPower(dt) });
 }
-// Carrousel: naar het volgende nummer (wisselt op de volgende maat).
+// Naar het volgende kanaal: Club Blitz, 8bit Blitz, daarna de radiozenders. Staat de muziek uit, dan gaat hij weer aan.
 function nextTrack() {
-  if (!P.music) { toast('Muziek staat uit (M)'); return; }
-  toast(audio.nextTrack());
+  const name = audio.nextChannel();
+  P.channel = audio.channel(); save();
+  if (!P.music) setMusic(true);
+  toast(name);
 }
 $('h-music').addEventListener('pointerdown', (e) => { e.preventDefault(); nextTrack(); });
 $('h-music').addEventListener('click', (e) => { if (e.detail === 0) nextTrack(); });
+$('h-mute').addEventListener('pointerdown', (e) => { e.preventDefault(); setMusic(!P.music); });
+$('h-mute').addEventListener('click', (e) => { if (e.detail === 0) setMusic(!P.music); });
 
 // Muziek: vertel de muziekmotor wat er gebeurt (sprint, klim, kasseien, laatste ronde, workoutblok, opbouw).
 function musicState() {
@@ -1315,7 +1336,6 @@ let profDots = {};
 const PHONE = matchMedia('(max-height: 500px) and (orientation: landscape)'); // zelfde grens als in styles.css
 function startRace(cfg) {
   rideShots = []; lobbyReady = false; rerenderResults = null;
-  audio.clearUserTrack(); // elke race begint met het nummer van de baan
   if (gyro.on) gyro.calibrate(); // telefoonstuur: zoals je hem nu houdt is rechtdoor
   wk = cfg.workout ? { w: cfg.workout, mode: cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'), bias: 0, erg: store.wkErg ?? true, zen: !!cfg.zen, game: !!cfg.wgame,
     finish: cfg.wkFinish || 0, finalIdx: cfg.wkFinish ? cfg.workout.blocks.findIndex((b) => Math.abs(b.t0 + b.dur - cfg.wkFinish) < 0.5) : -1, log: [], sec: -1, bi: -1, p3: 0, beep: 4,
@@ -2012,7 +2032,7 @@ function frame(now) {
   const center = input.take('center');
   if (center && trial) trial.checks.center = true;
   if (center && (sterzo.connected || gyro.on)) centerSteer();
-  if (input.take('music')) { P.music = !P.music; save(); audio.setOptions(P.music, P.sfx); if (race && P.music) audio.startMusic(); }
+  if (input.take('music')) setMusic(!P.music);
   if (!race) { input.clear(); return; }
   if (input.take('pause')) togglePause();
   if (input.take('item')) itemTap();

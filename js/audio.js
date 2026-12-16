@@ -1,6 +1,6 @@
 // Geluid: alles gesynthetiseerd met WebAudio (geen bestanden nodig).
 import { makeMusic } from './music.js';
-import { makeClub, CLUB_ORDER } from './clubsound.js';
+import { makeClub } from './clubsound.js';
 let ctx = null, master = null, musicGain = null, sfxGain = null;
 let musicOn = true, sfxOn = true, musicTimer = null, step = 0, nextAt = 0;
 let intensity = 0.5, musicVol = 1, sfxVol = 1; // volumeschuiven (0..1)
@@ -79,12 +79,10 @@ const SFX = {
 };
 
 // Muziek: zie music.js (thema per baan, lagen die meegaan met de race en de workout).
-// Twee soorten muziek: 'club' (gebakken klanken, standaard) of 'arcade' (de oude 8-bit, live).
-let music = null, club = null, scene = 'polder', mode = 'club', userTrack = null;
-const ARCADE_ORDER = ['polder', 'vulkaan', 'kosmo', 'zen'];
+// Muziek komt in kanalen (zie CHANNELS): Club Blitz en 8bit Blitz volgen de baan, de radiozenders staan vast.
+let music = null, club = null, scene = 'polder', mode = 'club', channel = 'club', userTrack = null;
 const CLUB_FOR = { polder: 'disco', vulkaan: 'kraut', kosmo: 'electro', zen: 'techno' };
-const ARCADE_NAME = { polder: 'Arcade · Neon', vulkaan: 'Arcade · Vulkaan', kosmo: 'Arcade · Kosmos', zen: 'Arcade · Zen' };
-// Radio: tien zenders met elk een eigen sound; per baan een voorkeurszender.
+// Radio: tien zenders met elk een eigen sound.
 export const STATIONS = {
   fipgroove: { name: 'FIP Groove', sound: 'funk, soul, disco', urls: ['https://icecast.radiofrance.fr/fipgroove-midfi.mp3', 'https://icecast.radiofrance.fr/fipgroove-hifi.aac'] },
   fiprock: { name: 'FIP Rock', sound: 'rock', urls: ['https://icecast.radiofrance.fr/fiprock-midfi.mp3', 'https://icecast.radiofrance.fr/fiprock-hifi.aac'] },
@@ -98,9 +96,19 @@ export const STATIONS = {
   paradise: { name: 'Radio Paradise', sound: 'eclectisch, van rock tot elektronica', urls: ['https://stream.radioparadise.com/mp3-128', 'https://stream.radioparadise.com/aac-128'] },
 };
 const RADIO_ORDER = Object.keys(STATIONS);
-const RADIO_FOR = { polder: 'fipgroove', vulkaan: 'fiprock', kosmo: 'intergalactic', zen: 'darksynth' };
+// Kanalen in de volgorde van de volgende-knop: 1 Club Blitz, 2 8bit Blitz, daarna de radiozenders één voor één.
+export const CHANNELS = [
+  { id: 'club', icon: '🪩', name: 'Club Blitz', sound: 'disco, krautrock, electro en techno, per baan' },
+  { id: 'arcade', icon: '🕹️', name: '8bit Blitz', sound: 'retro 8-bit, per baan' },
+  ...RADIO_ORDER.map((id) => ({ id, icon: '📻', name: STATIONS[id].name, sound: STATIONS[id].sound })),
+];
+// Het kanaal van een profiel; de oude instelling 'soort muziek' (club, arcade of radio) wordt omgezet.
+export function channelOf(profile = {}) {
+  if (CHANNELS.some((c) => c.id === profile.channel)) return profile.channel;
+  return profile.sound === 'arcade' ? 'arcade' : profile.sound === 'radio' ? 'fipgroove' : 'club';
+}
 let radio = null, radioTry = 0, radioSkips = 0, notice = () => {};
-const currentTrack = () => userTrack || (mode === 'club' ? CLUB_FOR[scene] || 'disco' : mode === 'radio' ? RADIO_FOR[scene] || 'fipgroove' : scene);
+const currentTrack = () => userTrack || (mode === 'club' ? CLUB_FOR[scene] || 'disco' : mode === 'radio' ? 'fipgroove' : scene);
 // Speelt een zender af; lukt het niet, dan het reserve-adres en daarna de volgende zender.
 function playStation(id, fresh = true) {
   const st = STATIONS[id]; if (!st) return;
@@ -111,7 +119,7 @@ function playStation(id, fresh = true) {
       if (++radioTry < cur.urls.length) { radio.src = cur.urls[radioTry]; radio.play().catch(() => {}); return; }
       if (++radioSkips >= RADIO_ORDER.length) { notice('📻 Geen enkele zender bereikbaar (internet?)'); return; }
       notice(`📻 ${cur.name} niet bereikbaar – volgende zender`);
-      userTrack = RADIO_ORDER[(RADIO_ORDER.indexOf(radio._id) + 1) % RADIO_ORDER.length];
+      userTrack = channel = RADIO_ORDER[(RADIO_ORDER.indexOf(radio._id) + 1) % RADIO_ORDER.length];
       playStation(userTrack, false);
     });
     radio.addEventListener('playing', () => { radioSkips = 0; });
@@ -144,32 +152,32 @@ export const audio = {
   },
   setIntensity(v) { intensity = Math.max(0, Math.min(1, v)); if (music) music.state.intensity = intensity; },
   // Sfeer van de baan: 'polder', 'vulkaan', 'kosmo' of 'zen'. Een zelfgekozen nummer blijft staan tot de race voorbij is.
-  // Club en Arcade wisselen mee na een teleport; de radio niet (die zender ligt vast zodra hij speelt).
+  // Club Blitz en 8bit Blitz wisselen mee na een teleport; een radiozender blijft staan.
   setScene(name) { scene = name; if (!userTrack) applyTrack(); },
   // Wat er in het spel gebeurt: { intensity, zone, lastLap, finale, wkLevel, wkFree, riser, done }
   setState(o) { if (music) Object.assign(music.state, o); if (club) Object.assign(club.state, o); },
-  // 'club' of 'arcade'
-  setMode(m) {
-    if (m === mode) return;
-    mode = m; userTrack = null;
+  // Kies een kanaal (een id uit CHANNELS); een onbekend id wordt Club Blitz.
+  setChannel(id) {
+    if (!CHANNELS.some((c) => c.id === id)) id = 'club';
+    if (id === channel) return;
+    channel = id;
+    mode = id === 'club' || id === 'arcade' ? id : 'radio';
+    userTrack = mode === 'radio' ? id : null;
     if (ctx) musicGain.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.05);
-    if (musicTimer) { this.stopMusic(); this.startMusic(); }
+    if (musicTimer) { this.stopMusic(); if (musicOn) this.startMusic(); }
   },
+  channel: () => channel,
   // Klanken alvast klaarzetten (bijv. in het menu), zodat de muziek meteen bij de start begint.
   prepare(sceneName) { if (mode === 'club' && ensure()) { club ||= makeClub(ctx, musicGain); club.prepare(CLUB_FOR[sceneName] || 'disco').catch(() => {}); } },
-  // Carrousel: naar het volgende nummer. Geeft de naam terug.
-  nextTrack() {
-    const list = mode === 'club' ? CLUB_ORDER : mode === 'radio' ? RADIO_ORDER : ARCADE_ORDER, cur = currentTrack();
-    userTrack = list[(list.indexOf(cur) + 1) % list.length];
-    applyTrack();
-    return this.trackName();
+  // Naar het volgende kanaal; na de laatste zender weer Club Blitz. Geeft de naam terug.
+  nextChannel() {
+    this.setChannel(CHANNELS[(CHANNELS.findIndex((c) => c.id === channel) + 1) % CHANNELS.length].id);
+    return this.channelName();
   },
-  trackName() {
-    const t = currentTrack();
-    if (mode === 'radio') return `📻 ${STATIONS[t].name} · ${STATIONS[t].sound}`;
-    return '🎵 ' + (mode === 'club' ? (club ? club.name(t) : t) : ARCADE_NAME[t] || t);
+  channelName() {
+    const c = CHANNELS.find((x) => x.id === channel);
+    return `${c.icon} ${c.name}` + (mode === 'radio' ? ` · ${c.sound}` : '');
   },
-  clearUserTrack() { userTrack = null; },
   startMusic() {
     if (!ensure() || musicTimer) return;
     if (mode === 'radio') {
