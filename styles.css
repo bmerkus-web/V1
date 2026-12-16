@@ -130,7 +130,7 @@ svg.jersey { height: 1.05em; width: auto; vertical-align: -0.15em; margin-right:
 .touch { width: 16vw; max-width: 130px; height: 22vh; bottom: 30vh; font-size: 30px; }
 #t-left { left: 8px; } #t-right { right: 8px; } #t-pedal { right: 8px; bottom: calc(52vh + 10px); height: 12vh; font-size: 18px; }
 body.touchy .touch.on { display: block; }
-#h-music { position: absolute; pointer-events: auto; background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .3); font-style: normal; display: block; top: 10px; left: 50%; margin-left: clamp(178px, 30vh, 232px); padding: 6px 10px; border-radius: 10px; font-size: 16px; }
+#h-music, #h-mute { position: absolute; pointer-events: auto; background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .3); font-style: normal; display: block; top: 10px; left: 50%; margin-left: clamp(178px, 30vh, 232px); padding: 6px 10px; border-radius: 10px; font-size: 16px; }
 #h-fs { display: block; top: 10px; left: 50%; margin-left: clamp(134px, 23vh, 180px); padding: 6px 10px; border-radius: 10px; font-size: 16px; }
 #h-menu { display: block; top: 10px; left: 50%; margin-left: clamp(90px, 16vh, 130px); padding: 6px 10px; border-radius: 10px; font-size: 16px; }
 
@@ -272,7 +272,7 @@ body.zen #zen-bg { display: block; }
   body:not(.zen) #ui.ingame ~ #rotate { display: flex; } /* Zen kan wel rechtop */
   /* zen-workout rechtop: knoppen boven, klok en wattages onder elkaar in het midden, grafiek onderin */
   #hud.zen { --st: max(10px, env(safe-area-inset-top, 0px)); }
-  #hud.zen #h-menu, #hud.zen #h-music, #hud.zen #h-fs { top: var(--st); left: auto; margin-left: 0; padding: 5px 10px; font-size: 15px; border-radius: 9px; }
+  #hud.zen #h-menu, #hud.zen #h-music, #hud.zen #h-mute, #hud.zen #h-fs { top: var(--st); left: auto; margin-left: 0; padding: 5px 10px; font-size: 15px; border-radius: 9px; }
   #hud.zen #h-menu { right: 12px; } #hud.zen #h-music { right: 58px; } #hud.zen #h-fs { display: none; }
   #hud.zen #wk-blk { font-size: 13px; white-space: normal; }
   #hud.zen #wk-l { left: 12px; top: var(--st); max-width: 62vw; }
@@ -297,7 +297,7 @@ body.zen #zen-bg { display: block; }
   #h-pos { font-size: 34px; } #h-lap { font-size: 13px; }
   .h-tc { top: 4px; } #h-time { font-size: 22px; } #h-tot, #h-delta { font-size: 12px; }
   #h-zone { font-size: 12px; padding: 2px 10px; margin-top: 2px; }
-  #h-menu, #h-fs, #h-music { top: 6px; left: auto; margin-left: 0; padding: 4px 9px; font-size: 14px; border-radius: 9px; }
+  #h-menu, #h-fs, #h-music, #h-mute { top: 6px; left: auto; margin-left: 0; padding: 4px 9px; font-size: 14px; border-radius: 9px; }
   #h-menu { right: var(--sr); } #h-music { right: calc(var(--sr) + 44px); } #h-fs { right: calc(var(--sr) + 112px); }
   .h-tr { top: 42px; right: var(--sr); font-size: 11px; }
   #h-rank div { padding: 0 6px; } #h-feed { margin-top: 4px; }
@@ -461,7 +461,7 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
   #h-banner { top: 33%; }
   #hud.workout #wk-l { top: 44px; }
 }
-.h-btns > #h-menu, .h-btns > #h-fs, .h-btns > #h-music { position: static; margin: 0; left: auto; right: auto; top: auto; }
+.h-btns > #h-menu, .h-btns > #h-fs, .h-btns > #h-music, .h-btns > #h-mute { position: static; margin: 0; left: auto; right: auto; top: auto; }
 /* zen: alleen de knoppen blijven van de linkerkolom, linksboven; het blok schuift eronder */
 #hud.zen > div.h-tl:not(#wk):not(#h-count) { display: block !important; } #hud.zen .h-tl > :not(.h-btns) { display: none !important; }
 #hud.zen #wk-l { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
@@ -742,3 +742,9 @@ body.ed-lsrf .ed-badge img { box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 143,
 #h-first { position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%); display: flex; gap: 12px; }
 #h-first > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 18px; border-radius: 14px; background: rgba(12, 4, 32, .8); border: 1px solid var(--line); font-weight: 800; }
 #h-first b { color: var(--gold); font-size: 18px; }
+/* instellingen: overzicht van de muziekkanalen */
+.channels { margin: 4px 0 10px; padding-left: 1.6em; font-size: 14px; line-height: 1.5; }
+.channels small { color: var(--dim); }
+.channels li.now { color: var(--cyan); }
+/* telefoon: de laatste knop (sturen met de telefoon) over de hele breedte, zodat het raster niet scheef staat */
+.rc-mid #rc-gyro { grid-column: 1 / -1; }

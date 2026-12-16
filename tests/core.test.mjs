@@ -2898,6 +2898,45 @@ test('dashboard-analytics: telpaden worden ritten, banen, sterren en schermen', 
   assert.deepEqual(parseEvent('remote-verbonden'), ev('', 'gebeurtenis', 'remote-verbonden'));
 });
 
+// ---------- muziekkanalen: mute en volgende ----------
+test('muziekkanalen: Club Blitz, 8bit Blitz en dan de radiozenders één voor één, en weer van voren af', async () => {
+  const { audio, CHANNELS, STATIONS } = await import('../js/audio.js');
+  assert.deepEqual(CHANNELS.slice(0, 2).map((c) => c.name), ['Club Blitz', '8bit Blitz']);
+  assert.deepEqual(CHANNELS.slice(2).map((c) => c.id), Object.keys(STATIONS));
+  audio.setChannel('club');
+  const seen = [audio.channel()];
+  for (let i = 0; i < CHANNELS.length; i++) { audio.nextChannel(); seen.push(audio.channel()); }
+  assert.deepEqual(seen, [...CHANNELS.map((c) => c.id), 'club'], 'na de laatste zender weer Club Blitz');
+  assert.match(audio.nextChannel(), /8bit Blitz/);
+  assert.match(audio.nextChannel(), /FIP Groove · funk/);
+  audio.setChannel('bestaat-niet');
+  assert.equal(audio.channel(), 'club');
+});
+
+test('muziekkanalen: de oude keuze "soort muziek" wordt een kanaal', async () => {
+  const { channelOf } = await import('../js/audio.js');
+  assert.equal(channelOf({}), 'club');
+  assert.equal(channelOf({ sound: 'club' }), 'club');
+  assert.equal(channelOf({ sound: 'arcade' }), 'arcade');
+  assert.equal(channelOf({ sound: 'radio' }), 'fipgroove');
+  assert.equal(channelOf({ channel: 'kexp', sound: 'arcade' }), 'kexp');
+  assert.equal(channelOf({ channel: 'weg', sound: 'arcade' }), 'arcade');
+});
+
+test('muziekkanalen: in beeld een mute- en een volgende-knop, in de instellingen alleen volume en een overzicht', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="h-mute"/);
+  assert.match(html, /id="h-music"/);
+  assert.match(html, /data-a="music"/, 'ook op de telefoon als stuur');
+  assert.match(html, /data-a="track"/);
+  assert.doesNotMatch(html, /id="p-sound"|id="p-music"/, 'geen muziekkeuze meer in de instellingen');
+  assert.match(html, /id="p-mvol"/);
+  assert.match(html, /id="p-channels"/);
+  const { REMOTE_ACTIONS } = await import('../js/remote.js');
+  assert.ok(REMOTE_ACTIONS.includes('music') && REMOTE_ACTIONS.includes('track'));
+});
+
 // ---------- WB-125: de eerste 5 minuten ----------
 test('WB-125: nieuwe speler op tablet of laptop koppelt eerst zijn telefoon; op een telefoon of in de artifact niet', async () => {
   const { firstSteps, nextStep } = await import('../js/eerste.js');
