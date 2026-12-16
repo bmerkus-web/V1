@@ -365,7 +365,7 @@ body.zen #zen-bg { display: block; }
 .rc-item.has { border-color: var(--gold); box-shadow: 0 0 30px rgba(255, 209, 102, .6); animation: glow .7s infinite alternate; }
 .rc-item.has #rc-item-n { color: var(--gold); }
 .rc-item.spin { border-color: var(--cyan); }
-.rc-big.tap, .rc-mid button.tap { filter: brightness(1.9); border-color: #fff; }
+.rc-big.tap, .rc-mid button.tap, .rc-wide.tap { filter: brightness(1.9); border-color: #fff; }
 .rc-mid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; align-content: stretch; }
 .rc-mid button { min-height: 52px; touch-action: none; font-size: 22px; font-weight: 800; background: rgba(255, 255, 255, .08); border: 2px solid var(--line); border-radius: 14px; padding: 6px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1; }
@@ -377,18 +377,34 @@ body.zen #zen-bg { display: block; }
 .rc-sync .big { padding: 10px 22px; font-size: 18px; } .rc-sync .ghost { padding: 10px 18px; }
 .rc-mid button > * { pointer-events: none; }
 #rc-gyro.off { opacity: .5; }
+/* rechtzetten: grote knop onderin, over de hele breedte */
+.rc-wide { min-height: 56px; touch-action: none; font-size: 22px; font-weight: 800; color: var(--text); background: rgba(255, 255, 255, .08); border: 3px solid var(--line); border-radius: 18px; padding: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1; }
+.rc-wide > * { pointer-events: none; }
+.rc-wide > span { font-size: 28px; }
+/* liggend: de knoppen in het midden in twee rijen van vier, zodat alles ook past als de browser balken laat staan */
 @media (orientation: landscape) {
-  #rc { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto 1fr; }
+  #rc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .rc-top { grid-column: 1 / -1; }
   .rc-act { grid-column: 1; grid-row: 2; }
-  .rc-mid { grid-column: 2; grid-row: 2; }
+  .rc-mid { grid-column: 2; grid-row: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .rc-item { grid-column: 3; grid-row: 2; }
+  .rc-wide { grid-column: 1 / -1; grid-row: 3; }
+}
+/* weinig hoogte (liggend met adresbalk): alles wat compacter, niets scrollt */
+@media (orientation: landscape) and (max-height: 380px) {
+  #rc { gap: 6px; padding-top: max(6px, env(safe-area-inset-top, 0px)); padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); }
+  .rc-top { font-size: 13px; } #rc-stop { padding: 4px 10px; }
+  .rc-big { min-height: 0; border-radius: 20px; gap: 2px; } .rc-big > span { font-size: min(18vw, 26vh, 110px); } #rc-item-n, #rc-act-n { font-size: 15px; }
+  .rc-mid { gap: 6px; } .rc-mid button { min-height: 0; padding: 2px; border-radius: 12px; font-size: 19px; } .rc-mid button[data-l]::after { font-size: 10px; }
+  .rc-wide { min-height: 0; height: 46px; font-size: 19px; border-radius: 14px; } .rc-wide > span { font-size: 22px; }
 }
 @media (orientation: portrait) {
-  #rc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  #rc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
   .rc-top { grid-column: 1 / -1; }
   .rc-act { grid-column: 1; grid-row: 2; } .rc-item { grid-column: 2; grid-row: 2; }
   .rc-mid { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rc-wide { grid-column: 1 / -1; grid-row: 4; }
 }
 
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin: 8px 0; }
@@ -746,5 +762,3 @@ body.ed-lsrf .ed-badge img { box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 143,
 .channels { margin: 4px 0 10px; padding-left: 1.6em; font-size: 14px; line-height: 1.5; }
 .channels small { color: var(--dim); }
 .channels li.now { color: var(--cyan); }
-/* telefoon: de laatste knop (sturen met de telefoon) over de hele breedte, zodat het raster niet scheef staat */
-.rc-mid #rc-gyro { grid-column: 1 / -1; }

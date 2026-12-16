@@ -2937,6 +2937,18 @@ test('muziekkanalen: in beeld een mute- en een volgende-knop, in de instellingen
   assert.ok(REMOTE_ACTIONS.includes('music') && REMOTE_ACTIONS.includes('track'));
 });
 
+test('telefoon als stuur: rechtzetten is een grote knop onderin en alles past ook liggend met adresbalk', async () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const from = html.indexOf('<div class="rc-mid">');
+  const mid = html.slice(from, html.indexOf('</div>', from));
+  assert.ok(!mid.includes('id="rc-center"'), 'rechtzetten staat niet meer tussen de kleine knoppen');
+  assert.match(html, /id="rc-center" class="rc-wide"/);
+  assert.equal((mid.match(/<button/g) || []).length, 8, 'twee rijen van vier');
+  assert.match(css, /@media \(orientation: landscape\) and \(max-height: 380px\)/, 'compacte stand voor weinig hoogte');
+  assert.match(css, /\.rc-wide \{ grid-column: 1 \/ -1; grid-row: 3; \}/);
+});
+
 // ---------- WB-125: de eerste 5 minuten ----------
 test('WB-125: nieuwe speler op tablet of laptop koppelt eerst zijn telefoon; op een telefoon of in de artifact niet', async () => {
   const { firstSteps, nextStep } = await import('../js/eerste.js');
