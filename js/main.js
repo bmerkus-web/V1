@@ -475,7 +475,7 @@ async function showRemoteInfo() {
 setInterval(() => {
   if (!remote.connected) return;
   const me = race?.me, it = me?.item ? ITEMS[me.item] : null;
-  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, hp: race && me ? hopIcon(race, me) : '🐇', nu: firstOpen() ? 1 : 0 });
+  remote.send({ t: 'st', it: it ? it.icon : '', n: it ? it.name : '', spin: (me?.roulette || 0) > 0, race: !!race && race.state === 'race' && !race.free, wk: !!wk, vs: !!P.vshift, hp: race && me ? hopIcon(race, me) : '🐇', sk: !!wk && !wk.koers && !room, nu: firstOpen() ? 1 : 0 });
 }, 200);
 
 // ---------- remote stuur: op de telefoon ----------
@@ -517,6 +517,7 @@ function hopIcon(r, me) {
   if (!r.track.m7 || !me) return '🐇';
   return me.run ? '🚲' : r._cxAhead(me).stairs != null || me.v < JUMP_V ? '🏃' : '🐇';
 }
+let rcSkipArm = 0; // tot wanneer de tweede tik op 'overslaan' telt
 function rcRender() {
   const st = rc.state || {}, ok = rc.connected;
   $('rc-status').textContent = ok ? `✓ Remote stuur · ${rc.code}` : 'Verbinding kwijt – opnieuw verbinden…';
@@ -533,6 +534,12 @@ function rcRender() {
   $('rc-act-i').textContent = st.hp || '🐇';
   $('rc-act-n').textContent = { '🏃': 'afstappen', '🚲': 'opstappen' }[st.hp] || 'springen';
   $('rc-gyro').classList.toggle('off', !(rc.useGyro && gyro.on));
+  // In een workout is er niets over te nemen: dan is dit de knop om een blok over te slaan (twee keer tikken).
+  const e = $('rc-elbow'), skip = !!st.sk, armed = skip && performance.now() < rcSkipArm;
+  e.firstElementChild.textContent = skip ? '⏭' : '💪';
+  e.dataset.l = skip ? (armed ? 'zeker?' : 'overslaan') : 'overnemen';
+  e.classList.toggle('confirm', armed);
+  e.setAttribute('aria-label', skip ? 'Blok overslaan (tik twee keer)' : 'Elleboogje: overnemen');
 }
 rc.onstate = rc.onstatus = () => {
   if ($('rc').classList.contains('hidden')) return;
@@ -747,6 +754,12 @@ function rcButton(el, fn) {
 }
 rcButton($('rc-item'), () => rc.press('item'));
 for (const el of document.querySelectorAll('#rc [data-a]')) rcButton(el, () => rc.press(el.dataset.a));
+rcButton($('rc-elbow'), () => {
+  if (!rc.state?.sk) { rc.press('elbow'); return; }
+  if (performance.now() < rcSkipArm) { rcSkipArm = 0; rc.press('skip'); rcRender(); return; }
+  rcSkipArm = performance.now() + 3000; rcRender();
+  setTimeout(rcRender, 3100);
+});
 rcButton($('rc-fs'), () => toggleFullscreen());
 rcButton($('rc-center'), () => { gyro.calibrate(); rc.press('center'); toast('Stuur staat nu recht'); });
 rcButton($('rc-gyro'), async () => {

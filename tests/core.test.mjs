@@ -2949,6 +2949,16 @@ test('telefoon als stuur: rechtzetten is een grote knop onderin en alles past oo
   assert.match(css, /\.rc-wide \{ grid-column: 1 \/ -1; grid-row: 3; \}/);
 });
 
+test('telefoon als stuur: in een workout is de elleboogknop de knop om een blok over te slaan', async () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const { REMOTE_ACTIONS } = await import('../js/remote.js');
+  assert.ok(REMOTE_ACTIONS.includes('skip'), 'de telefoon mag overslaan sturen');
+  assert.match(html, /<button id="rc-elbow"(?![^>]*data-a)/, 'de knop kiest zelf tussen elleboogje en overslaan');
+  assert.match(main, /sk: !!wk && !wk\.koers && !room/, 'alleen in een workout, niet in koerstraining of kamer');
+  assert.match(main, /rc\.press\('skip'\)/);
+});
+
 // ---------- WB-125: de eerste 5 minuten ----------
 test('WB-125: nieuwe speler op tablet of laptop koppelt eerst zijn telefoon; op een telefoon of in de artifact niet', async () => {
   const { firstSteps, nextStep } = await import('../js/eerste.js');

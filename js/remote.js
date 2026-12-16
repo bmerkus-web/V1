@@ -8,7 +8,7 @@ import { openLink, makeCode } from './net.js';
 // Is dit een telefoon (aanraakscherm, korte kant smaller dan 600 px)? Alleen dan heeft 'Deze telefoon als stuur' zin.
 export function isPhone({ w, h, coarse }) { return !!coarse && Math.min(w, h) < 600; }
 
-export const REMOTE_ACTIONS = ['item', 'elbow', 'hop', 'gearUp', 'gearDown', 'pause', 'track', 'music', 'center'];
+export const REMOTE_ACTIONS = ['item', 'elbow', 'hop', 'gearUp', 'gearDown', 'pause', 'track', 'music', 'skip', 'center'];
 
 // ---------- in de game ----------
 export class RemoteHost {
