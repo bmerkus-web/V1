@@ -101,6 +101,8 @@ const pShow = riderShow($('p-rider'), (W, H) => [{ x: W / 2, y: H * 0.95, u: H *
 function show(name) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== 's-' + name);
   $('ui').scrollTop = 0;
+  // Safari tekent onder de pagina een strook in de theme-color: op het keuzescherm dezelfde kleur als de balk onderin
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', name === 'setup' ? '#0e0226' : '#12032e');
   count(slug(name), name);
   if (name === 'home') renderHome();
   if (name === 'welcome') wlShow.start();
