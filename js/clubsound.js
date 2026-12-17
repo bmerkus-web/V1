@@ -90,6 +90,7 @@ async function bakeKit(defs, sr) {
   const off = new OfflineAudioContext(2, Math.ceil(total * sr), sr), E = makeEngine(off, off.destination);
   let t = 0; const slots = [];
   for (const d of defs) { d.play(E, t + 0.005); slots.push([d.name, t, d.len]); t += d.len + 0.05; }
+  globalThis.WBFout?.mark('bakken ' + defs.length);
   const big = await off.startRendering(), L = big.getChannelData(0), R = big.getChannelData(1), kit = {};
   for (const [name, t0, len] of slots) {
     const a = Math.floor(t0 * sr); let n = Math.floor(len * sr);
@@ -98,6 +99,7 @@ async function bakeKit(defs, sr) {
     b.getChannelData(0).set(L.subarray(a, a + n)); b.getChannelData(1).set(R.subarray(a, a + n));
     kit[name] = b;
   }
+  globalThis.WBFout?.mark('gebakken');
   return kit;
 }
 
