@@ -1176,8 +1176,8 @@ function renderPlan(canEdit) {
     ['Hoogte', `${hm} hm`, hm > 150 ? 'flink klimmen' : hm > 60 ? 'heuvelig' : 'vlak', 'hm'],
     ['Duur', `ca. ${st.min} min`, st.inUit ? `waarvan ${st.inUit} min in/uit` : `op ${P.ftp} W FTP`, 'min']].map(([l, v, n, c]) => `<div class="ptile ${c}"><small>${l}</small><b>${v}</b><span>${n}</span></div>`).join('');
   // Verras me: alleen wie de rit kiest
-  // niet in de demo en speciale edities: daar zijn te weinig banen om uit te kiezen
-  $('sg-box').classList.toggle('hidden', !canEdit || DEMO || !!ED || !!LIMITS);
+  // alleen met toegang tot alle banen; in de demo en speciale edities zijn er te weinig om uit te kiezen
+  $('sg-box').classList.toggle('hidden', !canEdit || !!LIMITS);
   $('sg-box').classList.toggle('open', sgOpen); $('sg-filters').classList.toggle('hidden', !sgOpen);
   $('sg-note').textContent = sgOpen ? `Op maat van je FTP (${P.ftp} W).` : `Geen idee? Een parcours op maat van je FTP (${P.ftp} W).`;
   $('sg-go').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>${sgOpen ? 'Nieuw voorstel' : 'Verras me'}`;
