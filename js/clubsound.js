@@ -1,5 +1,6 @@
-// Clubsound: rijke muziek die toch licht is. Bij de start "bakt" het spel per stijl een setje klanken
+// Clubsound: rijke muziek die toch licht is. Per stijl maakt het spel een setje klanken
 // (met galm, echo, filters en drive erin) in een OfflineAudioContext; daarna speelt het die alleen nog af.
+// Safari leest die klanken uit een bestand om de racestart vrij te houden (WB-138).
 // Vier stijlen: space disco, krautrock, electro (Justice/Soulwax) en techno. Een dirigent kiest per maat
 // het deel (intro, groove, break, drop, variatie) op basis van wat er in de race of de workout gebeurt.
 
@@ -289,18 +290,58 @@ function full_(sec) { return sec !== 'break' && sec !== 'intro'; }
 export const CLUB_ORDER = ['disco', 'kraut', 'electro', 'techno'];
 const LEN = { intro: 4, A: 8, break: 4, B: 8, C: 8 };
 
+// Dezelfde volgorde, lengte en tussenruimte als in tools/clubklanken.cjs.
+function sounds(name) {
+  const stijl = CLUB[name], s = 60 / stijl.bpm / 4;
+  return [...stijl.bake(s), ...dropDefs(s)];
+}
+export function renderClubKit(name, sr) { return bakeKit(sounds(name), sr); }
+
+export function gebruikClubBestand(ua) {
+  return /iPhone|iPad|iPod/.test(ua) || (/AppleWebKit/.test(ua) && !/Chrome|Chromium|Android/.test(ua));
+}
+
+// Speel de klanken direct uit één audiobuffer, zonder de golfvorm in JavaScript uit te lezen.
+async function loadKit(name, ctx) {
+  if (!gebruikClubBestand(navigator.userAgent) && typeof OfflineAudioContext !== 'undefined') {
+    return renderClubKit(name, ctx.sampleRate);
+  }
+  globalThis.WBFout?.mark('klanken laden ' + name);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  let bytes;
+  try {
+    const response = await fetch(globalThis.WBClubBanks?.[name] || 'data/club/' + name + '.mp3', { signal: controller.signal });
+    if (!response.ok) throw Error('Club Blitz ' + response.status);
+    bytes = await response.arrayBuffer();
+  } finally { clearTimeout(timer); }
+  const bank = await ctx.decodeAudioData(bytes);
+  const kit = {};
+  let offset = 0;
+  for (const d of sounds(name)) {
+    kit[d.name] = { bank, offset, len: d.len };
+    offset += d.len + 0.05;
+  }
+  if (bank.duration < offset - 0.05) throw Error('Onvolledige clubklanken');
+  globalThis.WBFout?.mark('klanken klaar ' + name);
+  return kit;
+}
+
 // ---------- speler + dirigent ----------
-export function makeClub(ctx, dest) {
+export function makeClub(ctx, dest, load = loadKit) {
   const bus = ctx.createGain(); bus.gain.value = 0.5; bus.connect(dest); // ongeveer even hard als de arcade-muziek
   const gains = new Map();
   const shared = (vol) => { const key = Math.round(vol * 40); let g = gains.get(key); if (!g) { g = ctx.createGain(); g.gain.value = key / 40; g.connect(bus); gains.set(key, g); } return g; };
   const P = {
     play(buf, t, { rate = 1, vol = 1, glide, glideT = 0.04, dur } = {}) {
       if (!buf || t < ctx.currentTime - 0.01) return;
-      const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
+      const s = ctx.createBufferSource(); s.buffer = buf.bank || buf; s.playbackRate.value = rate;
       if (glide) s.playbackRate.setTargetAtTime(glide, t, glideT);
-      if (dur) { const g = ctx.createGain(); g.gain.value = vol; g.gain.setValueAtTime(vol, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.02); s.connect(g); g.connect(bus); s.start(t); s.stop(t + dur + 0.15); }
-      else { s.connect(shared(vol)); s.start(t); }
+      if (dur) { const g = ctx.createGain(); g.gain.value = vol; g.gain.setValueAtTime(vol, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.02); s.connect(g); g.connect(bus); }
+      else s.connect(shared(vol));
+      if (buf.bank) s.start(t, buf.offset, buf.len);
+      else s.start(t);
+      if (dur) s.stop(t + dur + 0.15);
     },
   };
   const kits = new Map(); // hooguit twee stijlen tegelijk in het geheugen
@@ -308,13 +349,18 @@ export function makeClub(ctx, dest) {
   const st = { intensity: 0.5, zone: null, lastLap: false, finale: false, wkLevel: null, wkFree: false, riser: 0, done: false };
   const dropKits = new Set();
 
+  const loading = new Map();
   async function prepare(name) {
     if (kits.has(name)) return kits.get(name);
-    const S = CLUB[name], s = 60 / S.bpm / 4;
-    const k = await bakeKit([...S.bake(s), ...dropDefs(s)], ctx.sampleRate);
-    kits.set(name, k);
-    while (kits.size > 2) { const first = [...kits.keys()].find((x) => x !== name && x !== style); if (!first) break; kits.delete(first); }
-    return k;
+    if (loading.has(name)) return loading.get(name);
+    const request = load(name, ctx);
+    loading.set(name, request);
+    try {
+      const k = await request;
+      kits.set(name, k);
+      while (kits.size > 2) { const first = [...kits.keys()].find((x) => x !== name && x !== style); if (!first) break; kits.delete(first); }
+      return k;
+    } finally { loading.delete(name); }
   }
   // Welk deel past bij wat er nu gebeurt?
   function wanted() {
