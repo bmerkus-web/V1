@@ -140,10 +140,12 @@ h2.step { margin-top: 2px; }
 .add { align-self: flex-start; border-style: dashed; color: var(--cyan); }
 /* de vaste balk onderin */
 /* de balk staat vast onderin het scherm; onder de inhoud houden we er ruimte voor */
-#s-setup { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+#s-setup { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 .setup-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
-  padding: 12px max(16px, calc((100% - 848px) / 2), env(safe-area-inset-right, 0px)) max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px)) max(16px, calc((100% - 848px) / 2), env(safe-area-inset-left, 0px));
+  padding: 12px max(16px, calc((100% - 848px) / 2), env(safe-area-inset-right, 0px)) max(10px, calc(env(safe-area-inset-bottom, 0px) - 22px)) max(16px, calc((100% - 848px) / 2), env(safe-area-inset-left, 0px));
   background: rgba(14, 2, 38, .96); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
+/* als app op het beginscherm staat de balk echt tot de onderrand: dan ruimte voor de thuisbalk */
+@media (display-mode: standalone), (display-mode: fullscreen) { .setup-bar { padding-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 2px)); } }
 .setup-bar .big { flex: none; min-width: 0; padding: 14px 30px; }
 /* terug staat altijd bovenaan; de eigen terugknoppen van workout en koers zijn daarmee overbodig */
 .setup-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
