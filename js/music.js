@@ -89,7 +89,7 @@ export function makeMusic(ctx, dest) {
   }
   let noiseBuf = null;
   function noise(t, dur, vol, { hp = 1000, bp, sweep } = {}) {
-    if (!noiseBuf) { const n = Math.floor(ctx.sampleRate * 2); noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    if (!noiseBuf) { const n = Math.floor(ctx.sampleRate * 2); noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; noiseBuf.copyToChannel(d, 0); }
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const f = ctx.createBiquadFilter(); f.type = bp ? 'bandpass' : 'highpass'; f.frequency.setValueAtTime(bp || hp, t);
     if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);

@@ -3157,3 +3157,34 @@ test('WB-138: het hoogteprofiel sluit kleurvlakken aan op de grens van elk segme
     { kleur: '#c9631a', d: 'M3,46V25H4V46Z' },
   ]);
 });
+
+test('WB-138: Safari kiest kant-en-klare clubklanken zonder lokale audiorender', async () => {
+  const { gebruikClubBestand } = await import('../js/clubsound.js');
+  assert.equal(gebruikClubBestand('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) AppleWebKit/605.1.15 Mobile/15E148'), true);
+  assert.equal(gebruikClubBestand('Mozilla/5.0 (iPad) AppleWebKit/605.1.15 CriOS/135.0 Mobile/15E148 Safari/604.1'), true);
+  assert.equal(gebruikClubBestand('Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'), true);
+  assert.equal(gebruikClubBestand('Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'), false);
+});
+
+test('WB-138: voorbereiden en starten delen één download, bij fouten kan het opnieuw', async () => {
+  const { makeClub } = await import('../js/clubsound.js');
+  let n = 0;
+  const ctx = { currentTime: 0, createGain: () => ({ connect() {}, gain: { setTargetAtTime() {} } }) };
+  const club = makeClub(ctx, {}, async () => {
+    n++;
+    if (n === 1) throw Error('offline');
+    return {};
+  });
+  await assert.rejects(club.prepare('disco'), /offline/);
+  await Promise.all([club.prepare('disco'), club.setStyle('disco')]);
+  assert.equal(n, 2);
+  assert.equal(club.style, 'disco');
+});
+
+test('WB-138: elke Club Blitz-stijl heeft een audiobestand', async () => {
+  const { CLUB_ORDER } = await import('../js/clubsound.js');
+  for (const style of CLUB_ORDER) {
+    const file = new URL('../data/club/' + style + '.mp3', import.meta.url);
+    assert.ok(fs.statSync(file).size > 0, style);
+  }
+});

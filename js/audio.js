@@ -1,4 +1,4 @@
-// Geluid: alles gesynthetiseerd met WebAudio (geen bestanden nodig).
+// Geluid: WebAudio, met vooraf gemaakte Club Blitz-klanken voor Safari.
 import { makeMusic } from './music.js';
 import { makeClub } from './clubsound.js';
 let ctx = null, master = null, musicGain = null, sfxGain = null;
@@ -39,8 +39,9 @@ function tone(freq, t, dur, type = 'square', vol = 0.3, dest = sfxGain, slideTo 
 function noise(t, dur, vol = 0.2, dest = sfxGain, hp = 1000) {
   const len = Math.floor(ctx.sampleRate * dur);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
+  const d = new Float32Array(len);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  buf.copyToChannel(d, 0);
   const s = ctx.createBufferSource(); s.buffer = buf;
   const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
   const g = ctx.createGain(); g.gain.value = vol;
@@ -137,9 +138,20 @@ function schedule() {
   if (mode === 'club') club?.schedule(ctx.currentTime + 0.25);
   else music?.schedule(ctx.currentTime + 0.25);
 }
+// Een oude download mag het kanaal van een volgende rit of een andere baan niet veranderen.
+let clubRequest = 0;
+function clubStyle(name) {
+  const request = ++clubRequest;
+  club.setStyle(name).catch(() => {
+    if (request !== clubRequest || mode !== 'club' || !musicTimer) return;
+    globalThis.WBFout?.mark('club niet geladen · 8bit');
+    audio.setChannel('arcade');
+    if (musicOn) notice('Club Blitz kon niet laden. Je hoort nu 8bit Blitz.');
+  });
+}
 function applyTrack() {
   const t = currentTrack();
-  if (mode === 'club') { if (club) club.setStyle(t); }
+  if (mode === 'club') { if (club && musicTimer) clubStyle(t); }
   else if (mode === 'radio') { if (musicTimer) playStation(t); }
   else if (music) music.setTheme(t);
 }
@@ -168,7 +180,7 @@ export const audio = {
   },
   channel: () => channel,
   // Klanken alvast klaarzetten (bijv. in het menu), zodat de muziek meteen bij de start begint.
-  prepare(sceneName) { if (mode === 'club' && ensure()) { club ||= makeClub(ctx, musicGain); club.prepare(CLUB_FOR[sceneName] || 'disco').catch(() => {}); } },
+  prepare(sceneName) { if (musicOn && mode === 'club' && ensure()) { club ||= makeClub(ctx, musicGain); club.prepare(CLUB_FOR[sceneName] || 'disco').catch(() => {}); } },
   // Naar het volgende kanaal; na de laatste zender weer Club Blitz. Geeft de naam terug.
   nextChannel() {
     this.setChannel(CHANNELS[(CHANNELS.findIndex((c) => c.id === channel) + 1) % CHANNELS.length].id);
@@ -190,7 +202,7 @@ export const audio = {
       globalThis.WBFout?.mark('club ' + ctx.state + ' ' + ctx.sampleRate);
       club ||= makeClub(ctx, musicGain);
       club.reset(ctx.currentTime + 0.1);
-      club.setStyle(currentTrack());
+      clubStyle(currentTrack());
     } else {
       music ||= makeMusic(ctx, musicGain);
       music.setTheme(currentTrack());
@@ -198,7 +210,7 @@ export const audio = {
     }
     musicTimer = setInterval(schedule, 80);
   },
-  stopMusic() { clearInterval(musicTimer); musicTimer = null; stopRadio(); },
+  stopMusic() { clubRequest++; clearInterval(musicTimer); musicTimer = null; stopRadio(); },
   setOptions(music, sfx) { musicOn = music; sfxOn = sfx; if (!musicOn) stopRadio(); else if (mode === 'radio' && musicTimer && !radio?._on) playStation(currentTrack()); },
   // Meldingen voor de speler (bijv. een zender die niet bereikbaar is).
   onNotice(fn) { notice = fn; },
