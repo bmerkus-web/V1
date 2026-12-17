@@ -80,6 +80,8 @@ Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.tea
 Object.assign(sel, { wkLen: store.wkLen || 0, wkFoc: store.wkFoc || null, wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
 // Is er deze sessie al een modus gekozen? Zo niet, dan toont het keuzescherm eerst alleen de vier modi.
 let modeChosen = false;
+// Stuurhulp van een gast in een vriendenrit (alleen als de organisator hem aanzet): standaard aan.
+let joinAssist = true;
 Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktStep: 'pick', step: 'pick' });
 let rideNow = null; // de rit van nu, voor de anonieme telling: { kind, src, room, ended }
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
@@ -920,12 +922,15 @@ function renderSetup() {
   { const mo = $('more-opts'), n = [...mo.children].filter((el) => el.tagName !== 'SUMMARY' && !el.classList.contains('hidden')).length;
     mo.classList.toggle('hidden', !n); mo.classList.toggle('flat', n === 1); if (n === 1) mo.open = true; }
   $('o-erg').checked = store.wkErg ?? true; // ERG is een eigen keuze, ook in een kamer
-  // Stuurhulp alleen bij rustig rijden (workout Ride, solo training). In races en multiplayer stuurt iedereen zelf.
-  const assistOk = (wk_ && sel.wkMode === 'ride') || (tr_ && !lobby);
+  // Stuurhulp bij rustig rijden: workout Ride en vrije rit. In een vriendenrit zet de organisator hem aan; een gast mag hem uitzetten.
+  const roomAssist = lobby && tr_ && !!sel.assistRoom;
+  const assistOk = (wk_ && sel.wkMode === 'ride') || (tr_ && (!lobby || roomAssist));
   $('o-assist-wk-l').classList.toggle('hidden', !(wk_ && sel.wkMode === 'ride'));
-  $('o-assist-tr-l').classList.toggle('hidden', !(tr_ && !lobby));
-  const hasWheel = wheelOn(), assist = assistOn(P, hasWheel);
-  $('o-assist-wk').checked = $('o-assist-tr').checked = assist;
+  $('o-assist-tr-l').classList.toggle('hidden', !tr_ || (lobby && !canEdit && !roomAssist));
+  $('o-assist-tr-t').textContent = lobby && canEdit ? 'Stuurhulp voor iedereen (ieder kan hem zelf uitzetten)' : 'Stuurhulp: je blijft vanzelf op de weg';
+  const hasWheel = wheelOn(), assist = lobby ? roomAssist && (canEdit || joinAssist) : assistOn(P, hasWheel);
+  $('o-assist-wk').checked = assistOn(P, hasWheel);
+  $('o-assist-tr').checked = lobby && canEdit ? !!sel.assistRoom : tr_ ? assist : assistOn(P, hasWheel);
   const steers = !(wk_ && sel.wkMode === 'zen') && !(assistOk && assist);
   $('o-steer-note').textContent = steers && !hasWheel ? '🎮 Geen stuur gekoppeld: je stuurt met ← → of met de knoppen op het scherm. In bochten word je naar buiten geduwd als je niet stuurt.' : '';
   const rampSel = wk_ && !!allWorkouts().find((x) => x.id === sel.wk)?.ramp; // ramptest: zen of ride (met je schaduw), geen Game
@@ -985,6 +990,14 @@ function renderTracks(canEdit, race_) {
   }
 }
 // In welke stap zit je? Een gast in een kamer ziet altijd de tweede stap (alleen kijken).
+// Stuurhulp: bij Ride en in een vrije rit. Solo kies je zelf (zonder stuur standaard aan; bij de ramptest ook);
+// in een vriendenrit zet de organisator hem aan voor iedereen en mag ieder hem voor zichzelf uitzetten.
+function assistFor(cfg) {
+  if (cfg.workout) return cfg.wkMode === 'ride' && (cfg.workout.ramp ? store.rampAssist !== false : assistOn(P, wheelOn()));
+  if (!cfg.plan) return false;
+  if (!room) return assistOn(P, wheelOn());
+  return !!cfg.assistRoom && (room.isHost || joinAssist);
+}
 // Is er een stuur gekoppeld (stuur, telefoon, remote of Zwift-knoppen)? Zo niet, dan stuur je met pijltjes of knoppen.
 function wheelOn() { return sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((d) => d.connected); }
 function isDetail() {
@@ -1232,6 +1245,8 @@ $('m-workout').onclick = () => { if (locked('workout')) return; modeChosen = tru
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
   if (id === 'o-assist-wk' && allWorkouts().find((x) => x.id === sel.wk)?.ramp) store.rampAssist = e.target.checked; // ramptest: eigen keuze, standaard aan
+  // vriendenrit: de organisator zet hem aan voor iedereen, een gast kiest voor zichzelf
+  else if (id === 'o-assist-tr' && room) { if (room.isHost) { sel.assistRoom = e.target.checked; pushSettings(); return; } joinAssist = e.target.checked; }
   else { P.assist = e.target.checked; P.assistSet = true; }
   save(); renderSetup();
 };
@@ -1588,7 +1603,7 @@ function launch(cfg, carry) {
     koers: cfg.koers?.race || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
-    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (cfg.workout?.ramp ? store.rampAssist !== false : assistOn(P, wheelOn())) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest standaard aan */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
+    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: assistFor(cfg) }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
   });
   race.multi = !!room;
   audio.setScene(wk?.zen ? 'zen' : track.music || track.id); // elke baan zijn eigen muziek

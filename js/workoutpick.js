@@ -208,7 +208,7 @@ export function initWorkoutPick(d, S) {
       });
     }
     else if (sel.ttt && sel.mode === 'training') { cfg.ttt = { items: sel.tttItems === 'team' ? 'team' : 'off' }; cfg.rubber = false; } // individuele tijdrit
-    if (sel.mode === 'training') Object.assign(cfg, { plan: sel.plan.map((s) => ({ track: s.track, laps: s.laps })), warm: sel.warm, cool: sel.cool });
+    if (sel.mode === 'training') Object.assign(cfg, { plan: sel.plan.map((s) => ({ track: s.track, laps: s.laps })), warm: sel.warm, cool: sel.cool, assistRoom: !!(S.room && sel.assistRoom) });
     if (sel.mode === 'koers') { // koerstraining: een workout op een eigen baan, als race met bots (kopman voorop)
       const k = koersOf(), w = k.workout;
       const l = lineup(k.k, cfg.roster, cfg.bots.length); // jouw ploeg (kopman en knechten) tegen een andere ploeg
