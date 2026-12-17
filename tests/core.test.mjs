@@ -3072,7 +3072,10 @@ test('WB-127 vrije rit: Verras me maakt een parcours op maat', async () => {
 test('WB-132 de balk onderin staat in Safari niet onder de rand (sticky zonder negatieve bottom)', async () => {
   const css = (await import('node:fs')).readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   const rules = [...css.matchAll(/\.setup-bar\s*\{([^}]*)\}/g)].map((m) => m[1]).join(';');
-  assert.match(rules, /position:\s*sticky/);
+  // sticky binnen #ui viel op de iPhone onder de rand: vast aan het scherm, met ruimte voor de thuisbalk
+  assert.match(rules, /position:\s*fixed/);
+  assert.match(rules, /bottom:\s*0/);
+  assert.match(rules, /safe-area-inset-bottom/);
   assert.doesNotMatch(rules, /bottom:\s*calc\(-/, 'negatieve bottom: Safari rekent sticky vanaf de rand, niet de padding');
   assert.doesNotMatch(rules, /margin[^;]*calc\(-1/, 'negatieve marge onder de balk');
 });

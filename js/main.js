@@ -948,8 +948,9 @@ function renderSetup() {
   $('b-start').classList.toggle('hidden', !canEdit || ((race_ || tr_) && !detail));
   $('b-next').classList.toggle('hidden', !canEdit || !(race_ || tr_) || detail || only);
   if (only) $('b-start').classList.add('hidden');
-  const leave = lobby && !(canEdit && detail);
-  $('b-back').setAttribute('aria-label', leave ? 'Race verlaten' : 'Terug'); $('b-back').title = leave ? 'Race verlaten' : 'Terug';
+  // terug bovenaan: eerst een stap terug, anders naar het menu (of de kamer uit)
+  const back = canEdit && detail ? { race: 'Andere baan', training: 'Parcours aanpassen', workout: 'Andere workout', koers: 'Andere koers' }[sel.mode] : lobby ? 'Race verlaten' : 'Menu';
+  $('b-back').textContent = '‹ ' + back;
   if (kt_) renderKoers(); // koerstraining: eerst kiezen, dan de briefing (met START)
   if (wk_) renderWorkouts(); // workout: eerst kiezen, dan baan en instellingen (met START)
   renderBar();
@@ -974,7 +975,8 @@ function renderTracks(canEdit, race_) {
       b.onclick = () => {
         if (!open) { count(slug('slot', 'baan', d.id), '', true); showAccess('baan'); return; }
         sel.track = d.id; audio.prepare(d.music || d.id);
-        pushSettings();
+        // Blitz Race: na het kiezen van een baan meteen door naar de rest
+        if (race_ && canEdit) { goStep('detail'); pushSettings(); } else pushSettings();
       };
       g.querySelector('.tracks').appendChild(b);
       drawProfile(b.querySelector('canvas'), tr);
@@ -1004,8 +1006,6 @@ function renderSum(canEdit, on) {
   $('sum-box').classList.toggle('hidden', !on);
   if (!on) return;
   const race_ = sel.mode === 'race', cv = $('sum-prof');
-  $('sum-back').textContent = race_ ? '‹ Andere baan' : '‹ Parcours aanpassen';
-  $('sum-back').classList.toggle('hidden', !canEdit);
   cv.classList.toggle('hidden', !race_);
   if (race_) {
     const d = TRACK_DEFS.find((x) => x.id === sel.track) || TRACK_DEFS[0], tr = getTrack(d.id);
@@ -1019,7 +1019,6 @@ function renderSum(canEdit, on) {
     $('sum-meta').textContent = [sel.warm ? 'warming-up' : '', ...names, sel.cool ? 'cooling-down' : ''].filter(Boolean).join(' › ');
   }
 }
-$('sum-back').onclick = () => stepBack();
 $('b-next').onclick = () => goStep('detail');
 // De vaste balk onderin: wat je gaat rijden, en START (of "Ik ben klaar" voor een gast).
 function renderBar() {
@@ -1154,6 +1153,8 @@ $('t-fair').onclick = () => {
 // Vrije rit: warming-up, de etappes (tik er een aan om de baan te kiezen), cooling-down. Daarboven "Verras me" en de totalen.
 let planOpen = -1; // de etappe waarvan de baankiezer open staat
 const sg = (store.sg ||= { dur: 60, ter: 'mix', climb: 'mid' });
+// Verras me klapt pas uit na de eerste keer
+let sgOpen = false;
 const planWatt = () => effWatt({ ftp: P.ftp, weight: P.weight, fair: sel.fair });
 const SG = { dur: [[30, '30 min'], [45, '45 min'], [60, '1 uur'], [90, '1,5 uur']], ter: [['weg', 'Weg'], ['veld', 'Veld'], ['mix', 'Mix']], climb: [['low', 'Weinig'], ['mid', 'Gemiddeld'], ['high', 'Veel']] };
 function renderPlan(canEdit) {
@@ -1175,8 +1176,11 @@ function renderPlan(canEdit) {
     ['Hoogte', `${hm} hm`, hm > 150 ? 'flink klimmen' : hm > 60 ? 'heuvelig' : 'vlak', 'hm'],
     ['Duur', `ca. ${st.min} min`, st.inUit ? `waarvan ${st.inUit} min in/uit` : `op ${P.ftp} W FTP`, 'min']].map(([l, v, n, c]) => `<div class="ptile ${c}"><small>${l}</small><b>${v}</b><span>${n}</span></div>`).join('');
   // Verras me: alleen wie de rit kiest
-  $('sg-box').classList.toggle('hidden', !canEdit);
-  $('sg-note').textContent = `een parcours op maat van je FTP (${P.ftp} W)`;
+  // niet in de demo en speciale edities: daar zijn te weinig banen om uit te kiezen
+  $('sg-box').classList.toggle('hidden', !canEdit || DEMO || !!ED || !!LIMITS);
+  $('sg-box').classList.toggle('open', sgOpen); $('sg-filters').classList.toggle('hidden', !sgOpen);
+  $('sg-note').textContent = sgOpen ? `Op maat van je FTP (${P.ftp} W).` : `Geen idee? Een parcours op maat van je FTP (${P.ftp} W).`;
+  $('sg-go').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>${sgOpen ? 'Nieuw voorstel' : 'Verras me'}`;
   for (const k of ['dur', 'ter', 'climb']) $('sg-' + k).innerHTML = SG[k].map(([v, l]) => `<button data-v="${v}" class="${String(sg[k]) === String(v) ? 'sel' : ''}" aria-pressed="${String(sg[k]) === String(v)}">${l}</button>`).join('');
   $('sg-climb-row').classList.toggle('hidden', sg.ter === 'veld');
 }
@@ -1194,7 +1198,13 @@ function suggestNow(patch = {}) {
   planChanged();
 }
 for (const k of ['dur', 'ter', 'climb']) $('sg-' + k).onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) suggestNow({ [k]: k === 'dur' ? +b.dataset.v : b.dataset.v }); };
-$('sg-go').onclick = () => suggestNow();
+$('sg-go').onclick = () => {
+  if (sgOpen) { suggestNow(); return; }
+  // eerste keer: helemaal willekeurig, daarna staan de filters open
+  const pick = (a) => a[Math.floor(Math.random() * a.length)][0];
+  sgOpen = true;
+  suggestNow({ dur: pick(SG.dur), ter: pick(SG.ter), climb: pick(SG.climb) });
+};
 $('plan').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled || (room && !room.isHost)) return;
