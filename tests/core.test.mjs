@@ -3103,3 +3103,22 @@ test('Stuurhulp: zonder sturen rustig net links of rechts van het midden, niet l
   const step = Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i])));
   assert.ok(step < 0.35, `rustig: ${step.toFixed(2)} per seconde`);
 });
+
+test('Foutvanger: korte regel met bestand en regel, en hooguit de laatste paar fouten bewaard', async () => {
+  const vm = await import('node:vm');
+  const ctx = { WBFOUT_NORUN: true };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(new URL('../js/fouten.js', import.meta.url), 'utf8'), ctx);
+  const F = ctx.WBFout;
+  assert.equal(F.line('TypeError: x is null', 'https://wattblitz.nl/js/main.js?v=3', 120, 7), 'TypeError: x is null @main.js:120:7');
+  assert.equal(F.line('', '', 0, 0), 'onbekende fout');
+  let list = [];
+  for (let i = 0; i < F.MAX + 3; i++) list = F.add(list, 'f' + i);
+  assert.equal(list.length, F.MAX);
+  assert.equal(list.at(-1), 'f' + (F.MAX + 2));
+  const ls = memLS({ [F.KEY]: 'kapot{' });
+  assert.deepEqual([...F.read(ls)], []);
+  // in index.html vóór de game geladen, zodat ook laadfouten van de modules gevangen worden
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('js/fouten.js') > 0 && html.indexOf('js/fouten.js') < html.indexOf('js/main.js'));
+});
