@@ -3087,3 +3087,19 @@ test('Stuurhulp: zonder stuur standaard aan, tot je zelf kiest (nieuwe speler fi
   assert.equal(assistOn({ assist: false, assistSet: true }, false), false, 'zelf uitgezet blijft uit');
   assert.equal(assistOn({ assist: true, assistSet: true }, true), true, 'zelf aangezet blijft aan');
 });
+
+test('Stuurhulp: zonder sturen rustig net links of rechts van het midden, niet langs de rand', async () => {
+  const { Race } = await import('../js/game.js');
+  const riders = [{ id: 'p0', name: 'Ik', color: '#fff', kind: 'me' }];
+  const race = new Race({ track: getTrack('polder'), laps: 3, seed: 3, riders, room: null, isHost: true, ns: 'demo', training: true,
+    profile: { ftp: 200, fair: true, weight: 75, assist: true, trainerFeel: 50 }, difficulty: 'normaal', ghost: null,
+    getPower: () => ({ power: 200, cadence: 90 }), getSteer: () => 0, emit: () => {}, mode: 'warm', timed: 400, rolling: true });
+  race.me.x = -0.95;
+  const xs = [];
+  for (let i = 0; i < 120 * 25; i++) { race.update(0.04); if (i % 25 === 0) xs.push(race.me.x); }
+  const late = xs.slice(20);
+  assert.ok(late.every((x) => Math.abs(x) < 0.45), `te ver van het midden: ${Math.max(...late.map(Math.abs)).toFixed(2)}`);
+  assert.ok(late.some((x) => x < -0.1) && late.some((x) => x > 0.1), 'wisselt van links naar rechts');
+  const step = Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i])));
+  assert.ok(step < 0.35, `rustig: ${step.toFixed(2)} per seconde`);
+});
