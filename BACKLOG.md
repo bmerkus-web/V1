@@ -146,6 +146,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **Uitleg bijgewerkt na WB-127** (zelf): de alinea's over Ploegen, Tijdrit, Ploegentijdrit en Vrije rit wijzen nu naar de nieuwe keuzes (Soort rit en Vorm in Vrije rit, geen tijdrit in Blitz Race) en noemen Verras me
 - **Kleine ontwerpfixes** (zelf): in de baankiezer staan lengte en hoogtemeters rechtsboven op de kaart (kaart lager, Veldrit-tag past nu bij Moddermolen); de kop Instellingen staat op een eigen regel; Niveau bots staat onder Aantal bots; meer ruimte tussen Jury en Rubber banding; het spook van je PR begint op een nieuwe regel
 - **WB-135 Uitleg: op je tv** (zelf): in de Uitleg staat hoe je naar een tv kunt: tabblad casten vanuit Chrome naar een Chromecast of Google TV, schermspiegeling vanaf Mac, iPhone en iPad (ook Bluefy) naar een Apple TV, HDMI voor de minste vertraging, en Android alleen met het hele scherm. Eerst zelf proberen op een Chromecast en een Apple TV hoe de vertraging voelt
 - **WB-134 Stuurhulp: net naast het midden, en in vriendenritten** (zelf): met stuurhulp en zonder zelf te sturen dwaalt je renner rustig net links of rechts van het midden (zo pak je af en toe een power-up), in plaats van langs de rand te rijden. In een vrije vriendenrit kan de organisator stuurhulp aanzetten voor iedereen; een gast ziet dan het vinkje (standaard aan) en kan hem voor zichzelf uitzetten. Nog testen met echte gasten
