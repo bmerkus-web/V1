@@ -390,7 +390,7 @@ export const SNOW_DEF = {
 export const BOS_DEF = {
   id: 'bos',
   name: 'Cross in het Bos',
-  desc: "Amsterdamse Bos: de Sprong over 't Ij (met een gat!), pontons onder de brug door, geitjes, tramrails en grachtenklinkers.",
+  desc: "Amsterdamse Bos: de Sprong over 't Ij (met een gat!), pontons onder de brug door en tramrails.",
   cx: true,
   music: 'polder',
   theme: {
