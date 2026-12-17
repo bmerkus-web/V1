@@ -187,6 +187,7 @@ export const audio = {
       return;
     }
     if (mode === 'club') {
+      globalThis.WBFout?.mark('club ' + ctx.state + ' ' + ctx.sampleRate);
       club ||= makeClub(ctx, musicGain);
       club.reset(ctx.currentTime + 0.1);
       club.setStyle(currentTrack());

@@ -10,7 +10,10 @@
   }
   function add(list, l) { return (list || []).concat(l).slice(-MAX); }
   function read(ls) { try { return JSON.parse(ls.getItem(KEY) || '[]') || []; } catch (e) { return []; } }
-  g.WBFout = { KEY: KEY, MAX: MAX, line: line, add: add, read: read };
+  // Spoor (alleen met ?debug=1): de laatste stappen van de game, meteen bewaard. Bevriest de pagina, dan staat na
+  // herladen bovenaan tot waar hij kwam.
+  var TRAIL = 'wb-spoor', TMAX = 40;
+  g.WBFout = { KEY: KEY, MAX: MAX, TRAIL: TRAIL, line: line, add: add, read: read, mark: function () {} };
   if (g.WBFOUT_NORUN || typeof location === 'undefined') return;
   var ls = null;
   try { ls = g.localStorage; } catch (e) { /* opslag geblokkeerd */ }
@@ -23,6 +26,7 @@
       document.body.appendChild(box);
     }
     box.textContent = list.join('\n');
+    if (hb) box.insertBefore(hb, box.firstChild);
   }
   function keep(l) {
     var list = add(ls ? read(ls) : [], new Date().toTimeString().slice(0, 8) + ' ' + l);
@@ -40,7 +44,23 @@
     keep('belofte: ' + String((r && (r.stack || r.message)) || r).split('\n').slice(0, 3).join('\n  '));
   });
   if (show) {
-    var start = function () { render(ls ? read(ls) : ['(geen opslag)']); if (box && !box.textContent) box.textContent = 'debug aan · nog geen fouten'; };
+    var prev = [], trail = [], t0 = Date.now();
+    try { prev = JSON.parse(ls.getItem(TRAIL) || '[]') || []; ls.removeItem(TRAIL); } catch (e) { /* geen opslag */ }
+    g.WBFout.mark = function (what) {
+      trail = trail.concat(((Date.now() - t0) / 1000).toFixed(2) + ' ' + what).slice(-TMAX);
+      try { ls.setItem(TRAIL, JSON.stringify(trail)); } catch (e) { /* vol of geblokkeerd */ }
+    };
+    // Hartslag: telt door zolang de pagina leeft (timer en beeld apart); staat hij stil, dan hangt de code.
+    var beat = 0, frames = 0, hb = null;
+    var tick = function () { frames++; g.requestAnimationFrame(tick); };
+    var start = function () {
+      render(ls ? read(ls) : ['(geen opslag)']);
+      if (box && !box.textContent) box.textContent = 'debug aan · nog geen fouten';
+      if (prev.length && box) box.textContent += '\nvorige keer, laatste stappen:\n' + prev.slice(-24).join('\n');
+      hb = document.createElement('div'); if (box) box.insertBefore(hb, box.firstChild);
+      g.requestAnimationFrame(tick);
+      g.setInterval(function () { beat++; if (hb) hb.textContent = '♥ ' + beat + ' · beeld ' + frames + ' · ' + (trail[trail.length - 1] || ''); }, 250);
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   }
 })(typeof window !== 'undefined' ? window : globalThis);

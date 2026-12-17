@@ -183,7 +183,7 @@ export function initWorkoutPick(d, S) {
   $('b-solo').onclick = () => { audio.unlock(); sel.step = 'pick'; show('setup'); renderSetup(); };
   $('b-back').onclick = () => { if (stepBack()) return; leaveRoom(); show('home'); };
   $('b-start').onclick = () => {
-    audio.unlock();
+    globalThis.WBFout?.mark('START'); audio.unlock(); globalThis.WBFout?.mark('audio aan');
     const roster = S.room ? S.room.players.map((p) => ({ id: p.id, name: p.name, color: p.color })) : [{ id: 'p0', name: P.name, color: P.color }];
     const nb = (sel.mode === 'workout' ? sel.wkMode === 'game' && sel.botsOn : sel.botsOn) ? Math.min(sel.bots, botLimit(sel.mode, roster.length)) : 0;
     const used = new Set(roster.map((p) => p.color));

@@ -48,6 +48,8 @@ const sterzo = new Sterzo();
 const hrm = new HeartRate();
 const pads = []; // gekoppelde Zwift-knoppen
 const HOSTED = !!window.claude?.use; // draait als Claude-artifact
+// Spoor voor foutzoeken (alleen met ?debug=1, zie js/fouten.js).
+const mark = (what) => globalThis.WBFout?.mark(what);
 const renderer = new Renderer($('game'));
 // Anonieme telling (zie feedback.js); een editie en de demo tellen apart.
 initCount(canCount(location, navigator, HOSTED), ED ? '/' + ED.id : DEMO ? '/demo' : '');
@@ -1006,7 +1008,7 @@ function isDetail() {
   if (sel.mode === 'koers') return sel.ktStep === 'brief';
   return sel.step === 'detail';
 }
-function goStep(step) { sel.step = step; renderSetup(); $('ui').scrollTo(0, 0); }
+function goStep(step) { mark('goStep ' + step); sel.step = step; renderSetup(); mark('renderSetup klaar'); $('ui').scrollTo(0, 0); mark('goStep klaar'); }
 // Terug in de balk: eerst naar de vorige stap, pas daarna het scherm uit.
 function stepBack() {
   if ((room && !room.isHost) || !isDetail()) return false;
@@ -1518,7 +1520,7 @@ const getSteer = (dt) => (wk?.zen && race ? clamp(-race.me.x * 2.5, -1, 1) : cla
 let profDots = {};
 const PHONE = matchMedia('(max-height: 500px) and (orientation: landscape)'); // zelfde grens als in styles.css
 function startRace(cfg) {
-  rideShots = []; lobbyReady = false; rerenderResults = null;
+  mark('startRace'); frameN = 0; rideShots = []; lobbyReady = false; rerenderResults = null;
   if (gyro.on) gyro.calibrate(); // telefoonstuur: zoals je hem nu houdt is rechtdoor
   wk = cfg.workout ? { w: cfg.workout, mode: cfg.wkMode || (cfg.zen ? 'zen' : cfg.wgame ? 'game' : 'ride'), bias: 0, erg: store.wkErg ?? true, zen: !!cfg.zen, game: !!cfg.wgame,
     finish: cfg.wkFinish || 0, finalIdx: cfg.wkFinish ? cfg.workout.blocks.findIndex((b) => Math.abs(b.t0 + b.dur - cfg.wkFinish) < 0.5) : -1, log: [], sec: -1, bi: -1, p3: 0, beep: 4,
@@ -1537,7 +1539,7 @@ function startRace(cfg) {
     count(rideNow.room ? `/spel/multiplayer/${room.players.length}-spelers` : '/spel/solo', rideNow.room ? 'Multiplayer' : 'Solo', true);
     for (const t of rideTracks(cfg)) count(slug('parcours', t.id), 'Parcours: ' + (t.name || TRACK_DEFS.find((d) => d.id === t.id)?.name || t.id), true);
   }
-  hideOverlay();
+  mark('na tellen'); hideOverlay();
   training = null;
   if (cfg.plan) {
     const stages = [];
@@ -1550,13 +1552,13 @@ function startRace(cfg) {
   banners.length = 0; bannerT = 0;
   input.clear();
   renderer.confetti = [];
-  launch(cfg, null);
+  mark('launch'); launch(cfg, null); mark('launch klaar');
   $('ui').classList.add('ingame');
   $('hud').classList.remove('hidden');
   $('h-count').textContent = '';
-  renderer.resize();
+  renderer.resize(); mark('resize klaar');
   if (P.vshift && trainer.connected && !trainer.canControl) toast('Je trainer accepteert geen weerstandsopdrachten, dus virtueel schakelen werkt niet.');
-  if (P.music) audio.startMusic();
+  if (P.music) { mark('muziek'); audio.startMusic(); mark('muziek klaar'); }
   navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {});
 }
 
@@ -1598,14 +1600,14 @@ function launch(cfg, carry) {
       : { text: `ETAPPE ${st.n}/${training.count} · ${track.name.toUpperCase()}`, sub: `${st.laps} ronde${st.laps > 1 ? 's' : ''}`, color: '#ffd166' });
     if (carry) { renderer.flash = { color: '#ffffff', a: 1.4 }; audio.sfx('boost'); }
   }
-  race = new Race({
+  mark('new Race'); race = new Race({
     teams: cfg.workout && !cfg.koers ? null : cfg.teams || null, // koerstraining: jouw ploeg tegen een andere; vrije rit: ook in ploegen
     koers: cfg.koers?.race || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
     jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: assistFor(cfg) }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
   });
-  race.multi = !!room;
+  race.multi = !!room; mark('Race klaar');
   audio.setScene(wk?.zen ? 'zen' : track.music || track.id); // elke baan zijn eigen muziek
   // Training: de muziek van de volgende baan alvast klaarzetten, zodat hij na de teleport meteen wisselt.
   const nxt = training?.stages.slice(training.idx + 1).find((s) => s.track !== st.track);
@@ -2202,8 +2204,11 @@ function itemTap() {
 // ---------- hoofdlus ----------
 let last = performance.now(), rattleT = 0;
 const UPRIGHT = matchMedia('(orientation: portrait) and (max-width: 600px)');
+let frameN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  const dbg = race && frameN < 6;
+  if (dbg) mark('beeld ' + frameN);
   // Wedstrijdklok (clock.js): in een kamer wordt een hapering ingehaald (iedereen dezelfde tijd); solo is een lang gat een pauze.
   const raw = (now - last) / 1000;
   last = now;
@@ -2250,7 +2255,9 @@ function frame(now) {
     renderer.shake = Math.max(renderer.shake, 2.2);
     if ((rattleT -= frameDt) <= 0) { rattleT = 0.13; audio.sfx('rattle'); }
   }
+  if (dbg) mark('tekenen');
   if (!wk?.zen) renderer.draw(race, paused || held ? 0 : frameDt); // zen: geen wereld tekenen (scheelt ook stroom)
+  if (dbg) mark('getekend');
   boxTick(frameDt);
   // Ritfoto: kort na de start (bij een training: na de start van de eerste etappe), op een moment
   // dat er iemand vlak voor je rijdt; lukt dat niet binnen 12 seconden, dan alsnog.
@@ -2263,6 +2270,7 @@ function frame(now) {
     else if (me.finished && race.time - me.finishTime >= 0.8) rideShots.push(grab($('game')));
   }
   hud(frameDt);
+  if (dbg) { mark('beeld ' + frameN + ' klaar'); frameN++; }
 }
 requestAnimationFrame(frame);
 
