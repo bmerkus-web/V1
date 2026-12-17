@@ -9,7 +9,7 @@ import { BUILTIN, focusOf, lenOf, loadWorkouts, parseWorkout, plannedTss, raceEn
 
 // d = dingen uit main.js (alleen lezen), S = de lopende toestand (altijd actueel).
 export function initWorkoutPick(d, S) {
-  const { P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast } = d;
+  const { P, humans, leaveRoom, renderSetup, sel, show, stepBack, startRace, teamPlan, toast } = d;
   const koersOf = (...a) => d.koersOf(...a);
   let myWorkouts = loadWorkouts();
   // De intervallen van elke koerstraining staan ook als gewone workout in de lijst (zonder ploegleider-berichten).
@@ -180,8 +180,8 @@ export function initWorkoutPick(d, S) {
   $('o-jury').onchange = (e) => { sel.jury = e.target.checked; if (!S.room) { store.jury = sel.jury; save(); } pushSettings(); };
   $('o-fair').onchange = (e) => { sel.fair = e.target.checked; if (!S.room) { P.fair = sel.fair; save(); } pushSettings(); };
   for (const [id, k] of [['o-ghost', 'ghostRace'], ['o-ghost-lap', 'ghostLap'], ['o-ghost-seg', 'ghostSeg']]) $(id).onchange = (e) => { P[k] = e.target.checked; save(); };
-  $('b-solo').onclick = () => { audio.unlock(); show('setup'); renderSetup(); };
-  $('b-back').onclick = () => { leaveRoom(); show('home'); };
+  $('b-solo').onclick = () => { audio.unlock(); sel.step = 'pick'; show('setup'); renderSetup(); };
+  $('b-back').onclick = () => { if (stepBack()) return; leaveRoom(); show('home'); };
   $('b-start').onclick = () => {
     audio.unlock();
     const roster = S.room ? S.room.players.map((p) => ({ id: p.id, name: p.name, color: p.color })) : [{ id: 'p0', name: P.name, color: P.color }];

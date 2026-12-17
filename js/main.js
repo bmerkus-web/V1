@@ -78,7 +78,7 @@ const renderBoard = (...a) => M.renderBoard(...a), renderRecords = (...a) => M.r
 const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color: '#22d3ff' }, { name: 'Lava', color: '#ff8a1c' }, { name: 'Kosmos', color: '#9b5cff' }];
 Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off', jury: store.jury !== false });
 Object.assign(sel, { wkLen: store.wkLen || 0, wkFoc: store.wkFoc || null, wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
-Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktStep: 'pick' });
+Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktStep: 'pick', step: 'pick' });
 let rideNow = null; // de rit van nu, voor de anonieme telling: { kind, src, room, ended }
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
 
@@ -863,15 +863,21 @@ function renderSetup() {
   $('m-koers').classList.toggle('hidden', lobby);
   const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout', kt_ = sel.mode === 'koers', race_ = !tr_ && !wk_ && !kt_;
   if (lobby) sel.wkMode = 'game'; // samen een workout = altijd de Game-modus
-  $('setup-title').textContent = lobby ? '👥 Vriendenrace' : 'Wat ga je rijden?';
+  // Twee stappen: eerst de modus en de baan (of het parcours), daarna de rest. Een gast ziet meteen de tweede stap.
+  const detail = isDetail();
+  const mname = { race: 'Blitz Race', training: 'Vrije rit', koers: 'Koerstraining', workout: 'Workout' }[sel.mode] || 'Blitz Race';
+  $('setup-title').textContent = lobby ? `👥 Vriendenrace${detail ? ' · ' + mname : ''}` : detail ? mname : 'Wat ga je rijden?';
   for (const [id, on] of [['m-race', race_], ['m-training', tr_], ['m-koers', kt_], ['m-workout', wk_]]) {
     $(id).classList.toggle('sel', on); $(id).setAttribute('aria-pressed', on); $(id).disabled = !canEdit;
-    if (on) $('mode-line').textContent = $(id).querySelector('span').textContent; // op de telefoon staat de uitleg onder de kaarten
+    // op de telefoon staat de uitleg onder de kaarten
+    if (on) $('mode-line').textContent = $(id).querySelector('.ml').textContent;
   }
-  $('plan-box').classList.toggle('hidden', !tr_);
+  $('mode-row').classList.toggle('hidden', detail); $('mode-line').classList.toggle('hidden', detail);
+  $('plan-box').classList.toggle('hidden', !tr_ || detail);
+  renderSum(canEdit, (race_ || tr_) && detail);
   $('wk-box').classList.toggle('hidden', !wk_);
   $('kt-box').classList.toggle('hidden', !kt_);
-  document.querySelector('.card.opts').classList.remove('hidden');
+  document.querySelector('.card.opts').classList.toggle('hidden', (race_ || tr_) && !detail);
   $('o-laps-l').classList.toggle('hidden', tr_ || wk_ || kt_);
   renderPlan(canEdit);
   $('lobby-box').classList.toggle('hidden', !lobby);
@@ -898,7 +904,7 @@ function renderSetup() {
   $('o-botson').parentElement.classList.toggle('hidden', wk_ || teamsOn);
   $('o-bots-l').classList.toggle('hidden', !botsShown || teamsOn);
   $('o-diff-l').classList.toggle('hidden', !botsShown && !teamsOn);
-  renderTeams(canEdit);
+  renderTeams(canEdit, detail);
   $('o-fair').parentElement.classList.toggle('hidden', wk_ || kt_); // een workout-game is altijd eerlijk (t.o.v. FTP)
   const tt = tr_ && !!sel.ttt; // tegen de klok kan alleen nog in een vrije rit
   $('o-rubber').parentElement.classList.toggle('hidden', kt_ || (wk_ ? !game : tt)); // tijdrit: geen rubber banding
@@ -923,7 +929,8 @@ function renderSetup() {
   for (const b of $('wk-modes').children) { b.classList.toggle('sel', b.dataset.m === sel.wkMode); b.setAttribute('aria-checked', b.dataset.m === sel.wkMode); b.disabled = !canEdit || (lobby && b.dataset.m !== 'game') || (rampSel && b.dataset.m === 'game'); }
   $('wk-mode-note').textContent = { zen: 'Zen: geen wereld, alleen je klok, wattages en grafiek.', ride: 'Ride: alleen op de baan, zonder bots en power-ups.',
     game: 'Game: samen (of met bots) dezelfde workout, ieder op zijn eigen FTP, met power-ups. Alles in het spel raakt alleen je snelheid; je trainer doet gewoon de workout. Je snelheid volgt hoe goed je je doel haalt. De race eindigt na het laatste zware blok (🏁).' }[sel.wkMode];
-  $('tracks').classList.toggle('hidden', tr_ || kt_ || (wk_ && sel.wkMode === 'zen')); // zen: geen baan te kiezen
+  // zen: geen baan te kiezen; een race kiest de baan in de eerste stap
+  $('tracks').classList.toggle('hidden', tr_ || kt_ || (wk_ && sel.wkMode === 'zen') || (race_ && detail));
   $('wk-track-note').classList.toggle('hidden', sel.wkMode === 'zen');
   $('wk-import').parentElement.classList.toggle('hidden', !canEdit);
   $('o-fair-note').textContent = sel.fair ? 'Iedereen die op zijn eigen FTP rijdt is even snel.' : 'Uit: snelheid volgt je watt per kilo (vul je gewicht in bij Renner).';
@@ -933,8 +940,10 @@ function renderSetup() {
   $('o-jury').checked = sel.jury !== false;
   for (const id of ['o-laps', 'o-bots', 'o-diff', 'o-fair', 'o-rubber', 'o-jury']) $(id).disabled = !canEdit;
   $('o-ghost-l').classList.toggle('hidden', tr_); // een training heeft geen race-PR
-  $('b-start').classList.toggle('hidden', !canEdit);
-  $('b-back').setAttribute('aria-label', lobby ? 'Race verlaten' : 'Terug'); $('b-back').title = lobby ? 'Race verlaten' : 'Terug';
+  $('b-start').classList.toggle('hidden', !canEdit || ((race_ || tr_) && !detail));
+  $('b-next').classList.toggle('hidden', !canEdit || !(race_ || tr_) || detail);
+  const leave = lobby && !(canEdit && detail);
+  $('b-back').setAttribute('aria-label', leave ? 'Race verlaten' : 'Terug'); $('b-back').title = leave ? 'Race verlaten' : 'Terug';
   if (kt_) renderKoers(); // koerstraining: eerst kiezen, dan de briefing (met START)
   if (wk_) renderWorkouts(); // workout: eerst kiezen, dan baan en instellingen (met START)
   renderBar();
@@ -958,7 +967,8 @@ function renderTracks(canEdit, race_) {
       b.innerHTML = `<b>${open ? '' : '🔒 '}${d.name}</b><canvas width="300" height="54"></canvas><span class="tmeta">${kmTxt(tr.length)} km · ${Math.round(tr.climbTotal)} hm per ronde</span><span class="small tdesc">${d.desc}</span>${pr ? `<span class="pr">🏆 PR ${fmtTime(pr)}</span>` : ''}`;
       b.onclick = () => {
         if (!open) { count(slug('slot', 'baan', d.id), '', true); showAccess('baan'); return; }
-        sel.track = d.id; audio.prepare(d.music || d.id); pushSettings();
+        sel.track = d.id; audio.prepare(d.music || d.id);
+        if (race_ && canEdit) { goStep('detail'); pushSettings(); } else pushSettings();
       };
       g.querySelector('.tracks').appendChild(b);
       drawProfile(b.querySelector('canvas'), tr);
@@ -966,6 +976,45 @@ function renderTracks(canEdit, race_) {
     box.appendChild(g);
   }
 }
+// In welke stap zit je? Een gast in een kamer ziet altijd de tweede stap (alleen kijken).
+function isDetail() {
+  if (room && !room.isHost) return true;
+  if (sel.mode === 'workout') return sel.wkStep === 'detail';
+  if (sel.mode === 'koers') return sel.ktStep === 'brief';
+  return sel.step === 'detail';
+}
+function goStep(step) { sel.step = step; renderSetup(); $('ui').scrollTo(0, 0); }
+// Terug in de balk: eerst naar de vorige stap, pas daarna het scherm uit.
+function stepBack() {
+  if ((room && !room.isHost) || !isDetail()) return false;
+  if (sel.mode === 'workout') sel.wkStep = 'pick';
+  else if (sel.mode === 'koers') sel.ktStep = 'pick';
+  else sel.step = 'pick';
+  renderSetup(); $('ui').scrollTo(0, 0);
+  return true;
+}
+// Bovenaan de tweede stap: wat je gekozen hebt, met een knop terug.
+function renderSum(canEdit, on) {
+  $('sum-box').classList.toggle('hidden', !on);
+  if (!on) return;
+  const race_ = sel.mode === 'race', cv = $('sum-prof');
+  $('sum-back').textContent = race_ ? '‹ Andere baan' : '‹ Parcours aanpassen';
+  $('sum-back').classList.toggle('hidden', !canEdit);
+  cv.classList.toggle('hidden', !race_);
+  if (race_) {
+    const d = TRACK_DEFS.find((x) => x.id === sel.track) || TRACK_DEFS[0], tr = getTrack(d.id);
+    $('sum-title').innerHTML = `${esc(d.name)} ${tagOf(!!d.cx)}`;
+    $('sum-meta').textContent = `${kmTxt(tr.length)} km · ${Math.round(tr.climbTotal)} hm per ronde`;
+    drawProfile(cv, tr);
+  } else {
+    const st = planStats(sel.plan, { watt: planWatt(), warm: sel.warm, cool: sel.cool });
+    $('sum-title').textContent = `ca. ${st.min} min · ${kmTxt(st.km * 1000)} km · ${Math.round(st.hm)} hm`;
+    const names = sel.plan.map((p) => `${(TRACK_DEFS.find((x) => x.id === p.track) || {}).name || p.track}${p.laps > 1 ? ' ×' + p.laps : ''}`);
+    $('sum-meta').textContent = [sel.warm ? 'warming-up' : '', ...names, sel.cool ? 'cooling-down' : ''].filter(Boolean).join(' › ');
+  }
+}
+$('sum-back').onclick = () => stepBack();
+$('b-next').onclick = () => goStep('detail');
 // De vaste balk onderin: wat je gaat rijden, en START (of "Ik ben klaar" voor een gast).
 function renderBar() {
   const n = (k, one, more) => `${k} ${k === 1 ? one : more}`;
@@ -975,7 +1024,7 @@ function renderBar() {
   if (sel.mode === 'training') {
     const st = planStats(sel.plan, { watt: planWatt(), warm: sel.warm, cool: sel.cool });
     sum = `ca. ${st.min} min · ${kmTxt(st.km * 1000)} km · ${Math.round(st.hm)} hm`;
-    sub = `Vrije rit · ${n(sel.plan.length, 'etappe', 'etappes')} · ${sel.ttt ? 'tegen de klok' : 'samen op de weg'} · ${who}`;
+    sub = isDetail() ? `Vrije rit · ${n(sel.plan.length, 'etappe', 'etappes')} · ${sel.ttt ? 'tegen de klok' : 'samen op de weg'} · ${who}` : `Vrije rit · ${n(sel.plan.length, 'etappe', 'etappes')}`;
     short = `${n(sel.plan.length, 'etappe', 'etappes')} · ${kmTxt(st.km * 1000)} km · ${sel.ttt ? (sh ? 'ploegentijdrit' : 'tijdrit') : 'vrije rit'}`;
   } else if (sel.mode === 'workout') {
     const w = room && !room.isHost ? sel.wkObj : allWorkouts().find((x) => x.id === sel.wk);
@@ -992,6 +1041,8 @@ function renderBar() {
     const t = getTrack(sel.track);
     sum = `${t.name} · ${n(sel.laps, 'ronde', 'rondes')} · ${kmTxt(t.length * sel.laps)} km`;
     sub = `Blitz Race · ${who}`;
+    // eerste stap: alleen de baan
+    if (!isDetail()) { sum = t.name; sub = 'Blitz Race · kies een baan'; }
     short = `${t.name} · ${n(sel.laps, 'ronde', 'rondes')} · Blitz Race`;
   }
   let top = '', topCls = '';
@@ -1017,10 +1068,10 @@ function teamPlan(players) {
   const teams = mem.map((_, i) => ({ id: 't' + i, name: String(sel.teamNames?.[i] || TEAM_DEFS[i].name).slice(0, 16), color: TEAM_DEFS[i].color }));
   return { teams, mem, size };
 }
-function renderTeams(canEdit) {
+function renderTeams(canEdit, detail = true) {
   const race_ = sel.mode === 'race', tr_ = sel.mode === 'training';
-  $('team-box').classList.toggle('hidden', !race_ && !tr_);
-  if (!race_ && !tr_) return;
+  $('team-box').classList.toggle('hidden', (!race_ && !tr_) || !detail);
+  if ((!race_ && !tr_) || !detail) return;
   // Vrije rit: eerst samen op de weg of tegen de klok. Daarna (ook bij een race) ieder voor zich of in ploegen.
   const tt = tr_ && !!sel.ttt, ploeg = !!teamShape();
   $('vk-box').classList.toggle('hidden', !tr_);
@@ -1155,9 +1206,9 @@ $('t-add').onclick = () => {
   planOpen = sel.plan.length - 1;
   planChanged();
 };
-$('m-race').onclick = () => { sel.mode = 'race'; pushSettings(); };
+$('m-race').onclick = () => { sel.mode = 'race'; sel.step = 'pick'; pushSettings(); };
 $('m-koers').onclick = () => { if (locked('koers')) return; sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
-$('m-training').onclick = () => { sel.mode = 'training'; pushSettings(); };
+$('m-training').onclick = () => { sel.mode = 'training'; sel.step = 'pick'; pushSettings(); };
 $('m-workout').onclick = () => { if (locked('workout')) return; sel.mode = 'workout'; sel.wkStep = 'pick'; pushSettings(); };
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
@@ -2215,7 +2266,7 @@ window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
 
 // Uitgesplitste onderdelen starten (na alles wat ze van main.js nodig hebben).
-Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show, startRace, teamPlan, toast, koersOf: (...a) => M.koersOf(...a) }, S));
+Object.assign(M, initWorkoutPick({ P, humans, leaveRoom, renderSetup, sel, show, stepBack, startRace, teamPlan, toast, koersOf: (...a) => M.koersOf(...a) }, S));
 Object.assign(M, initRecords({ trainer }, S));
 Object.assign(M, initKoersPick({ P, sel, pushSettings }, S));
 
