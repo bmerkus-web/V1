@@ -144,8 +144,8 @@ h2.step { margin-top: 2px; }
 .setup-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
   padding: 12px max(16px, calc((100% - 848px) / 2), env(safe-area-inset-right, 0px)) 6px max(16px, calc((100% - 848px) / 2), env(safe-area-inset-left, 0px));
   background: #0e0226; border-top: 1px solid var(--line); }
-/* als app op het beginscherm staat de balk echt tot de onderrand: dan ruimte voor de thuisbalk */
-@media (display-mode: standalone), (display-mode: fullscreen) { .setup-bar { padding-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 2px)); } }
+/* alleen als app op het beginscherm: de balk loopt echt tot de onderrand, dus ruimte voor de thuisbalk (Safari op volledig scherm hoort hier niet bij) */
+@media (display-mode: standalone) { .setup-bar { padding-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 2px)); } }
 .setup-bar .big { flex: none; min-width: 0; padding: 14px 30px; }
 /* terug staat altijd bovenaan; de eigen terugknoppen van workout en koers zijn daarmee overbodig */
 .setup-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -179,6 +179,8 @@ h2.step { margin-top: 2px; }
 .opts .small { flex-basis: 100%; }
 /* de kop Instellingen staat op een eigen regel; Jury en Rubber banding krijgen lucht; het spook begint op een nieuwe regel */
 .opts > .step { flex-basis: 100%; margin: 0; }
+/* Rondes staat op een eigen regel, het vinkje Bots toevoegen begint daaronder */
+#o-laps-l { flex-basis: 100%; justify-content: flex-start; gap: 12px; }
 #more-opts { flex-basis: 100%; } #more-opts > label.check { margin-top: 12px; }
 .ghosts { margin-top: 12px; } .ghosts > span { flex-basis: 100%; }
 .code { font-size: 30px; letter-spacing: 6px; font-weight: 900; color: var(--gold); text-transform: uppercase; }
