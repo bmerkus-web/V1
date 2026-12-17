@@ -13,7 +13,7 @@ import { audio, CHANNELS, channelOf } from './audio.js';
 import { renderProfile } from './profilepage.js';
 import { addFtpLog } from './profile.js';
 import { ensureSync, addStats, groupTotals, payload as syncPayload, merge as syncMerge, linked } from './sync.js';
-import { store, save, saveLater, flushSave, COLORS, getTime, getGhost, levelOf, titleOf } from './storage.js';
+import { store, save, saveLater, flushSave, COLORS, getTime, getGhost, levelOf, titleOf, assistOn } from './storage.js';
 import { Room, makeCode, openLink } from './net.js';
 import { $, esc, clock } from './dom.js';
 import { initWorkoutPick } from './workoutpick.js';
@@ -924,9 +924,9 @@ function renderSetup() {
   const assistOk = (wk_ && sel.wkMode === 'ride') || (tr_ && !lobby);
   $('o-assist-wk-l').classList.toggle('hidden', !(wk_ && sel.wkMode === 'ride'));
   $('o-assist-tr-l').classList.toggle('hidden', !(tr_ && !lobby));
-  $('o-assist-wk').checked = $('o-assist-tr').checked = !!P.assist;
-  const steers = !(wk_ && sel.wkMode === 'zen') && !(assistOk && P.assist);
-  const hasWheel = sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((d) => d.connected);
+  const hasWheel = wheelOn(), assist = assistOn(P, hasWheel);
+  $('o-assist-wk').checked = $('o-assist-tr').checked = assist;
+  const steers = !(wk_ && sel.wkMode === 'zen') && !(assistOk && assist);
   $('o-steer-note').textContent = steers && !hasWheel ? '🎮 Geen stuur gekoppeld: je stuurt met ← → of met de knoppen op het scherm. In bochten word je naar buiten geduwd als je niet stuurt.' : '';
   const rampSel = wk_ && !!allWorkouts().find((x) => x.id === sel.wk)?.ramp; // ramptest: zen of ride (met je schaduw), geen Game
   if (rampSel && sel.wkMode === 'game') sel.wkMode = 'ride';
@@ -985,6 +985,8 @@ function renderTracks(canEdit, race_) {
   }
 }
 // In welke stap zit je? Een gast in een kamer ziet altijd de tweede stap (alleen kijken).
+// Is er een stuur gekoppeld (stuur, telefoon, remote of Zwift-knoppen)? Zo niet, dan stuur je met pijltjes of knoppen.
+function wheelOn() { return sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((d) => d.connected); }
 function isDetail() {
   if (room && !room.isHost) return true;
   if (sel.mode === 'workout') return sel.wkStep === 'detail';
@@ -1230,7 +1232,7 @@ $('m-workout').onclick = () => { if (locked('workout')) return; modeChosen = tru
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
   if (id === 'o-assist-wk' && allWorkouts().find((x) => x.id === sel.wk)?.ramp) store.rampAssist = e.target.checked; // ramptest: eigen keuze, standaard aan
-  else P.assist = e.target.checked;
+  else { P.assist = e.target.checked; P.assistSet = true; }
   save(); renderSetup();
 };
 $('wk-modes').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; sel.wkMode = store.wkMode = b.dataset.m; save(); pushSettings(); };
@@ -1586,7 +1588,7 @@ function launch(cfg, carry) {
     koers: cfg.koers?.race || null,
     ttt: cfg.workout || (training && st.kind !== 'stage') ? null : cfg.ttt || null, // training: alleen de etappes als tijdrit, in- en uitrijden samen
     track, laps: st.laps, seed: cfg.seed + (training ? training.idx : 0), riders, room, isHost: iRunBots, ns: n,
-    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (cfg.workout?.ramp ? store.rampAssist !== false : !!P.assist) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest standaard aan */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
+    jury: cfg.jury !== false, profile: { ...P, fair: cfg.fair, assist: (cfg.workout?.ramp ? store.rampAssist !== false : assistOn(P, wheelOn())) && ((cfg.workout && cfg.wkMode === 'ride') || (!!cfg.plan && !room)) /* stuurhulp alleen bij Ride en solo training; bij de ramptest standaard aan */ }, difficulty: cfg.diff, rubber: !!cfg.rubber, ghost, ghostLap: P.ghostLap, ghostSeg: P.ghostSeg, getPower, getSteer, emit, ...extra,
   });
   race.multi = !!room;
   audio.setScene(wk?.zen ? 'zen' : track.music || track.id); // elke baan zijn eigen muziek
