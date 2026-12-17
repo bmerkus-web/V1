@@ -158,12 +158,16 @@
       <p class="small" id="lobby-note"></p>
     </div>
     <div class="modes" id="mode-row">
-      <button id="m-race" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><b>Blitz Race</b><span>Tegen bots of vrienden, met power-ups. Wie het eerst over de streep komt, wint.</span><i><em>5–20 min</em><em>power-ups</em></i></button>
-      <button id="m-training" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg><b>Vrije rit</b><span>Bouw je eigen rit: banen en rondes achter elkaar, met een teleport ertussen.</span><i><em>eigen parcours</em><em>teleport</em></i></button>
-      <button id="m-koers" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v10H3zM7 10l10-6M7 15h5M16 15h1"/></svg><b>Koerstraining</b><span>Een echte koers met een opdracht van de ploegleider. Training in vermomming.</span><i><em>solo</em><em>30–60 min</em></i></button>
-      <button id="m-workout" class="mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg><b>Workout</b><span>Blokken op je eigen FTP. Je trainer regelt de weerstand.</span><i><em>ERG</em><em>Zen · Ride · Game</em></i></button>
+      <button id="m-race" class="mode" style="--mc:#ff3fa4"><span class="art"><svg viewBox="0 0 120 64" aria-hidden="true"><path d="M6 24h26M14 34h20M2 44h28"/><path class="f" d="M72 3L44 36h17l-6 25 30-36H68z"/><path d="M98 10v10M93 15h10M104 42v8M100 46h8"/></svg></span><b>Blitz Race</b><span class="ml">Tegen bots of vrienden, met power-ups. Wie het eerst over de streep komt, wint.</span><i><em>5–20 min</em><em>power-ups</em></i></button>
+      <button id="m-training" class="mode" style="--mc:#7df9ff"><span class="art"><svg viewBox="0 0 120 64" aria-hidden="true"><path d="M10 52C32 52 26 20 50 20s20 30 38 18"/><path class="d" d="M88 38c4-3 6-6 6-6"/><circle class="f" cx="10" cy="52" r="5"/><ellipse cx="104" cy="28" rx="9" ry="16"/><ellipse class="f" cx="104" cy="28" rx="4" ry="9"/></svg></span><b>Vrije rit</b><span class="ml">Bouw je eigen rit: banen en rondes achter elkaar, met een teleport ertussen.</span><i><em>eigen parcours</em><em>teleport</em></i></button>
+      <button id="m-koers" class="mode" style="--mc:#ff9f43"><span class="art"><svg viewBox="0 0 120 64" aria-hidden="true"><rect x="30" y="26" width="46" height="32" rx="7"/><path d="M42 26l26-18M40 37h12M40 46h12"/><circle class="f" cx="64" cy="42" r="7"/><path d="M86 22a16 16 0 0 1 0 24M95 14a28 28 0 0 1 0 40"/></svg></span><b>Koerstraining</b><span class="ml">Een echte koers met een opdracht van de ploegleider. Training in vermomming.</span><i><em>solo</em><em>30–60 min</em></i></button>
+      <button id="m-workout" class="mode" style="--mc:#39ffb0"><span class="art"><svg viewBox="0 0 120 64" aria-hidden="true"><path class="f" d="M10 58V46h14v12zM28 58V36h14v22zM46 58V24h14v34zM64 58V40h14v18zM82 58V12h14v46z"/><path d="M4 60h112"/></svg></span><b>Workout</b><span class="ml">Blokken op je eigen FTP. Je trainer regelt de weerstand.</span><i><em>ERG</em><em>Zen · Ride · Game</em></i></button>
     </div>
     <p class="small mode-line" id="mode-line"></p>
+    <div id="sum-box" class="sumbox hidden">
+      <button id="sum-back" class="ghost">‹ Andere baan</button>
+      <div class="sum-main"><canvas id="sum-prof" width="320" height="60"></canvas><div><b id="sum-title"></b><span class="small" id="sum-meta"></span></div></div>
+    </div>
     <div id="kt-box" class="card hidden">
       <div id="kt-pick">
         <div class="seg" id="kt-len" role="radiogroup" aria-label="Lengte"></div>
@@ -265,6 +269,7 @@
       <button id="b-back" class="ghost" aria-label="Terug">←</button>
       <div class="sb-info"><span id="sb-top"></span><b id="sb-sum"></b><span id="sb-sub"></span></div>
       <button id="b-ready" class="big hidden">Ik ben klaar</button>
+      <button id="b-next" class="big hidden">Verder ›</button>
       <button id="b-start" class="big">START</button>
     </div>
   </section>
