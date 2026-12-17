@@ -3122,3 +3122,38 @@ test('Foutvanger: korte regel met bestand en regel, en hooguit de laatste paar f
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.indexOf('js/fouten.js') > 0 && html.indexOf('js/fouten.js') < html.indexOf('js/main.js'));
 });
+
+test('WB-138: Verder en Eerste rit tekenen hun hoogteprofiel zonder extra canvas', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['sum-prof', 'h-prof']) {
+    const tag = html.match(new RegExp('<(\\w+) id="' + id + '"'))?.[1];
+    assert.equal(tag, 'svg', id);
+  }
+});
+
+test('WB-138: de baan en de renners gebruiken dezelfde hoogteschaal, ook op een vlak parcours', async () => {
+  const { hoogteprofiel } = await import('../js/hoogteprofiel.js');
+  const vlak = hoogteprofiel({ segs: [{ y1: 5 }, { y1: 5 }] }, 46);
+  assert.equal(vlak.y(5), 41);
+  assert.equal(vlak.paden.length, 1);
+  for (const d of TRACK_DEFS) {
+    const track = getTrack(d.id);
+    const { y, paden } = hoogteprofiel(track, 46);
+    assert.ok(paden.length > 0);
+    for (const s of track.segs) assert.ok(y(s.y1) >= 9 && y(s.y1) <= 41, d.id);
+    assert.ok(paden.every(p => !/NaN|Infinity/.test(p.d)));
+    assert.ok(paden.some(p => p.d.startsWith('M0,46V')));
+    assert.ok(paden.at(-1).d.endsWith(`H${track.n}V46Z`));
+  }
+});
+
+test('WB-138: het hoogteprofiel sluit kleurvlakken aan op de grens van elk segment', async () => {
+  const { hoogteprofiel } = await import('../js/hoogteprofiel.js');
+  const segs = [{ y1: 10 }, { y1: 16 }, { y1: 22, zone: 'sprint' }, { y1: 16, zone: 'climb', cobble: true }];
+  const { paden } = hoogteprofiel({ segs, theme: { sprint: '#ff3fa4' } }, 46);
+  assert.deepEqual(paden, [
+    { kleur: '#7a5cff', d: 'M0,46V41H1V25H2V46Z' },
+    { kleur: '#ff3fa4', d: 'M2,46V9H3V46Z' },
+    { kleur: '#c9631a', d: 'M3,46V25H4V46Z' },
+  ]);
+});
