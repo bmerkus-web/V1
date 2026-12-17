@@ -78,6 +78,8 @@ const renderBoard = (...a) => M.renderBoard(...a), renderRecords = (...a) => M.r
 const TEAM_DEFS = [{ name: 'Neon', color: '#ff3fa4' }, { name: 'Bliksem', color: '#22d3ff' }, { name: 'Lava', color: '#ff8a1c' }, { name: 'Kosmos', color: '#9b5cff' }];
 Object.assign(sel, { teams: store.teams || '0', teamOf: {}, teamNames: store.teamNames || TEAM_DEFS.map((t) => t.name), ttt: !!store.ttt, tttItems: store.tttItems || 'off', jury: store.jury !== false });
 Object.assign(sel, { wkLen: store.wkLen || 0, wkFoc: store.wkFoc || null, wk: store.wkSel || 'b-kennis', erg: store.wkErg ?? true, wkMode: store.wkMode || (store.wkZen ? 'zen' : 'ride'), wkObj: null });
+// Is er deze sessie al een modus gekozen? Zo niet, dan toont het keuzescherm eerst alleen de vier modi.
+let modeChosen = false;
 Object.assign(sel, { kt: store.kt || 'mix', ktLen: store.ktLen || 45, ktFoc: store.ktFoc || null, ktStep: 'pick', step: 'pick' });
 let rideNow = null; // de rit van nu, voor de anonieme telling: { kind, src, room, ended }
 let wk = null; // { w, bias, erg, log: [{t,p,tgt,hr,cad}], sec, bi, p3, chartAt }
@@ -864,15 +866,18 @@ function renderSetup() {
   const tr_ = sel.mode === 'training', wk_ = sel.mode === 'workout', kt_ = sel.mode === 'koers', race_ = !tr_ && !wk_ && !kt_;
   if (lobby) sel.wkMode = 'game'; // samen een workout = altijd de Game-modus
   // Twee stappen: eerst de modus en de baan (of het parcours), daarna de rest. Een gast ziet meteen de tweede stap.
-  const detail = isDetail();
+  const detail = isDetail(), only = !modeChosen && canEdit;
   const mname = { race: 'Blitz Race', training: 'Vrije rit', koers: 'Koerstraining', workout: 'Workout' }[sel.mode] || 'Blitz Race';
   $('setup-title').textContent = lobby ? `👥 Vriendenrace${detail ? ' · ' + mname : ''}` : detail ? mname : 'Wat ga je rijden?';
   for (const [id, on] of [['m-race', race_], ['m-training', tr_], ['m-koers', kt_], ['m-workout', wk_]]) {
-    $(id).classList.toggle('sel', on); $(id).setAttribute('aria-pressed', on); $(id).disabled = !canEdit;
+    $(id).classList.toggle('sel', on && !only); $(id).setAttribute('aria-pressed', on && !only); $(id).disabled = !canEdit;
     // op de telefoon staat de uitleg onder de kaarten
     if (on) $('mode-line').textContent = $(id).querySelector('.ml').textContent;
   }
-  $('mode-row').classList.toggle('hidden', detail); $('mode-line').classList.toggle('hidden', detail);
+  $('mode-row').classList.toggle('hidden', detail); $('mode-line').classList.toggle('hidden', detail || only);
+  // nieuwe sessie: eerst alleen de vier modi, de rest komt na een keuze
+  $('mode-row').classList.toggle('only', only);
+  $('s-setup').classList.toggle('mode-only', only);
   $('plan-box').classList.toggle('hidden', !tr_ || detail);
   renderSum(canEdit, (race_ || tr_) && detail);
   $('wk-box').classList.toggle('hidden', !wk_);
@@ -941,7 +946,8 @@ function renderSetup() {
   for (const id of ['o-laps', 'o-bots', 'o-diff', 'o-fair', 'o-rubber', 'o-jury']) $(id).disabled = !canEdit;
   $('o-ghost-l').classList.toggle('hidden', tr_); // een training heeft geen race-PR
   $('b-start').classList.toggle('hidden', !canEdit || ((race_ || tr_) && !detail));
-  $('b-next').classList.toggle('hidden', !canEdit || !(race_ || tr_) || detail);
+  $('b-next').classList.toggle('hidden', !canEdit || !(race_ || tr_) || detail || only);
+  if (only) $('b-start').classList.add('hidden');
   const leave = lobby && !(canEdit && detail);
   $('b-back').setAttribute('aria-label', leave ? 'Race verlaten' : 'Terug'); $('b-back').title = leave ? 'Race verlaten' : 'Terug';
   if (kt_) renderKoers(); // koerstraining: eerst kiezen, dan de briefing (met START)
@@ -968,7 +974,7 @@ function renderTracks(canEdit, race_) {
       b.onclick = () => {
         if (!open) { count(slug('slot', 'baan', d.id), '', true); showAccess('baan'); return; }
         sel.track = d.id; audio.prepare(d.music || d.id);
-        if (race_ && canEdit) { goStep('detail'); pushSettings(); } else pushSettings();
+        pushSettings();
       };
       g.querySelector('.tracks').appendChild(b);
       drawProfile(b.querySelector('canvas'), tr);
@@ -1052,6 +1058,7 @@ function renderBar() {
     else { top = `${host ? host.name : 'De organisator'} organiseert`; sum = short || sum; sub = room.me.ready ? 'Wacht tot de organisator start…' : `${ready} van ${room.players.length} klaar`; }
   }
   $('sb-top').textContent = top; $('sb-top').className = topCls; $('sb-top').classList.toggle('hidden', !top);
+  if (!modeChosen && (!room || room.isHost)) { sum = 'Kies wat je gaat rijden'; sub = ''; }
   $('sb-sum').textContent = sum; $('sb-sub').textContent = sub;
 }
 // ---------- ploegen ----------
@@ -1206,10 +1213,10 @@ $('t-add').onclick = () => {
   planOpen = sel.plan.length - 1;
   planChanged();
 };
-$('m-race').onclick = () => { sel.mode = 'race'; sel.step = 'pick'; pushSettings(); };
-$('m-koers').onclick = () => { if (locked('koers')) return; sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
-$('m-training').onclick = () => { sel.mode = 'training'; sel.step = 'pick'; pushSettings(); };
-$('m-workout').onclick = () => { if (locked('workout')) return; sel.mode = 'workout'; sel.wkStep = 'pick'; pushSettings(); };
+$('m-race').onclick = () => { modeChosen = true; sel.mode = 'race'; sel.step = 'pick'; pushSettings(); };
+$('m-koers').onclick = () => { if (locked('koers')) return; modeChosen = true; sel.mode = 'koers'; sel.ktStep = 'pick'; pushSettings(); };
+$('m-training').onclick = () => { modeChosen = true; sel.mode = 'training'; sel.step = 'pick'; pushSettings(); };
+$('m-workout').onclick = () => { if (locked('workout')) return; modeChosen = true; sel.mode = 'workout'; sel.wkStep = 'pick'; pushSettings(); };
 $('o-erg').onchange = (e) => { store.wkErg = e.target.checked; save(); };
 for (const id of ['o-assist-wk', 'o-assist-tr']) $(id).onchange = (e) => {
   if (id === 'o-assist-wk' && allWorkouts().find((x) => x.id === sel.wk)?.ramp) store.rampAssist = e.target.checked; // ramptest: eigen keuze, standaard aan
