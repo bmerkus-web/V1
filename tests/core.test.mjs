@@ -3079,3 +3079,11 @@ test('WB-132 de balk onderin staat in Safari niet onder de rand (sticky zonder n
   assert.doesNotMatch(rules, /bottom:\s*calc\(-/, 'negatieve bottom: Safari rekent sticky vanaf de rand, niet de padding');
   assert.doesNotMatch(rules, /margin[^;]*calc\(-1/, 'negatieve marge onder de balk');
 });
+
+test('Stuurhulp: zonder stuur standaard aan, tot je zelf kiest (nieuwe speler fietste in de berm)', async () => {
+  const { assistOn } = await import('../js/storage.js');
+  assert.equal(assistOn({ assist: false }, false), true, 'geen stuur, nooit gekozen: aan');
+  assert.equal(assistOn({ assist: false }, true), false, 'stuur gekoppeld, nooit gekozen: uit');
+  assert.equal(assistOn({ assist: false, assistSet: true }, false), false, 'zelf uitgezet blijft uit');
+  assert.equal(assistOn({ assist: true, assistSet: true }, true), true, 'zelf aangezet blijft aan');
+});

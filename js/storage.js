@@ -61,3 +61,5 @@ export const levelOf = (xp) => Math.floor(Math.sqrt(xp / 60)) + 1;
 // Titel bij je level (vanaf het genoemde level).
 const TITLES = [[1, 'Nieuweling'], [2, 'Hobbyrenner'], [3, 'Clubrenner'], [4, 'Knecht'], [5, 'Superknecht'], [7, 'Kopman'], [9, 'Blitzrenner'], [12, 'Legende']];
 export const titleOf = (lvl) => TITLES.filter(([l]) => lvl >= l).at(-1)[1];
+// Stuurhulp: zolang je niet zelf gekozen hebt, staat hij aan als je geen stuur hebt gekoppeld (alleen pijltjes of knoppen).
+export function assistOn(profile, hasWheel) { return profile.assistSet ? !!profile.assist : !hasWheel; }
