@@ -844,6 +844,8 @@ $('help-items').innerHTML = Object.values(ITEMS).map((i) => `<div>${i.icon} <b>$
 
 // ---------- race-instellingen / lobby ----------
 function drawProfile(cv, track, dots) {
+  const dbg = cv.id && cv.isConnected;
+  if (dbg) mark(`profiel ${cv.id} ${track.n} stukjes`);
   const c = cv.getContext('2d'), w = cv.width, h = cv.height;
   c.clearRect(0, 0, w, h);
   let lo = 1e9, hi = -1e9;
@@ -856,6 +858,7 @@ function drawProfile(cv, track, dots) {
     c.fillRect(x, Y(s.y1), w / track.n + 1, h);
   }
   if (dots) dots.Y = Y;
+  if (dbg) mark('profiel klaar');
 }
 
 // Weg of veldrit, en lengtes in km met een komma.
