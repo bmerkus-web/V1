@@ -70,6 +70,8 @@ h2.step { margin-top: 2px; }
 .mode.sel { border-color: var(--mc); box-shadow: 0 0 0 1px var(--mc), 0 0 22px color-mix(in srgb, var(--mc) 55%, transparent);
   background: linear-gradient(160deg, color-mix(in srgb, var(--mc) 42%, transparent), rgba(24, 12, 58, .92) 70%); }
 .mode-line { display: none; }
+/* nieuwe sessie: eerst alleen de modi */
+#s-setup.mode-only > :not(#setup-title):not(#mode-row):not(#setup-bar):not(#lobby-box) { display: none !important; }
 /* tweede stap: wat je gekozen hebt */
 .sumbox { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sum-main { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border-radius: 16px; background: var(--panel); border: 2px solid var(--line); }
@@ -138,11 +140,12 @@ h2.step { margin-top: 2px; }
 .pk.sel { border-color: var(--pink); background: rgba(255, 63, 164, .14); } .pk:disabled { opacity: .5; }
 .add { align-self: flex-start; border-style: dashed; color: var(--cyan); }
 /* de vaste balk onderin */
+/* de balk sluit aan op de onderrand: geen padding onder in #ui zolang het keuzescherm open is */
+#ui:has(> #s-setup:not(.hidden)) { padding-bottom: 0; }
 #s-setup { padding-bottom: 0; min-height: 100%; }
-.setup-bar { margin-top: auto !important; }
 #sum-back { min-height: 0; padding: 6px 12px; font-size: 14px; }
-.setup-bar { position: sticky; bottom: calc(-1 * max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px))); z-index: 5; display: flex; align-items: center; gap: 12px;
-  margin: 4px -16px calc(-1 * max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px))); padding: 12px 16px max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px)); background: rgba(14, 2, 38, .96); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
+.setup-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+  margin: auto -16px 0; padding: 12px 16px max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px)); background: rgba(14, 2, 38, .96); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
 .setup-bar .big { flex: none; min-width: 0; padding: 14px 30px; }
 #b-back { flex: none; width: 48px; height: 48px; padding: 0; font-size: 20px; }
 .sb-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -156,9 +159,12 @@ h2.step { margin-top: 2px; }
   .sum-main canvas { width: 96px; } .sum-main b { font-size: 17px; }
   .mode-line { display: block; }
   .cards2 button { padding: 10px 12px; } .cards2 button span { font-size: 12px; }
-  #tracks .tracks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  #tracks .track { padding: 8px; gap: 4px; } #tracks .track b { font-size: 13px; } #tracks .track canvas { height: 30px; }
-  #tracks .tmeta, #tracks .tdesc { display: none; } #tracks .track .pr { font-size: 11px; }
+  #tracks .tracks { grid-template-columns: 1fr; gap: 8px; }
+  #tracks .track { display: grid; grid-template-columns: minmax(0, 1fr) 112px; column-gap: 12px; row-gap: 2px; padding: 10px 12px; }
+  #tracks .track > * { grid-column: 1; } #tracks .track b { font-size: 16px; }
+  #tracks .track canvas { grid-column: 2; grid-row: 1 / span 4; align-self: center; height: 44px; }
+  #tracks .tmeta { font-size: 12px; font-weight: 700; } #tracks .tdesc { font-size: 12px; line-height: 1.35; } #tracks .track .pr { font-size: 12px; }
+  .modes.only .mode .ml { display: block; font-size: 12px; } .modes.only .mode { min-height: 190px; }
   .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .laps span { min-width: 58px; font-size: 13px; }
   .ptile b { font-size: 19px; }
