@@ -1,5 +1,6 @@
 // Watt Blitz – menu's, HUD en de hoofdlus.
 import { TRACK_DEFS, getTrack, registerTrack } from './track.js';
+import { hoogteprofiel } from './hoogteprofiel.js';
 import { JUMP_V } from './cx.js';
 import { Race, ITEMS, BOT_NAMES, juryWhat, raceKind } from './game.js';
 import { Renderer } from './render.js';
@@ -843,22 +844,17 @@ drawMute();
 $('help-items').innerHTML = Object.values(ITEMS).map((i) => `<div>${i.icon} <b>${i.name}</b> – ${i.hint}</div>`).join('');
 
 // ---------- race-instellingen / lobby ----------
-function drawProfile(cv, track, dots) {
-  const dbg = cv.id && cv.isConnected;
-  if (dbg) mark(`profiel ${cv.id} ${track.n} stukjes`);
-  const c = cv.getContext('2d'), w = cv.width, h = cv.height;
-  c.clearRect(0, 0, w, h);
-  let lo = 1e9, hi = -1e9;
-  for (const s of track.segs) { lo = Math.min(lo, s.y1); hi = Math.max(hi, s.y1); }
-  const span = Math.max(12, hi - lo);
-  const Y = (y) => h - 5 - ((y - lo) / span) * (h - 14);
-  for (let i = 0; i < track.n; i++) {
-    const s = track.segs[i], x = (i / track.n) * w;
-    c.fillStyle = s.zone === 'sprint' ? track.theme?.sprint || '#39ffb0' : s.zone === 'climb' ? (s.cobble ? '#c9631a' : '#ff7b1c') : s.cobble ? '#b8b0c8' : '#7a5cff';
-    c.fillRect(x, Y(s.y1), w / track.n + 1, h);
-  }
-  if (dots) dots.Y = Y;
+// Geen extra canvas opvragen bij Verder of de start van een rit (WB-138).
+function drawProfile(svg, track) {
+  const dbg = svg.id && svg.isConnected;
+  if (dbg) mark(`profiel ${svg.id} ${track.n} stukjes`);
+  const hoogte = +svg.getAttribute('height');
+  const { y, paden } = hoogteprofiel(track, hoogte);
+  svg.setAttribute('viewBox', `0 0 ${track.n} ${hoogte}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.innerHTML = paden.map(p => `<path fill="${esc(p.kleur)}" d="${p.d}"/>`).join('');
   if (dbg) mark('profiel klaar');
+  return (h) => y(h) / hoogte * 100;
 }
 
 // Weg of veldrit, en lengtes in km met een komma.
@@ -981,7 +977,7 @@ function renderTracks(canEdit, race_) {
       b.className = 'track' + (sel.track === d.id ? ' sel' : '') + (open ? '' : ' locked');
       b.disabled = !canEdit;
       const pr = race_ ? getTime(ns(), `${d.id}|race|${sel.laps}`) : null;
-      b.innerHTML = `<b>${open ? '' : '🔒 '}${d.name}</b><canvas width="300" height="54"></canvas><span class="tmeta">${kmTxt(tr.length)} km · ${Math.round(tr.climbTotal)} hm per ronde</span><span class="small tdesc">${d.desc}</span>${pr ? `<span class="pr">🏆 PR ${fmtTime(pr)}</span>` : ''}`;
+      b.innerHTML = `<b>${open ? '' : '🔒 '}${d.name}</b><svg height="54" aria-hidden="true"></svg><span class="tmeta">${kmTxt(tr.length)} km · ${Math.round(tr.climbTotal)} hm per ronde</span><span class="small tdesc">${d.desc}</span>${pr ? `<span class="pr">🏆 PR ${fmtTime(pr)}</span>` : ''}`;
       b.onclick = () => {
         if (!open) { count(slug('slot', 'baan', d.id), '', true); showAccess('baan'); return; }
         sel.track = d.id; audio.prepare(d.music || d.id);
@@ -989,7 +985,7 @@ function renderTracks(canEdit, race_) {
         if (race_ && canEdit) { goStep('detail'); pushSettings(); } else pushSettings();
       };
       g.querySelector('.tracks').appendChild(b);
-      drawProfile(b.querySelector('canvas'), tr);
+      drawProfile(b.querySelector('svg'), tr);
     }
     box.appendChild(g);
   }
@@ -1184,12 +1180,12 @@ function renderPlan(canEdit) {
   const stages = sel.plan.map((st, i) => {
     const d = TRACK_DEFS.find((x) => x.id === st.track) || TRACK_DEFS[0], t = getTrack(d.id), open = i === planOpen;
     const picker = open ? `<div class="picker">${TRACK_ORDER().map((o) => { const tr = getTrack(o.id), ok = trackOpen(LIMITS, o.id);
-      return `<button class="pk${o.id === d.id ? ' sel' : ''}" data-pick="${i}" data-track="${o.id}"${ok ? '' : ' disabled'}><span class="pk-h"><span class="pk-n"><b>${ok ? '' : '🔒 '}${o.name}</b>${tagOf(o.cx)}</span><small>${kmTxt(tr.length)} km<br>${Math.round(tr.climbTotal)} hm</small></span><canvas width="300" height="40" data-prof="${o.id}"></canvas></button>`; }).join('')}</div>` : '';
+      return `<button class="pk${o.id === d.id ? ' sel' : ''}" data-pick="${i}" data-track="${o.id}"${ok ? '' : ' disabled'}><span class="pk-h"><span class="pk-n"><b>${ok ? '' : '🔒 '}${o.name}</b>${tagOf(o.cx)}</span><small>${kmTxt(tr.length)} km<br>${Math.round(tr.climbTotal)} hm</small></span><svg height="40" aria-hidden="true" data-prof="${o.id}"></svg></button>`; }).join('')}</div>` : '';
     return `${i ? '<div class="portal">teleport</div>' : ''}<div class="stage${open ? ' open' : ''}"><div class="st-row"><button class="st-main" data-open="${i}" aria-expanded="${open}"${dis}><small>Etappe ${i + 1}</small><b>${d.name} <i class="chev">${open ? '▴' : '▾'}</i></b><span>${tagOf(d.cx)} ${kmTxt(t.length)} km · ${Math.round(t.climbTotal)} hm per ronde</span></button>`
       + `<div class="laps"><button data-less="${i}" aria-label="Minder rondes"${canEdit && st.laps > 1 ? '' : ' disabled'}>−</button><span>${st.laps} ronde${st.laps > 1 ? 's' : ''}</span><button data-more="${i}" aria-label="Meer rondes"${canEdit && st.laps < 5 ? '' : ' disabled'}>+</button><button data-del="${i}" aria-label="Etappe ${i + 1} verwijderen"${canEdit && sel.plan.length > 1 ? '' : ' disabled'}>✕</button></div></div>${picker}</div>`;
   }).join('');
   $('plan').innerHTML = extra('warm', 'Warming-up · 7 min', 'Rustig inrijden') + stages + extra('cool', 'Cooling-down · 7 min', 'Rustig uitrijden');
-  for (const cv of $('plan').querySelectorAll('canvas[data-prof]')) drawProfile(cv, getTrack(cv.dataset.prof));
+  for (const cv of $('plan').querySelectorAll('svg[data-prof]')) drawProfile(cv, getTrack(cv.dataset.prof));
   $('t-add').classList.toggle('hidden', !canEdit || sel.plan.length >= 8);
   const st = planStats(sel.plan, { watt: planWatt(), warm: sel.warm, cool: sel.cool }), hm = Math.round(st.hm);
   $('plan-tiles').innerHTML = [['Afstand', `${kmTxt(st.km * 1000)} km`, `${sel.plan.length} etappe${sel.plan.length > 1 ? 's' : ''}`, 'km'],
@@ -1520,7 +1516,7 @@ function wkHud() {
 // Zen: je ziet de weg niet, dus de renner stuurt zelf netjes over het midden.
 const getSteer = (dt) => (wk?.zen && race ? clamp(-race.me.x * 2.5, -1, 1) : clamp(input.steer(dt) + sterzo.steer + gyro.steer + remote.steer, -1, 1));
 
-let profDots = {};
+let profielTop;
 const PHONE = matchMedia('(max-height: 500px) and (orientation: landscape)'); // zelfde grens als in styles.css
 function startRace(cfg) {
   mark('startRace'); frameN = 0; rideShots = []; lobbyReady = false; rerenderResults = null;
@@ -1615,7 +1611,7 @@ function launch(cfg, carry) {
   // Training: de muziek van de volgende baan alvast klaarzetten, zodat hij na de teleport meteen wisselt.
   const nxt = training?.stages.slice(training.idx + 1).find((s) => s.track !== st.track);
   if (nxt) { const r = race; setTimeout(() => { if (race === r) audio.prepare(nxt.track); }, 10000); }
-  drawProfile($('h-prof'), track, profDots);
+  profielTop = drawProfile($('h-prof'), track);
   $('h-dots').innerHTML = '';
 }
 
@@ -2190,7 +2186,7 @@ function hud(dt) {
   list.forEach((x, i) => {
     const el = dots.children[i], f = mod(x.dist, r.L) / r.L;
     el.style.left = f * 100 + '%';
-    el.style.top = (profDots.Y(r.track.yAt(x.dist)) / 46) * 100 + '%';
+    el.style.top = profielTop(r.track.yAt(x.dist)) + '%';
     el.style.background = x.color;
     el.className = x === me ? 'me' : '';
     el.style.opacity = x.kind === 'ghost' ? 0.5 : 1;
