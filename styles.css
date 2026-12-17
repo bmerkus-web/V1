@@ -143,7 +143,7 @@ h2.step { margin-top: 2px; }
 #s-setup { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 .setup-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
   padding: 12px max(16px, calc((100% - 848px) / 2), env(safe-area-inset-right, 0px)) 6px max(16px, calc((100% - 848px) / 2), env(safe-area-inset-left, 0px));
-  background: #0e0226; border-top: 1px solid var(--line); }
+  background: #12032e; border-top: 1px solid var(--line); } /* dezelfde kleur als de strook die Safari onder de pagina tekent (theme-color) */
 /* alleen als app op het beginscherm: de balk loopt echt tot de onderrand, dus ruimte voor de thuisbalk (Safari op volledig scherm hoort hier niet bij) */
 @media (display-mode: standalone) { .setup-bar { padding-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 2px)); } }
 .setup-bar .big { flex: none; min-width: 0; padding: 14px 30px; }
