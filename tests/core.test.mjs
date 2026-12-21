@@ -3188,3 +3188,29 @@ test('WB-138: elke Club Blitz-stijl heeft een audiobestand', async () => {
     assert.ok(fs.statSync(file).size > 0, style);
   }
 });
+
+test('Remote stuur: verbinden probeert het een paar keer, en de melding gaat over je tablet of laptop (geen race of game)', async () => {
+  globalThis.location ??= { search: '' }; globalThis.window ??= globalThis;
+  const { RemoteCtl, rcError } = await import('../js/remote.js');
+  // Lukt het pas bij de derde poging (de tablet was net opnieuw aangemeld), dan is de telefoon gewoon verbonden.
+  const ctl = new RemoteCtl(null);
+  ctl.retryWait = 0;
+  let n = 0;
+  ctl._join = async () => { if (++n < 3) throw rcError('weg'); };
+  await ctl.connect('abcd', 'Bo');
+  ctl.stop();
+  assert.equal(n, 3);
+  // Lukt het steeds niet: een duidelijke melding, per soort fout, zonder 'game' of 'race' (dat leek op meedoen aan een race).
+  const ctl2 = new RemoteCtl(null);
+  ctl2.retryWait = 0;
+  let m = 0;
+  ctl2._join = async () => { m++; throw rcError('traag'); };
+  await assert.rejects(ctl2.connect('ABCD', 'Bo'), (e) => e.kind === 'traag' && !/game|race/i.test(e.message));
+  assert.equal(m, 3);
+  for (const k of ['weg', 'traag', 'net']) {
+    const e = rcError(k);
+    assert.equal(e.kind, k);
+    assert.match(e.message, /tablet of laptop/);
+    assert.doesNotMatch(e.message, /game|race/i);
+  }
+});

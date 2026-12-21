@@ -65,17 +65,38 @@ export class RemoteHost {
 }
 
 // ---------- op de telefoon ----------
+// Waarom verbinden niet lukte. weg: de code staat nergens open; traag: wel gevonden, maar de verbinding komt niet tot
+// stand; net: de verbindingsserver is niet bereikbaar. Bewust geen 'game' of 'race': dat leek op meedoen aan een race.
+const RC_ERR = {
+  weg: 'Geen tablet of laptop gevonden met deze code. Staat het koppelscherm daar nog open? Klopt de code?',
+  traag: 'Je tablet of laptop is gevonden, maar verbinden lukt niet. Zet beide op hetzelfde wifi-netwerk en probeer het opnieuw.',
+  net: 'Verbinden met je tablet of laptop lukt nu niet. Controleer je internet en probeer het opnieuw.',
+};
+export function rcError(kind, detail) {
+  const e = new Error(RC_ERR[kind] || RC_ERR.net);
+  e.kind = RC_ERR[kind] ? kind : 'net';
+  if (detail) e.detail = detail;
+  return e;
+}
+
 export class RemoteCtl {
   constructor(gyro) {
     this.gyro = gyro; this.code = null; this.t = null; this.on = false; this.useGyro = true;
     this.linked = false; this.lastState = -1e9; this.state = {};
     this.onstate = () => {}; this.onstatus = () => {}; this.onopen = () => {}; this.onsync = () => {}; this.onsyncno = () => {};
     this._timer = null; this._lastSent = { v: null, at: 0 };
+    this.tries = 3; this.retryWait = 1500; // de tablet kan net opnieuw aangemeld zijn: een paar keer proberen
   }
   get connected() { return this.linked && performance.now() - this.lastState < 4000; }
   async connect(code, name) {
     this.code = code.toUpperCase(); this.name = name; this.on = true;
-    await this._join();
+    for (let i = 1; ; i++) {
+      try { await this._join(); break; }
+      catch (e) {
+        if (i >= this.tries || !this.on) { this.on = false; this.t?.close(); this.t = null; throw e; }
+        await new Promise((r) => setTimeout(r, this.retryWait));
+      }
+    }
     clearInterval(this._timer);
     this._timer = setInterval(() => this._tick(), 33); // ~30x per seconde stuur doorgeven
   }
@@ -88,10 +109,10 @@ export class RemoteCtl {
         peer: () => {},
         data: (from, m) => this._data(m),
         gone: () => { this.linked = false; this.onstatus(); },
-        error: (msg) => { if (!done) { done = true; reject(new Error(/niet gevonden/.test(msg) ? 'Geen game gevonden met deze code' : msg)); } else { this.linked = false; this.onstatus(); } },
-        timeout: () => { if (!done) { done = true; reject(new Error('Geen game gevonden met deze code')); } },
+        error: (msg) => { if (!done) { done = true; reject(rcError(/niet gevonden/.test(msg) ? 'weg' : 'net', msg)); } else { this.linked = false; this.onstatus(); } },
+        timeout: () => { if (!done) { done = true; reject(rcError('traag')); } },
       };
-      openLink(this.code, false, cb).then((t) => { this.t = t; }, (e) => { if (!done) { done = true; reject(e); } });
+      openLink(this.code, false, cb).then((t) => { this.t = t; }, (e) => { if (!done) { done = true; reject(rcError('net', e?.message)); } });
     });
   }
   // Berichten van de game: stand (power-up, versnelling), en het antwoord op samenvoegen.
