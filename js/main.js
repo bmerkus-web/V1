@@ -498,7 +498,9 @@ $('rc-go').onclick = async () => {
   // Eerst de bewegingssensor (een iPhone vraagt toestemming, en dat moet direct na de tik).
   if (!gyro.on) { try { await gyro.start(); } catch (e) { note = ' Sturen werkt niet (' + errText(e) + '); de knoppen wel.'; rc.useGyro = false; } }
   $('rc-msg').textContent = 'Verbinden…';
-  try { await rc.connect(code, P.name); } catch (e) { $('rc-msg').textContent = errText(e); return; }
+  try { await rc.connect(code, P.name); }
+  catch (e) { $('rc-msg').textContent = errText(e); count(slug('remote', 'fout', e.kind || 'net'), '', true); return; }
+  count('/remote/telefoon-verbonden', '', true);
   gyro.calibrate();
   $('rc').classList.remove('hidden');
   navigator.wakeLock?.request('screen').then((w) => { rcWake = w; }).catch(() => {});
