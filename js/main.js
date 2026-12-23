@@ -239,7 +239,7 @@ function devStatus() {
   // Menu: de apparaten als statuslampjes (tik = naar het koppelscherm).
   const chip = (on, t) => `<span class="${on ? 'on' : ''}">${t}</span>`;
   const rs = remote.connected && remote.steering, pd = pads.some((p) => p.connected);
-  $('hm-status').innerHTML = chip(trainer.connected, trainer.connected ? '🚴 Trainer ✓' : trainer.device ? '🚴 Zoeken…' : '🚴 Demo')
+  $('hm-status').innerHTML = $('setup-devs').innerHTML = chip(trainer.connected, trainer.connected ? '🚴 Trainer ✓' : trainer.device ? '🚴 Zoeken…' : '🚴 Demo')
     + chip(rs || sterzo.connected || gyro.on || pd, rs ? '🎮 Telefoon ✓' : sterzo.connected ? '🎮 Sterzo ✓' : gyro.on ? '🎮 Telefoon ✓' : pd ? '🎮 Knoppen ✓' : '🎮 Toetsen')
     + chip(hrm.connected, hrm.connected ? '❤️ ✓' : '❤️ –');
   // Met een Sterzo of Zwift-knoppen zijn de stuurknoppen op het scherm niet nodig.
@@ -323,6 +323,23 @@ $('b-dev-next').onclick = () => { if (P.onboarded) homeStep('menu'); else firstN
 $('b-dev-skip').onclick = () => firstNext('dev');
 $('p-more').onclick = () => $('s-home').classList.add('more');
 $('hm-status').onclick = () => homeStep('dev');
+// WB-140: koppelen vanuit elk scherm. Het koppelblok gaat als venster over het huidige scherm; Klaar zet het terug
+// in het menu, en je blijft waar je was. Vanuit het pauzemenu: dat gaat even weg (de race blijft stil) en komt terug.
+function openDevices() {
+  audio.unlock();
+  if (race) hideOverlay();
+  $('ds-slot').appendChild($('dev-body'));
+  $('dev-sheet').classList.remove('hidden');
+  devStatus();
+}
+function closeDevices() {
+  $('home-dev').insertBefore($('dev-body'), $('b-dev-next').parentElement);
+  $('dev-sheet').classList.add('hidden');
+  if (race && race.state !== 'done') togglePause();
+}
+$('setup-devs').onclick = openDevices;
+$('ds-done').onclick = closeDevices;
+$('dev-sheet').onclick = (e) => { if (e.target === $('dev-sheet')) closeDevices(); };
 // Koppelscherm: laat live zien dat het werkt (watt en cadans, hartslag, een stuurbolletje).
 setInterval(() => {
   if ($('s-home').classList.contains('hidden') || homeAt !== 'dev') return;
@@ -1798,9 +1815,10 @@ function togglePause() {
     ${room ? '' : '<button class="ghost" id="ov-restart">Opnieuw</button>'}
     ${race.timed && (race.mode === 'cool' || race.mode === 'warm') && (race.mode === 'cool' || !room) ? `<button class="ghost" id="ov-skip">${race.mode === 'warm' ? 'Warming-up' : 'Cooling-down'} overslaan</button>` : ''}
     ${wk && !wk.koers ? `${room ? '' : '<button class="ghost" id="ov-wkskip">⏭ Blok overslaan</button>'}<button class="ghost" id="ov-erg">ERG ${wk.erg ? 'uitzetten' : 'aanzetten'}</button><button class="ghost" id="ov-easy">−5%</button><button class="ghost" id="ov-hard">+5%</button>` : ''}
-    ${sterzo.connected || gyro.on ? '<button class="ghost" id="ov-center">🎯 Stuur recht zetten</button>' : ''}${!room && trainer.connected && trainer.canSpinDown ? '<button class="ghost" id="ov-spin">🔧 Kalibreren</button>' : ''}<button class="ghost" id="ov-quit">Stoppen</button></div><div class="menu">${canSave(race) ? SAVE_BTN : ''}${race.stats.secs.length > 5 ? SHOT_BTN : ''}</div>`);
+    ${sterzo.connected || gyro.on ? '<button class="ghost" id="ov-center">🎯 Stuur recht zetten</button>' : ''}${!room && trainer.connected && trainer.canSpinDown ? '<button class="ghost" id="ov-spin">🔧 Kalibreren</button>' : ''}<button class="ghost" id="ov-dev">🔌 Apparaten</button><button class="ghost" id="ov-quit">Stoppen</button></div><div class="menu">${canSave(race) ? SAVE_BTN : ''}${race.stats.secs.length > 5 ? SHOT_BTN : ''}</div>`);
   wireSave(race);
   $('ov-resume').onclick = () => { paused = false; hideOverlay(); };
+  $('ov-dev').onclick = openDevices;
   if ($('ov-spin')) $('ov-spin').onclick = showSpinDown;
   if ($('ov-center')) $('ov-center').onclick = () => { centerSteer(); paused = false; hideOverlay(); };
   if (!room) $('ov-restart').onclick = () => startRace({ ...lastCfg, seed: (Math.random() * 1e9) | 0 });

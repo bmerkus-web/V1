@@ -886,3 +886,15 @@ body.ed-lsrf .ed-badge img { box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 143,
 .channels { margin: 4px 0 10px; padding-left: 1.6em; font-size: 14px; line-height: 1.5; }
 .channels small { color: var(--dim); }
 .channels li.now { color: var(--cyan); }
+
+/* ---------- apparaten koppelen vanuit elk scherm (WB-140) ---------- */
+#dev-body { display: contents; }
+#dev-sheet { position: fixed; inset: 0; background: rgba(8, 2, 24, .82); display: flex; justify-content: center; align-items: flex-start; padding: max(14px, env(safe-area-inset-top)) 14px 14px; overflow-y: auto; }
+#dev-sheet > .card { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 14px; }
+#ds-slot > #dev-body { display: flex; flex-direction: column; gap: 14px; }
+.ds-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ds-top h2 { margin: 0; }
+.ds-top .big { flex: 0 0 auto; width: auto; padding: 10px 22px; font-size: 18px; }
+.setup-top .dev-chips { margin-left: auto; justify-content: flex-end; }
+.dev-chips span { font-size: 13px; padding: 4px 10px; }
+@media (max-width: 600px) { .setup-top .dev-chips { margin-left: 0; width: 100%; justify-content: flex-start; } }
