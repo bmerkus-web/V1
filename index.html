@@ -51,6 +51,8 @@
     <div id="home-dev" class="home-step hidden">
       <div class="steps" id="dev-steps"><i class="done"></i><i class="on"></i><i></i></div>
       <h2 class="step-h" id="dev-h">Koppel je spullen</h2>
+    <!-- het koppelblok; vanuit andere schermen opent het als venster (#dev-sheet, WB-140) -->
+    <div id="dev-body">
     <div id="ios-note" class="note hidden">📱 <span>Trainer, stuur of hartslagmeter koppelen op een iPhone of iPad? Dat kan alleen in de gratis app <a href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Bluefy</a>: installeer hem en open deze pagina daarin. Hier kun je meteen spelen in demo-modus.</span><button id="b-ioslink" class="ghost">Link kopiëren</button></div>
       <div class="devs">
         <div class="card dev-card"><h2>🚴 Trainer</h2>
@@ -81,6 +83,7 @@
       </div>
       <p class="small" id="ble-note">Zonder trainer speel je in demo-modus: ↑ = trappen, Shift = sprint, ←/→ = sturen.</p>
       <div class="menu dev-diag"><button id="b-diag" class="ghost">🩺 Diagnose verbindingen</button></div>
+    </div>
       <div class="menu"><button id="b-dev-skip" class="ghost first-only">Geen trainer? Overslaan en spelen in demo-modus</button><button id="b-dev-next" class="big">Verder ›</button></div>
     </div>
     <!-- eerste keer op een tablet of laptop: je telefoon als stuur (WB-125) -->
@@ -152,7 +155,7 @@
   </section>
 
   <section id="s-setup" class="screen hidden">
-    <div class="setup-top"><button id="b-back" class="ghost">‹ Menu</button><h2 id="setup-title" class="step">Wat ga je rijden?</h2></div>
+    <div class="setup-top"><button id="b-back" class="ghost">‹ Menu</button><h2 id="setup-title" class="step">Wat ga je rijden?</h2><div class="hm-status dev-chips" id="setup-devs" role="button" aria-label="Apparaten koppelen"></div></div>
     <div id="lobby-box" class="card hidden">
       <div class="row"><span>Racecode</span><b id="room-code" class="code"></b><button id="b-copy" class="ghost">📣 Vrienden uitnodigen</button></div>
       <div id="players" class="players"></div>
@@ -471,6 +474,8 @@
 
 <div id="rotate"><div class="rot-i">📱</div><b>Draai je telefoon een kwartslag</b><span>Watt Blitz speel je liggend. Alleen een Zen-workout kan ook rechtop.</span></div>
 
+<!-- apparaten koppelen vanuit elk scherm, onder de overlays (QR-code, diagnose) (WB-140) -->
+<div id="dev-sheet" class="hidden"><div class="card"><div class="ds-top"><h2>🔌 Apparaten</h2><button class="big" id="ds-done">Klaar ✓</button></div><div id="ds-slot"></div></div></div>
 <div id="overlay" class="hidden"><div class="card" id="overlay-card"></div></div>
 <div id="toast" class="hidden"></div>
 

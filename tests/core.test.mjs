@@ -3214,3 +3214,17 @@ test('Remote stuur: verbinden probeert het een paar keer, en de melding gaat ove
     assert.doesNotMatch(e.message, /game|race/i);
   }
 });
+
+test('WB-140: apparaten koppelen kan ook vanuit het keuzescherm en het pauzemenu, als venster', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const top = html.slice(html.indexOf('class="setup-top"'), html.indexOf('id="lobby-box"'));
+  assert.match(top, /id="setup-devs"/, 'chips bovenin het keuzescherm');
+  assert.match(html, /id="dev-sheet"/);
+  assert.ok(html.indexOf('id="dev-sheet"') < html.indexOf('id="overlay"'), 'QR-code en diagnose (overlay) komen boven het venster');
+  const body = html.slice(html.indexOf('id="dev-body"'), html.indexOf('id="b-dev-skip"'));
+  for (const id of ['b-trainer', 'b-hr', 'b-remote', 'b-diag']) assert.ok(body.includes(`id="${id}"`), id + ' zit in het koppelblok');
+  assert.match(main, /id="ov-dev"/, 'knop in het pauzemenu');
+  assert.match(main, /\$\('setup-devs'\)\.onclick = openDevices/);
+  assert.match(main, /\$\('ov-dev'\)\.onclick = openDevices/);
+});
