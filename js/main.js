@@ -30,6 +30,7 @@ import { shareMsg, share } from './share.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
 import { effWatt, planStats, suggestPlan } from './vrijerit.js';
 import { fmtGap, timeCells, recordBadges } from './uitslag.js';
+import { devPill } from './devpill.js';
 import { firstSteps, nextStep, firstRide, FIRST_RIDE, koppelUrl, TRY_CHECKS, trySteer, tryDone } from './eerste.js';
 import { buildTcx, tcxFilename } from './export.js';
 import { grab, compose } from './shot.js';
@@ -239,9 +240,13 @@ function devStatus() {
   // Menu: de apparaten als statuslampjes (tik = naar het koppelscherm).
   const chip = (on, t) => `<span class="${on ? 'on' : ''}">${t}</span>`;
   const rs = remote.connected && remote.steering, pd = pads.some((p) => p.connected);
-  $('hm-status').innerHTML = $('setup-devs').innerHTML = chip(trainer.connected, trainer.connected ? '🚴 Trainer ✓' : trainer.device ? '🚴 Zoeken…' : '🚴 Demo')
+  $('hm-status').innerHTML = chip(trainer.connected, trainer.connected ? '🚴 Trainer ✓' : trainer.device ? '🚴 Zoeken…' : '🚴 Demo')
     + chip(rs || sterzo.connected || gyro.on || pd, rs ? '🎮 Telefoon ✓' : sterzo.connected ? '🎮 Sterzo ✓' : gyro.on ? '🎮 Telefoon ✓' : pd ? '🎮 Knoppen ✓' : '🎮 Toetsen')
     + chip(hrm.connected, hrm.connected ? '❤️ ✓' : '❤️ –');
+  // Keuzescherm: één statusknop (zie devpill.js).
+  const pill = devPill({ trainer: trainer.connected, seeking: !trainer.connected && !!trainer.device, hr: hrm.connected,
+    steer: rs || gyro.on ? 'Telefoon' : sterzo.connected ? 'Sterzo' : pd ? 'Knoppen' : '' });
+  $('setup-devs').innerHTML = pill.html; $('setup-devs').className = 'dev-pill ' + pill.cls;
   // Met een Sterzo of Zwift-knoppen zijn de stuurknoppen op het scherm niet nodig.
   const ownSteer = sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((p) => p.connected);
   $('t-left').classList.toggle('on', !ownSteer); $('t-right').classList.toggle('on', !ownSteer);

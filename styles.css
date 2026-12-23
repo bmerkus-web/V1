@@ -148,8 +148,18 @@ h2.step { margin-top: 2px; }
 @media (display-mode: standalone) { .setup-bar { padding-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 2px)); } }
 .setup-bar .big { flex: none; min-width: 0; padding: 14px 30px; }
 /* terug staat altijd bovenaan; de eigen terugknoppen van workout en koers zijn daarmee overbodig */
-.setup-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-#b-back { min-height: 0; padding: 6px 12px; font-size: 14px; }
+.setup-top { display: flex; flex-direction: column; gap: 10px; }
+/* twee lagen: terug en apparaten op één regel, daaronder de titel als kop van het scherm */
+.st-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.navback { background: none; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--dim); }
+.navback:hover { color: var(--text); }
+.setup-h { margin: 0; font-size: 32px; font-weight: 900; font-style: italic; line-height: 1.05; }
+.dev-pill { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.dev-pill.demo { border: 1px solid rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .08); }
+.dev-pill.ok { border: 1px solid rgba(57, 255, 176, .5); background: rgba(57, 255, 176, .06); }
+.dev-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
+.dev-pill .on { color: var(--green); }
+.dev-pill.demo .go { color: var(--gold); } .dev-pill.ok .go { color: var(--dim); }
 .row:has(> #wk-back), .row:has(> #kt-back) { display: none !important; }
 .sb-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sb-info b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -895,6 +905,3 @@ body.ed-lsrf .ed-badge img { box-shadow: 0 0 0 3px #111, 0 0 22px rgba(255, 143,
 .ds-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ds-top h2 { margin: 0; }
 .ds-top .big { flex: 0 0 auto; width: auto; padding: 10px 22px; font-size: 18px; }
-.setup-top .dev-chips { margin-left: auto; justify-content: flex-end; }
-.dev-chips span { font-size: 13px; padding: 4px 10px; }
-@media (max-width: 600px) { .setup-top .dev-chips { margin-left: 0; width: 100%; justify-content: flex-start; } }

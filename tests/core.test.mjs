@@ -3228,3 +3228,25 @@ test('WB-140: apparaten koppelen kan ook vanuit het keuzescherm en het pauzemenu
   assert.match(main, /\$\('setup-devs'\)\.onclick = openDevices/);
   assert.match(main, /\$\('ov-dev'\)\.onclick = openDevices/);
 });
+
+test('Kop van het keuzescherm in twee lagen: terug en apparaten op één regel, daaronder de titel groot', async () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const top = html.slice(html.indexOf('class="setup-top"'), html.indexOf('id="lobby-box"'));
+  const nav = top.slice(top.indexOf('class="st-nav"'), top.indexOf('id="setup-title"'));
+  assert.match(nav, /id="b-back"/);
+  assert.match(nav, /<button[^>]*id="setup-devs"/, 'apparaten als één knop naast terug');
+  assert.match(top, /<h1 id="setup-title" class="setup-h"/, 'de titel is de kop van het scherm');
+  const { devPill } = await import('../js/devpill.js');
+  // Zonder trainer: demo-modus en koppelen; wat wel verbonden is, staat er groen bij.
+  const demo = devPill({ trainer: false, steer: '', hr: false });
+  assert.equal(demo.cls, 'demo');
+  assert.match(demo.html, /Demo-modus/); assert.match(demo.html, /Koppelen/);
+  const half = devPill({ trainer: false, steer: 'Telefoon', hr: false });
+  assert.match(half.html, /class="on"[^<]*Telefoon/);
+  // Met trainer: groen, met wat er verbonden is.
+  const ok = devPill({ trainer: true, steer: 'Telefoon', hr: true });
+  assert.equal(ok.cls, 'ok');
+  assert.match(ok.html, /Trainer/); assert.match(ok.html, /Telefoon/); assert.doesNotMatch(ok.html, /Demo|Koppelen/);
+  const seek = devPill({ trainer: false, seeking: true, steer: '', hr: false });
+  assert.match(seek.html, /Zoeken/);
+});
