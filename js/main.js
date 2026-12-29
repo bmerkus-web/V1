@@ -247,6 +247,8 @@ function devStatus() {
   const pill = devPill({ trainer: trainer.connected, seeking: !trainer.connected && !!trainer.device, hr: hrm.connected,
     steer: rs || gyro.on ? 'Telefoon' : sterzo.connected ? 'Sterzo' : pd ? 'Knoppen' : '' });
   $('setup-devs').innerHTML = pill.html; $('setup-devs').className = 'dev-pill ' + pill.cls;
+  // Spelscherm: recht zetten kan alleen met een stuur dat een hoek meet (bewegingssensor of Sterzo).
+  $('h-center').classList.toggle('hidden', !(sterzo.connected || gyro.on));
   // Met een Sterzo of Zwift-knoppen zijn de stuurknoppen op het scherm niet nodig.
   const ownSteer = sterzo.connected || gyro.on || (remote.connected && remote.steering) || pads.some((p) => p.connected);
   $('t-left').classList.toggle('on', !ownSteer); $('t-right').classList.toggle('on', !ownSteer);
@@ -2328,6 +2330,8 @@ $('h-item').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touc
 $('h-item').addEventListener('click', (e) => { if (e.detail === 0) input.trigger('item'); });
 for (const [id, act] of [['h-elbow', 'elbow'], ['h-hop', 'hop']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); input.trigger(act); const el = $(id); el.classList.add('tap'); setTimeout(() => el.classList.remove('tap'), 140); });
 $('h-menu').onclick = () => togglePause();
+// Stuur recht zetten midden in de rit: op pointerdown (komt ook door met een vinger op TRAP), met een tikje als bevestiging.
+$('h-center').addEventListener('pointerdown', (e) => { e.preventDefault(); input.trigger('center'); audio.sfx('tick'); const el = $('h-center'); el.classList.add('tap'); setTimeout(() => el.classList.remove('tap'), 140); });
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
 

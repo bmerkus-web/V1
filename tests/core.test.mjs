@@ -3264,3 +3264,12 @@ test('Remote stuur: bij een mislukte verbinding een korte samenvatting van wat W
   assert.equal(iceSummary('checking', [{ type: 'local-candidate', candidateType: 'relay' }]), 'ice-checking/hier-relay/daar-geen/relay');
   assert.equal(iceSummary(undefined, []), 'ice-onbekend/hier-geen/daar-geen/geen-relay');
 });
+
+test('Sturen met de bewegingssensor of een Sterzo: een knop in beeld om het stuur recht te zetten', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const btns = html.slice(html.indexOf('class="h-btns"'), html.indexOf('</div>', html.indexOf('class="h-btns"')));
+  assert.match(btns, /<button id="h-center"[^>]*class="hidden"[^>]*aria-label="Stuur recht zetten"/);
+  assert.match(main, /\$\('h-center'\)\.classList\.toggle\('hidden', !\(sterzo\.connected \|\| gyro\.on\)\)/, 'alleen met een stuur dat je recht kunt zetten');
+  assert.match(main, /\$\('h-center'\)\.addEventListener\('pointerdown'/);
+});

@@ -612,6 +612,9 @@ body.touchy .h-acts button { width: clamp(64px, 14vh, 96px); height: clamp(64px,
   #hud.workout #wk-l { top: 44px; }
 }
 .h-btns > #h-menu, .h-btns > #h-fs, .h-btns > #h-music, .h-btns > #h-mute { position: static; margin: 0; left: auto; right: auto; top: auto; }
+/* stuur recht zetten (alleen met bewegingssensor of Sterzo) */
+.h-btns > #h-center { pointer-events: auto; background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .3); padding: 6px 10px; border-radius: 10px; font-size: 16px; }
+.h-btns > #h-center.tap { background: rgba(125, 249, 255, .4); }
 /* zen: alleen de knoppen blijven van de linkerkolom, linksboven; het blok schuift eronder */
 #hud.zen > div.h-tl:not(#wk):not(#h-count) { display: block !important; } #hud.zen .h-tl > :not(.h-btns) { display: none !important; }
 #hud.zen #wk-l { top: calc(max(10px, env(safe-area-inset-top)) + 48px); }
