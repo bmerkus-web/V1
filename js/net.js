@@ -53,9 +53,25 @@ function bcTransport(code, isHost, cb) {
   };
 }
 
+// Verbindingsroutes voor WebRTC. STUN: je publieke adres; TURN: een tussenstation voor netwerken die geen directe
+// verbinding toelaten (zoals de gratis servers van PeerJS, die hun standaard zijn).
+const ICE = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+];
+// Korte samenvatting van een mislukte verbinding: ICE-toestand, welke routes dit apparaat (hier) en het andere (daar)
+// vond, en of er een tussenstation (relay) bij was. stats = de rijen van RTCPeerConnection.getStats().
+export function iceSummary(state, stats) {
+  const kinds = (t) => [...new Set(stats.filter((r) => r.type === t && r.candidateType).map((r) => r.candidateType))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const here = kinds('local-candidate'), there = kinds('remote-candidate');
+  return `ice-${state || 'onbekend'}/hier-${here.join('-') || 'geen'}/daar-${there.join('-') || 'geen'}/${here.includes('relay') ? 'relay' : 'geen-relay'}`;
+}
+const ORDER = ['host', 'srflx', 'prflx', 'relay'];
+
 async function peerTransport(code, isHost, cb) {
   await loadPeerJS();
-  const peer = isHost ? new window.Peer(PREFIX + code) : new window.Peer();
+  const opts = { config: { iceServers: ICE, sdpSemantics: 'unified-plan' } };
+  const peer = isHost ? new window.Peer(PREFIX + code, opts) : new window.Peer(opts);
   const conns = new Map();
   let closed = false;
   const wire = (conn) => {
@@ -76,7 +92,13 @@ async function peerTransport(code, isHost, cb) {
       conns.set('host', conn);
       conn.on('open', () => cb.open());
       wire(conn);
-      setTimeout(() => { if (!conn.open) cb.timeout?.(); }, 12000);
+      setTimeout(async () => {
+        if (conn.open) return;
+        // Waarom lukte het niet? Kort meten voor de melding en de statistieken.
+        let why = '';
+        try { const pc = conn.peerConnection; const rows = []; (await pc.getStats()).forEach((r) => rows.push(r)); why = iceSummary(pc.iceConnectionState, rows); } catch { /* geen meting */ }
+        if (!conn.open) cb.timeout?.(why);
+      }, 12000);
     }
   });
   if (isHost) peer.on('connection', (conn) => {

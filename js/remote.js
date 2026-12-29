@@ -110,7 +110,7 @@ export class RemoteCtl {
         data: (from, m) => this._data(m),
         gone: () => { this.linked = false; this.onstatus(); },
         error: (msg) => { if (!done) { done = true; reject(rcError(/niet gevonden/.test(msg) ? 'weg' : 'net', msg)); } else { this.linked = false; this.onstatus(); } },
-        timeout: () => { if (!done) { done = true; reject(rcError('traag')); } },
+        timeout: (why) => { if (!done) { done = true; reject(rcError('traag', why)); } },
       };
       openLink(this.code, false, cb).then((t) => { this.t = t; }, (e) => { if (!done) { done = true; reject(rcError('net', e?.message)); } });
     });
