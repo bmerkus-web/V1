@@ -3250,3 +3250,17 @@ test('Kop van het keuzescherm in twee lagen: terug en apparaten op één regel, 
   const seek = devPill({ trainer: false, seeking: true, steer: '', hr: false });
   assert.match(seek.html, /Zoeken/);
 });
+
+test('Remote stuur: bij een mislukte verbinding een korte samenvatting van wat WebRTC probeerde (voor de statistieken)', async () => {
+  globalThis.location ??= { search: '' }; globalThis.window ??= globalThis;
+  const { iceSummary } = await import('../js/net.js');
+  const stats = [
+    { type: 'local-candidate', candidateType: 'host' }, { type: 'local-candidate', candidateType: 'srflx' },
+    { type: 'remote-candidate', candidateType: 'host' },
+    { type: 'candidate-pair', state: 'failed' },
+  ];
+  assert.equal(iceSummary('failed', stats), 'ice-failed/hier-host-srflx/daar-host/geen-relay');
+  // Een tussenstation (TURN) gevonden: dat staat er dan bij.
+  assert.equal(iceSummary('checking', [{ type: 'local-candidate', candidateType: 'relay' }]), 'ice-checking/hier-relay/daar-geen/relay');
+  assert.equal(iceSummary(undefined, []), 'ice-onbekend/hier-geen/daar-geen/geen-relay');
+});
