@@ -3317,3 +3317,19 @@ test('WB-141: het eigen tussenstation staat ingevuld, ook via poort 443 en versl
   assert.ok(iceServers().flatMap((s) => s.urls).length <= 5);
   assert.doesNotMatch(fs.readFileSync(new URL('../js/net.js', import.meta.url), 'utf8'), /secretKey=/);
 });
+
+test('WB-141: een geweigerde tegoedmeting zegt wat er mis kan zijn, zonder de sleutel te tonen; spaties tellen niet mee', async () => {
+  const { meet } = await import('../tools/turn-tegoed.mjs');
+  let url = '';
+  const weigert = async (u) => { url = u; return { ok: false, status: 401, text: async () => '{"message":"Invalid API Key abc123geheim"}' }; };
+  await assert.rejects(meet(' mijnapp\n', ' abc123geheim \n', weigert), (e) => {
+    assert.match(e.message, /401/); assert.match(e.message, /12 tekens/); assert.match(e.message, /Developers/);
+    assert.match(e.message, /Invalid API Key/); assert.doesNotMatch(e.message, /abc123geheim/);
+    return true;
+  });
+  assert.equal(url, 'https://mijnapp.metered.live/api/v1/turn/current_usage?secretKey=abc123geheim');
+  // Het hele adres ingevuld in plaats van alleen de naam: ook goed.
+  await assert.rejects(meet('https://mijnapp.metered.live/', 'x', weigert));
+  assert.match(url, /^https:\/\/mijnapp\.metered\.live\/api/);
+  await assert.rejects(meet('evil.com', 'x', weigert), /METERED_APP/);
+});
