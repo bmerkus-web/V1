@@ -16,7 +16,9 @@ export function canCount(loc, nav = {}, hosted = false, eigen = false) {
 
 // Eigen apparaten niet meetellen: ?tel=uit onthoudt dat in deze browser, ?tel=aan zet het terug.
 export function ownDevice(search, storage) {
-  const keus = new URLSearchParams(search || '').get('tel');
+  const q = new URLSearchParams(search || '');
+  // Via de landingspagina zit de keuze in ?next=.
+  const keus = q.get('tel') || new URLSearchParams((q.get('next') || '').split('#')[0]).get('tel');
   const gewijzigd = keus === 'uit' || keus === 'aan';
   let uit = keus === 'uit';
   try {
