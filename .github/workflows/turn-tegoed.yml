@@ -1,0 +1,35 @@
+# Dagelijks het tegoed van het tussenstation (Metered) meten (WB-141).
+# Zet turn.json op de branch turn-tegoed (voor het dashboard). Bij 70% of meer faalt de run: GitHub mailt dan.
+name: Tegoed tussenstation
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  meet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Meten
+        env:
+          METERED_APP: ${{ secrets.METERED_APP }}
+          METERED_SECRET: ${{ secrets.METERED_SECRET }}
+        run: node tools/turn-tegoed.mjs "$RUNNER_TEMP/turn.json"
+      - name: Bewaren en waarschuwen
+        run: |
+          f="$RUNNER_TEMP/turn.json"
+          [ -f "$f" ] || exit 0
+          p=$(node -p "require('$f').procent")
+          if git fetch -q --depth=1 origin turn-tegoed 2>/dev/null; then
+            git checkout -q -B turn-tegoed FETCH_HEAD
+          else
+            git checkout -q --orphan turn-tegoed
+            git rm -rfq .
+          fi
+          cp "$f" turn.json
+          git add turn.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Tegoed tussenstation"
+          git push -q origin turn-tegoed
+          if [ "$p" -ge 70 ]; then echo "::error::Tussenstation: $p% van het tegoed verbruikt"; exit 1; fi

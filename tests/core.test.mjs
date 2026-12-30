@@ -3273,3 +3273,35 @@ test('Sturen met de bewegingssensor of een Sterzo: een knop in beeld om het stuu
   assert.match(main, /\$\('h-center'\)\.classList\.toggle\('hidden', !\(sterzo\.connected \|\| gyro\.on\)\)/, 'alleen met een stuur dat je recht kunt zetten');
   assert.match(main, /\$\('h-center'\)\.addEventListener\('pointerdown'/);
 });
+
+test('WB-141: eigen tussenstation gaat voor dat van PeerJS; de gebruikte route wordt geteld', async () => {
+  globalThis.location ??= { search: '' }; globalThis.window ??= globalThis;
+  const { iceServers, routeOf, OWN_TURN } = await import('../js/net.js');
+  const own = { urls: ['turn:relay.voorbeeld:443'], username: 'u', credential: 'c' };
+  assert.ok(iceServers([own]).includes(own));
+  assert.doesNotMatch(JSON.stringify(iceServers([own])), /peerjs/);
+  assert.match(JSON.stringify(iceServers([])), /turn\.peerjs\.com/);
+  assert.ok(Array.isArray(OWN_TURN));
+  const rows = (type) => [{ type: 'transport', selectedCandidatePairId: 'p' }, { id: 'p', type: 'candidate-pair', localCandidateId: 'l', remoteCandidateId: 'r' },
+    { id: 'l', type: 'local-candidate', candidateType: type }, { id: 'r', type: 'remote-candidate', candidateType: 'host' }];
+  assert.equal(routeOf(rows('relay')), 'relay');
+  assert.equal(routeOf(rows('host')), 'direct');
+  assert.equal(routeOf([]), '');
+});
+
+test('WB-141: tegoed van het tussenstation: percentage, waarschuwing en kaart op het dashboard', async () => {
+  const { summarize } = await import('../tools/turn-tegoed.mjs');
+  const { tegoedKaart } = await import('../tools/dashboard-data.mjs');
+  const now = new Date('2027-01-10T06:00:00Z');
+  const ok = summarize({ quotaInGB: 20, usageInGB: 2, overageInGB: 0 }, now);
+  assert.equal(ok.procent, 10);
+  assert.equal(tegoedKaart(ok, now), null);
+  const vol = summarize({ quotaInGB: 20, usageInGB: 15, overageInGB: 0 }, now);
+  assert.equal(vol.procent, 75);
+  assert.equal(tegoedKaart(vol, now).kolom, 'Jij: regelen');
+  assert.match(tegoedKaart(vol, now).titel, /75%/);
+  // Al drie dagen niet gemeten: ook melden.
+  assert.match(tegoedKaart(ok, new Date('2027-01-14T06:00:00Z')).titel, /niet gemeten/);
+  assert.equal(tegoedKaart(null, now), null);
+  assert.throws(() => summarize({ error: 'x' }, now));
+});

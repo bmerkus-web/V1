@@ -55,10 +55,22 @@ function bcTransport(code, isHost, cb) {
 
 // Verbindingsroutes voor WebRTC. STUN: je publieke adres; TURN: een tussenstation voor netwerken die geen directe
 // verbinding toelaten (zoals de gratis servers van PeerJS, die hun standaard zijn).
-const ICE = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-];
+const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] };
+const PEERJS_TURN = { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' };
+// Eigen tussenstation (WB-141, Metered): hier de gegevens uit het dashboard van Metered invullen, als
+// { urls: ['turn:...:80', 'turn:...:443', 'turns:...:443?transport=tcp'], username: '...', credential: '...' }.
+// Deze gegevens zijn bedoeld voor de browser en dus zichtbaar; de geheime sleutel (secretKey) hoort hier niet.
+export const OWN_TURN = [];
+export const iceServers = (own = OWN_TURN) => [STUN, ...(own.length ? own : [PEERJS_TURN])];
+// Ging de verbinding direct of via het tussenstation? stats = de rijen van RTCPeerConnection.getStats(); '' = onbekend.
+export function routeOf(stats) {
+  const get = (id) => stats.find((r) => r.id === id);
+  const pair = get(stats.find((r) => r.type === 'transport')?.selectedCandidatePairId)
+    ?? stats.find((r) => r.type === 'candidate-pair' && r.state === 'succeeded' && r.nominated);
+  if (!pair) return '';
+  return [pair.localCandidateId, pair.remoteCandidateId].some((id) => get(id)?.candidateType === 'relay') ? 'relay' : 'direct';
+}
+const rows = async (pc) => { const out = []; (await pc.getStats()).forEach((r) => out.push(r)); return out; };
 // Korte samenvatting van een mislukte verbinding: ICE-toestand, welke routes dit apparaat (hier) en het andere (daar)
 // vond, en of er een tussenstation (relay) bij was. stats = de rijen van RTCPeerConnection.getStats().
 export function iceSummary(state, stats) {
@@ -70,7 +82,7 @@ const ORDER = ['host', 'srflx', 'prflx', 'relay'];
 
 async function peerTransport(code, isHost, cb) {
   await loadPeerJS();
-  const opts = { config: { iceServers: ICE, sdpSemantics: 'unified-plan' } };
+  const opts = { config: { iceServers: iceServers(), sdpSemantics: 'unified-plan' } };
   const peer = isHost ? new window.Peer(PREFIX + code, opts) : new window.Peer(opts);
   const conns = new Map();
   let closed = false;
@@ -90,13 +102,17 @@ async function peerTransport(code, isHost, cb) {
     else {
       const conn = peer.connect(PREFIX + code, { reliable: true });
       conns.set('host', conn);
-      conn.on('open', () => cb.open());
+      conn.on('open', () => {
+        cb.open();
+        // Even wachten tot de route gekozen is, dan melden (voor de statistieken).
+        if (cb.route) setTimeout(async () => { try { const r = routeOf(await rows(conn.peerConnection)); if (r) cb.route(r); } catch { /* geen meting */ } }, 1500);
+      });
       wire(conn);
       setTimeout(async () => {
         if (conn.open) return;
         // Waarom lukte het niet? Kort meten voor de melding en de statistieken.
         let why = '';
-        try { const pc = conn.peerConnection; const rows = []; (await pc.getStats()).forEach((r) => rows.push(r)); why = iceSummary(pc.iceConnectionState, rows); } catch { /* geen meting */ }
+        try { const pc = conn.peerConnection; why = iceSummary(pc.iceConnectionState, await rows(pc)); } catch { /* geen meting */ }
         if (!conn.open) cb.timeout?.(why);
       }, 12000);
     }

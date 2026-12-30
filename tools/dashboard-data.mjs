@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { EDITIONS } from '../js/edition.js';
+import { GRENS } from './turn-tegoed.mjs';
 
 const REPO = 'bmerkus-web/V1';
 const GC = 'https://wattblitz.goatcounter.com/api/v0';
@@ -88,6 +89,26 @@ export function aanvragen(url = process.env.WB_AANVRAGEN_URL) {
   } catch {
     return null;
   }
+}
+
+// Tegoed van het tussenstation (tools/turn-tegoed.mjs zet turn.json op de branch turn-tegoed); null als het er niet is.
+export function turnTegoed() {
+  try {
+    const f = gh(`repos/${REPO}/contents/turn.json?ref=turn-tegoed`);
+    return JSON.parse(Buffer.from(f.content, 'base64').toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+// Kaart op het bord, alleen als er iets te doen is: tegoed bijna op, of al drie dagen niet gemeten.
+export function tegoedKaart(t, now = new Date()) {
+  if (!t) return null;
+  const oud = now.getTime() - Date.parse(t.gemeten) > 3 * 864e5;
+  if (t.procent < GRENS && !oud) return null;
+  const titel = oud ? `Tussenstation: tegoed niet gemeten sinds ${t.gemeten.slice(0, 10)}`
+    : `Tussenstation: ${t.procent}% van het tegoed verbruikt (${t.verbruikt_gb} van ${t.tegoed_gb} GB)`;
+  return { id: 'turn-tegoed', titel, tekst: 'Kijk in het dashboard van Metered en bij de workflow Tegoed tussenstation op GitHub.', kolom: 'Jij: regelen', sectie: 'Tussenstation', bron: '', grootte: '' };
 }
 
 const day = (d) => d.toISOString().slice(0, 10);
@@ -223,19 +244,22 @@ export function build(root, now = new Date()) {
     const pr = !!i.pull_request;
     cards.unshift({ id: `#${i.number}`, titel: i.title, tekst: (i.body || '').slice(0, 400), kolom: pr ? 'Bezig' : 'Nieuw', sectie: pr ? 'Pull request' : 'GitHub-issue', bron: (i.labels || []).map((l) => l.name).join(', '), grootte: '', link: i.html_url });
   }
+  const tegoed = turnTegoed();
+  const kaart = tegoedKaart(tegoed, now);
+  if (kaart) cards.unshift(kaart);
   const since = now.getTime() - 45 * 864e5;
   const prs = gh(`repos/${REPO}/pulls?state=closed&per_page=100&sort=updated&direction=desc`)
     .filter((p) => p.merged_at && Date.parse(p.merged_at) >= since)
     .map((p) => ({ datum: p.merged_at, nr: p.number, titel: p.title, link: p.html_url }))
     .sort((a, b) => b.datum.localeCompare(a.datum));
-  return { cards, prs, stats: stats(now), analytics: analytics(now), aanvragen: aanvragen() };
+  return { cards, prs, stats: stats(now), analytics: analytics(now), aanvragen: aanvragen(), tegoed };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const out = process.argv[2] || '.';
   fs.mkdirSync(out, { recursive: true });
   const at = new Date();
-  const { cards, prs, stats: st, analytics: an, aanvragen: av } = build(path.resolve(fileURLToPath(import.meta.url), '../..'), at);
+  const { cards, prs, stats: st, analytics: an, aanvragen: av, tegoed: tg } = build(path.resolve(fileURLToPath(import.meta.url), '../..'), at);
   const meta = [{ label: 'Gemaakt', value: at.toISOString() }, { label: 'Script', value: 'tools/dashboard-data.mjs' }];
   fs.writeFileSync(path.join(out, 'kanban.json'), JSON.stringify({ rows: cards, meta }));
   fs.writeFileSync(path.join(out, 'gebeurd.json'), JSON.stringify({ rows: prs, meta }));
@@ -249,6 +273,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     fs.writeFileSync(path.join(out, 'publiek.json'), JSON.stringify({ rows: an.publiek, meta }));
   }
   if (av) fs.writeFileSync(path.join(out, 'aanvragen.json'), JSON.stringify({ rows: [av], meta }));
+  if (tg) fs.writeFileSync(path.join(out, 'tegoed.json'), JSON.stringify({ rows: [tg], meta }));
+  console.log(`tussenstation ${tg ? tg.procent + '% van het tegoed' : 'niet gekoppeld'}`);
   console.log(`aanvragen ${av ? av.wachtend + ' wachtend' : 'geen teller'}`);
   console.log(`kaarten ${cards.length}, pull requests ${prs.length}, tellingen ${st ? st.tellingen.length : 'geen sleutel'}, analytics ${an ? an.rows.length + ' rijen' : 'geen sleutel'}`);
 }

@@ -197,6 +197,8 @@ $('p-ftp').onchange = (e) => { setFtp(clamp(Math.round(+e.target.value) || 200, 
 const gyro = new GyroSteer();
 const remote = new RemoteHost(); // in de game: een telefoon als stuur
 const rc = new RemoteCtl(gyro); // op de telefoon: deze telefoon als stuur voor een andere game
+// Voor de statistieken: ging het stuur direct of via het tussenstation?
+rc.onRoute = (r) => count(slug('remote', 'route', r), '', true);
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const BLUEFY = 'https://apps.apple.com/app/id1492822055';
 const noBle = () => toast(IOS ? '📱 Op een iPhone of iPad werkt Bluetooth alleen in de app Bluefy. Open Watt Blitz daarin.' : 'Bluetooth werkt alleen in Chrome (Android / Mac) via https.');
