@@ -13,14 +13,25 @@ export function summarize(r, now = new Date()) {
   return { tegoed_gb: r.quotaInGB, verbruikt_gb: r.usageInGB, te_veel_gb: r.overageInGB || 0, procent, gemeten: now.toISOString() };
 }
 
+// Meting bij Metered. Bij een weigering: wat er mis kan zijn, zonder de sleutel te tonen.
+export async function meet(app, key, get = fetch) {
+  // Spaties en regeleinden van het plakken horen er niet bij; het hele adres van de app mag ook.
+  const naam = String(app).trim().replace(/^https?:\/\//i, '').replace(/\.metered\.live\/?$/i, '');
+  const sleutel = String(key).trim();
+  // Alleen de naam van de app, niet een ander adres: de sleutel mag nergens anders heen.
+  if (!/^[a-z0-9-]+$/i.test(naam)) throw new Error('METERED_APP is alleen de naam vóór .metered.live');
+  const res = await get(`https://${naam}.metered.live/api/v1/turn/current_usage?secretKey=${encodeURIComponent(sleutel)}`);
+  if (!res.ok) {
+    const uitleg = (await res.text().catch(() => '')).split(sleutel).join('***').slice(0, 200);
+    throw new Error(`Metered antwoordt ${res.status} ${uitleg}\nDe sleutel is ${sleutel.length} tekens. METERED_SECRET moet de Secret Key uit Developers in het dashboard zijn, van dezelfde app als METERED_APP.`);
+  }
+  return summarize(await res.json());
+}
+
 async function main(out) {
   const { METERED_APP: app, METERED_SECRET: key } = process.env;
   if (!app || !key) { console.log('Metered nog niet ingesteld; niets gemeten.'); return; }
-  // Alleen de naam van de app, niet het hele adres: de sleutel mag nergens anders heen.
-  if (!/^[a-z0-9-]+$/i.test(app)) throw new Error('METERED_APP is alleen de naam vóór .metered.live');
-  const res = await fetch(`https://${app}.metered.live/api/v1/turn/current_usage?secretKey=${encodeURIComponent(key)}`);
-  if (!res.ok) throw new Error(`Metered antwoordt ${res.status}`);
-  const s = summarize(await res.json());
+  const s = await meet(app, key);
   fs.writeFileSync(out, JSON.stringify(s));
   console.log(`Tussenstation: ${s.verbruikt_gb} van ${s.tegoed_gb} GB (${s.procent}%)`);
 }
