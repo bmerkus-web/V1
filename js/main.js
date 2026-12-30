@@ -24,7 +24,7 @@ import { changedFiles, fingerprint, shouldReload } from './update.js';
 import { riderShow } from './riderart.js';
 import { ED, DEMO, LIMITS, boardsOf, trackOpen } from './edition.js';
 import { addLogoBoard, addTextBoard, setKit } from './sprites.js';
-import { canCount, initCount, count, slug, rideKind, rideTracks, needsWhy, browserName, sendFeedback } from './feedback.js';
+import { canCount, ownDevice, initCount, count, slug, rideKind, rideTracks, needsWhy, browserName, sendFeedback } from './feedback.js';
 import { initRecords } from './records.js';
 import { shareMsg, share } from './share.js';
 import { fmtTime, fmtDelta, clamp, mod } from './util.js';
@@ -54,7 +54,10 @@ const HOSTED = !!window.claude?.use; // draait als Claude-artifact
 const mark = (what) => globalThis.WBFout?.mark(what);
 const renderer = new Renderer($('game'));
 // Anonieme telling (zie feedback.js); een editie en de demo tellen apart.
-initCount(canCount(location, navigator, HOSTED), ED ? '/' + ED.id : DEMO ? '/demo' : '');
+let opslag = null;
+try { opslag = localStorage; } catch {}
+const eigen = ownDevice(location.search, opslag);
+initCount(canCount(location, navigator, HOSTED, eigen.uit), ED ? '/' + ED.id : DEMO ? '/demo' : '');
 // Speciale editie (zie edition.js): logo op de borden, eigen titel en badge, vergrendelde onderdelen.
 if (ED) {
   for (const b of boardsOf(ED)) { if (b.text) addTextBoard(b.key, b.text, b.bg, b.fg); else addLogoBoard(b.key, b.src, b.bg); }
@@ -119,6 +122,8 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => $('toast').classList.add('hidden'), 4000);
 }
+// Bevestiging na ?tel=uit of ?tel=aan
+if (eigen.gewijzigd) setTimeout(() => toast(eigen.uit ? '📊 ✕ Dit apparaat telt niet mee' : '📊 ✓ Dit apparaat telt weer mee'), 800);
 const ns = () => (trainer.connected ? 'real' : 'demo');
 
 // ---------- startscherm ----------

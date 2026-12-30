@@ -174,6 +174,12 @@ export function parseEvent(path) {
   return ev('gebeurtenis', parts.join(' · '));
 }
 
+// GoatCounter telt per pad: wie vijf schermen bekijkt, telt vijf keer. Het drukste pad van de dag
+// is daarom een ondergrens voor het aantal mensen.
+export function metMinimum(bezoekers, rows) {
+  return bezoekers.map((b) => ({ ...b, minstens: rows.reduce((m, r) => (r.dag === b.dag && r.n > m ? r.n : m), 0) }));
+}
+
 // Alle tellingen per dag sinds de start, plus bezoekers per dag en wie er kijkt (apparaat, land, browser)
 function analytics(now, since = '2026-12-01') {
   const end = day(new Date(now.getTime() + 864e5));
@@ -209,7 +215,7 @@ function analytics(now, since = '2026-12-01') {
       if (n > 0) publiek.push({ soort, naam: k === 'sizes' ? APPARAAT[s.id] || s.id : k === 'locations' && /^[A-Z]{2}$/.test(s.id) ? land.of(s.id) : s.name || s.id || 'Onbekend', n });
     }
   }
-  return { rows, bezoekers, publiek };
+  return { rows, bezoekers: metMinimum(bezoekers, rows), publiek };
 }
 
 function stats(now) {
