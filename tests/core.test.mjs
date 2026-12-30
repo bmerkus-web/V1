@@ -3305,3 +3305,15 @@ test('WB-141: tegoed van het tussenstation: percentage, waarschuwing en kaart op
   assert.equal(tegoedKaart(null, now), null);
   assert.throws(() => summarize({ error: 'x' }, now));
 });
+
+test('WB-141: het eigen tussenstation staat ingevuld, ook via poort 443 en versleuteld; geen geheime sleutel', async () => {
+  globalThis.location ??= { search: '' }; globalThis.window ??= globalThis;
+  const { iceServers, OWN_TURN } = await import('../js/net.js');
+  const urls = OWN_TURN.flatMap((s) => s.urls);
+  assert.ok(urls.includes('turn:global.relay.metered.ca:443'));
+  assert.ok(urls.includes('turns:global.relay.metered.ca:443?transport=tcp'), 'voor netwerken die alleen versleuteld verkeer doorlaten');
+  for (const s of OWN_TURN) assert.ok(s.username && s.credential);
+  // Chrome wordt traag bij te veel adressen.
+  assert.ok(iceServers().flatMap((s) => s.urls).length <= 5);
+  assert.doesNotMatch(fs.readFileSync(new URL('../js/net.js', import.meta.url), 'utf8'), /secretKey=/);
+});

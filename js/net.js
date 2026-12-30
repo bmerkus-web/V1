@@ -55,12 +55,15 @@ function bcTransport(code, isHost, cb) {
 
 // Verbindingsroutes voor WebRTC. STUN: je publieke adres; TURN: een tussenstation voor netwerken die geen directe
 // verbinding toelaten (zoals de gratis servers van PeerJS, die hun standaard zijn).
-const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] };
+const STUN = { urls: ['stun:stun.l.google.com:19302'] };
 const PEERJS_TURN = { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' };
-// Eigen tussenstation (WB-141, Metered): hier de gegevens uit het dashboard van Metered invullen, als
-// { urls: ['turn:...:80', 'turn:...:443', 'turns:...:443?transport=tcp'], username: '...', credential: '...' }.
+// Eigen tussenstation (WB-141, Metered); nieuwe gegevens maak je in het dashboard van Metered.
 // Deze gegevens zijn bedoeld voor de browser en dus zichtbaar; de geheime sleutel (secretKey) hoort hier niet.
-export const OWN_TURN = [];
+export const OWN_TURN = [{
+  urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp',
+    'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'],
+  username: 'fd567486ad647efdbc9ebe7f', credential: '7UQdfLhUPx6/PC2N',
+}];
 export const iceServers = (own = OWN_TURN) => [STUN, ...(own.length ? own : [PEERJS_TURN])];
 // Ging de verbinding direct of via het tussenstation? stats = de rijen van RTCPeerConnection.getStats(); '' = onbekend.
 export function routeOf(stats) {
