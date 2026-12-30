@@ -11,7 +11,6 @@ Dingen die alleen jij kunt doen (mail sturen, account aanmaken, sleutel invullen
 
 | # | Wat | Bron | Grootte |
 |---|---|---|---|
-| WB-141 | **Tegoedcheck van Metered aanzetten**: zet op GitHub bij Settings > Secrets and variables > Actions de geheimen METERED_APP (naam vóór .metered.live) en METERED_SECRET (geheime sleutel uit Metered, niet in een chat plakken) en draai bij Actions de workflow Tegoed tussenstation één keer | zelf | S |
 | WB-100 | **In de Waaier mailen** (conceptmail staat klaar): vermelding in de podcast, link in de shownotes (wattblitz.nl/welkom/?via=indewaaier), eventueel de Kerstcross. Adres nog vinden: hun site is van hieruit niet bereikbaar; kijk in de shownotes of op Instagram. adverteren@dagennacht.nl is alleen voor advertenties. | zelf | S |
 | WB-101 | **LSRF mailen** (info@lsrf.cc, conceptmail staat klaar): samenwerking verkennen met de proefeditie wattblitz.nl/lsrf (zie Gedaan, WB-116). | zelf | M |
 | WB-103 | Meta-campagne (Instagram en Facebook), ongeveer €150: €10/dag van 26 december tot 9 januari, Nederland en Vlaanderen, 25–60, interesse in binnen fietsen en wielrennen. Links met ?via=meta. Facebook-pagina en Instagram @wattblitz nodig. | zelf | S |
@@ -147,6 +146,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-141 tegoedcheck aan** (zelf): de dagelijkse meting bij Metered werkt (tegoed 0,5 GB) en het dashboard heeft een tegel ‘Tussenstation’ met het verbruik
 - **WB-141 eigen tussenstation aan** (zelf): de telefoon als stuur en de vriendenraces gebruiken nu het TURN-tussenstation van Metered, ook via poort 443 en versleuteld, voor netwerken die geen directe verbinding toelaten. Nog te bevestigen door de tester
 - **WB-141 voorbereid** (zelf): plek voor eigen TURN-gegevens (js/net.js), telling ‘direct’ of ‘via tussenstation’ bij de telefoon als stuur, dagelijkse tegoedmeting op GitHub (mail bij 70% of meer) en een waarschuwingskaart op het dashboard
 - **Stuur recht zetten in beeld** (tester via zelf): stuur je met de bewegingssensor van je tablet of telefoon, of met een Sterzo, dan staat er linksboven in het spelscherm een knop 🎯 naast pauze. Eén tik zet het stuur recht (zoals de toets C), ook terwijl je TRAP vasthoudt
