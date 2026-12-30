@@ -146,6 +146,7 @@ Uit het plan van 18 november. Volgorde is de voorgestelde volgorde.
 - Tijdens het opnieuw verbinden van de Click v2 reageert de knop ongeveer een seconde niet.
 
 ## Gedaan (recent)
+- **WB-142 eerlijkere telling** (zelf): het dashboard noemt de optelsom nu ‘paginabezoeken’ en toont daarnaast ‘minstens zoveel mensen’; een eigen apparaat telt niet meer mee na het openen van wattblitz.nl/?tel=uit (terug met ?tel=aan)
 - **WB-141 tegoedcheck aan** (zelf): de dagelijkse meting bij Metered werkt (tegoed 0,5 GB) en het dashboard heeft een tegel ‘Tussenstation’ met het verbruik
 - **WB-141 eigen tussenstation aan** (zelf): de telefoon als stuur en de vriendenraces gebruiken nu het TURN-tussenstation van Metered, ook via poort 443 en versleuteld, voor netwerken die geen directe verbinding toelaten. Nog te bevestigen door de tester
 - **WB-141 voorbereid** (zelf): plek voor eigen TURN-gegevens (js/net.js), telling ‘direct’ of ‘via tussenstation’ bij de telefoon als stuur, dagelijkse tegoedmeting op GitHub (mail bij 70% of meer) en een waarschuwingskaart op het dashboard

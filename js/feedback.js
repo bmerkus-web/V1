@@ -1,16 +1,30 @@
 // Feedback en anonieme telling.
 // - Telling via GoatCounter: welke schermen en welke soorten ritten gebruikt worden. Geen cookies, geen namen,
-//   niets uit je profiel. Niet op je eigen computer (localhost), in de Claude-artifact of tijdens geautomatiseerde tests.
+//   niets uit je profiel. Niet op je eigen computer (localhost), in de Claude-artifact, tijdens geautomatiseerde tests
+//   of op een apparaat dat met ?tel=uit is uitgezet.
 // - Feedback via Formspree: het formulier stuurt een bericht door naar de mail van de maker (het adres staat
 //   alleen bij Formspree, niet in deze code).
 const GC = 'https://wattblitz.goatcounter.com/count';
 const FORM = 'https://formspree.io/f/xwlbldwq';
 
 // Mag deze pagina tellen? (los te testen)
-export function canCount(loc, nav = {}, hosted = false) {
-  if (hosted || nav.webdriver) return false;
+export function canCount(loc, nav = {}, hosted = false, eigen = false) {
+  if (hosted || nav.webdriver || eigen) return false;
   if (!/^https:$/.test(loc.protocol) || /^(localhost|127\.|192\.168\.|10\.)/.test(loc.hostname)) return false;
   return !/[?&]net=local\b/.test(loc.search || '');
+}
+
+// Eigen apparaten niet meetellen: ?tel=uit onthoudt dat in deze browser, ?tel=aan zet het terug.
+export function ownDevice(search, storage) {
+  const keus = new URLSearchParams(search || '').get('tel');
+  const gewijzigd = keus === 'uit' || keus === 'aan';
+  let uit = keus === 'uit';
+  try {
+    if (keus === 'uit') storage.setItem('wb.tel', 'uit');
+    else if (keus === 'aan') storage.removeItem('wb.tel');
+    else uit = storage.getItem('wb.tel') === 'uit';
+  } catch { /* geen opslag: geldt alleen voor dit bezoek */ }
+  return { uit, gewijzigd };
 }
 
 let on = false, prefix = '';

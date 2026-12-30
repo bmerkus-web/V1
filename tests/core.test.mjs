@@ -2508,6 +2508,26 @@ test('Telling: alleen op de echte site, niet lokaal, in de artifact of in tests'
   assert.equal(canCount(site, {}, true), false, 'artifact');
 });
 
+test('Telling: een eigen apparaat zet de telling uit met ?tel=uit, en weer aan met ?tel=aan', async () => {
+  const { canCount, ownDevice } = await import('../js/feedback.js');
+  const site = { protocol: 'https:', hostname: 'wattblitz.nl', search: '' };
+  const box = new Map();
+  const st = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) };
+  assert.deepEqual(ownDevice('', st), { uit: false, gewijzigd: false });
+  assert.deepEqual(ownDevice('?tel=uit', st), { uit: true, gewijzigd: true });
+  assert.deepEqual(ownDevice('', st), { uit: true, gewijzigd: false }, 'blijft bewaard');
+  assert.equal(canCount(site, {}, false, true), false);
+  assert.deepEqual(ownDevice('?tel=aan', st), { uit: false, gewijzigd: true });
+  assert.deepEqual(ownDevice('?tel=uit', null), { uit: true, gewijzigd: true }, 'zonder opslag alleen dit bezoek');
+});
+
+test('Dashboard: minstens zoveel mensen is het drukste pad van de dag, niet de optelsom', async () => {
+  const { metMinimum } = await import('../tools/dashboard-data.mjs');
+  const rows = [{ dag: '2026-12-29', pad: '/home', n: 3 }, { dag: '2026-12-29', pad: '/welkom/home', n: 1 }, { dag: '2026-12-29', pad: 'rit/start/race/trainer', n: 1 }];
+  assert.deepEqual(metMinimum([{ dag: '2026-12-29', bezoekers: 29 }, { dag: '2026-12-30', bezoekers: 0 }], rows),
+    [{ dag: '2026-12-29', bezoekers: 29, minstens: 3 }, { dag: '2026-12-30', bezoekers: 0, minstens: 0 }]);
+});
+
 test('Telling: soort rit en nette paden', async () => {
   const { rideKind, slug } = await import('../js/feedback.js');
   assert.equal(rideKind({ koers: true, workout: {} }), 'koers');
