@@ -1,7 +1,7 @@
 // Landingspagina: meteen spelen (twee banen), aanmelden als bètatester (Formspree) en de code uit de welkomstmail invullen (zie js/gate.js).
 // Een aanmelding komt als mail binnen; tools/aanvragen.gs zet hem in de Google Sheet "Aanvragen" en stuurt de bevestiging.
 // Telt anoniem waar aanmeldingen vandaan komen.
-import { canCount, initCount, count, slug, sendFeedback, browserName, sourceOf } from '../js/feedback.js';
+import { canCount, ownDevice, initCount, count, slug, sendFeedback, browserName, sourceOf } from '../js/feedback.js';
 import { editionOf, limitsOf, FREE } from '../js/edition.js';
 import { ALL_TRACKS } from '../js/track.js';
 import { aanmelding } from './aanmelding.js';
@@ -37,7 +37,16 @@ const bron = sourceOf(location.search, document.referrer);
 const van = slug(q.get('van') || '').slice(1, 31);
 const next = G.safeNext(q.get('next'));
 
-initCount(canCount(location, navigator), '');
+const eigen = ownDevice(location.search, ls);
+initCount(canCount(location, navigator, false, eigen.uit), '');
+// Bevestiging na ?tel=uit of ?tel=aan
+if (eigen.gewijzigd) {
+  const el = document.createElement('div');
+  el.textContent = eigen.uit ? '📊 ✕ Dit apparaat telt niet mee' : '📊 ✓ Dit apparaat telt weer mee';
+  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;padding:10px 16px;border-radius:12px;background:#180c3a;color:#f5f5ff;border:1px solid #7df9ff;white-space:nowrap';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
 count(slug('welkom', bron), 'Landingspagina');
 
 // Uit een speciale editie: een link terug naar die editie.

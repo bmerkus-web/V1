@@ -2519,6 +2519,9 @@ test('Telling: een eigen apparaat zet de telling uit met ?tel=uit, en weer aan m
   assert.equal(canCount(site, {}, false, true), false);
   assert.deepEqual(ownDevice('?tel=aan', st), { uit: false, gewijzigd: true });
   assert.deepEqual(ownDevice('?tel=uit', null), { uit: true, gewijzigd: true }, 'zonder opslag alleen dit bezoek');
+  // Zonder toegang stuurt de poort door naar de landingspagina: de keuze staat dan in ?next=.
+  box.clear();
+  assert.deepEqual(ownDevice('?via=x&next=%3Ftel%3Duit%23kamer', st), { uit: true, gewijzigd: true });
 });
 
 test('Dashboard: minstens zoveel mensen is het drukste pad van de dag, niet de optelsom', async () => {
